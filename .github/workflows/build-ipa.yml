@@ -7,6 +7,9 @@ permissions:
   contents: write
 jobs:
   build:
+    env:
+      BUTLER_API_KEY: ${{ secrets.BUTLER_API_KEY }}
+      ITCH_TARGET: ${{ vars.ITCH_TARGET }}
     runs-on: macos-15-intel
     steps:
       - uses: actions/checkout@v4
@@ -37,3 +40,9 @@ jobs:
           git add TokyoNeon.ipa
           git commit -qm "Build ${GITHUB_RUN_NUMBER}"
           git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" ipa
+      - name: Upload to itch.io (only when BUTLER_API_KEY secret and ITCH_TARGET variable are set)
+        if: ${{ env.BUTLER_API_KEY != '' && env.ITCH_TARGET != '' }}
+        run: |
+          curl -sSL -o butler.zip https://broth.itch.zone/butler/darwin-amd64/LATEST/archive/default
+          unzip -q -o butler.zip -d butler && chmod +x butler/butler
+          ./butler/butler push out/TokyoNeon.ipa "$ITCH_TARGET:ios" --userversion "${{ github.run_number }}"

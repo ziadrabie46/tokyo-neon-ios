@@ -50,6 +50,12 @@
 - "Japanese Cherry Tree (low-Poly)" by Sereib — CC BY 4.0 — https://sketchfab.com/3d-models/japanese-cherry-tree-low-poly-7c9e7c4e971f4953b06faf300cbb1209
 - "Palm Tree Realistic" by 00amza — CC BY 4.0 — https://sketchfab.com/3d-models/palm-tree-realistic-ced3b31f14f940d0b7480a83e6f8c9c0
 - "Oak tree" by massive-graphisme — CC BY 4.0 — https://sketchfab.com/3d-models/oak-tree-3dc59560f2d24345bdbe65c44636453b
+- "Andrew - LOD Man character" by Egunoff — CC BY 4.0 — https://sketchfab.com/3d-models/andrew-lod-man-character-3aaaf5c42dae43a1bd1ca447964f65b8
+- "Paul - LOD Man character" by Egunoff — CC BY 4.0 — https://sketchfab.com/3d-models/paul-lod-man-character-b66e5564ced243a7813a054133f64542
+- "Jessica - LOD Lady character" by Egunoff — CC BY 4.0 — https://sketchfab.com/3d-models/jessica-lod-lady-character-9a567132f9524cc7ad9d4f71b770f892
+- "Dude - LOD Man character" by Egunoff — CC BY 4.0 — https://sketchfab.com/3d-models/dude-lod-man-character-4ab926f1e07b487dae52eab0e167941e
+- "Gordon - LOD Man character" by Egunoff — CC BY 4.0 — https://sketchfab.com/3d-models/gordon-lod-man-character-38d97e79ef674f55834c7ceef70812a9
+- "Peter - LOD Man character" by Egunoff — CC BY 4.0 — https://sketchfab.com/3d-models/peter-lod-man-character-9e0ac71481c64583be270f1c444686ee
 
 Font: Cairo (SIL Open Font License 1.1), via Fontsource.
 Engine: three.js r128 (MIT).
