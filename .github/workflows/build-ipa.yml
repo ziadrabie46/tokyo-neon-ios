@@ -3,6 +3,8 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
+permissions:
+  contents: write
 jobs:
   build:
     runs-on: macos-latest
@@ -25,3 +27,13 @@ jobs:
         with:
           name: TokyoNeon-ipa
           path: TokyoNeon-unsigned.ipa
+      - name: Publish IPA to the ipa branch
+        run: |
+          mkdir -p out && cp TokyoNeon-unsigned.ipa out/TokyoNeon.ipa
+          cd out
+          git init -q -b ipa
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git add TokyoNeon.ipa
+          git commit -qm "Build ${GITHUB_RUN_NUMBER}"
+          git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" ipa
