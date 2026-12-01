@@ -1,0 +1,30 @@
+# Credits
+
+3D models from Sketchfab, licensed under Creative Commons Attribution 4.0 (CC BY 4.0). Converted and texture-optimized for this game.
+
+- "Kiri '86 - Low poly model" by Daniel Zhabotinsky — CC BY 4.0 — https://sketchfab.com/3d-models/kiri-86-low-poly-model-5c17c582ef9549798f694b660feea42a
+- "Negotiator '80 - Low poly model" by Daniel Zhabotinsky — CC BY 4.0 — https://sketchfab.com/3d-models/negotiator-80-low-poly-model-892b2684fb37442299bfad9222cf331c
+- "Illinois '90 - Low poly model" by Daniel Zhabotinsky — CC BY 4.0 — https://sketchfab.com/3d-models/illinois-90-low-poly-model-d604871eee5b4181bb298163b0b675b7
+- "Illinois '90 Taxi #1 - Low poly model" by Daniel Zhabotinsky — CC BY 4.0 — https://sketchfab.com/3d-models/illinois-90-taxi-1-low-poly-model-72d91f4bce814818b3cd1f2de60f8ef2
+- "Riverside '88 - Low poly model" by Daniel Zhabotinsky — CC BY 4.0 — https://sketchfab.com/3d-models/riverside-88-low-poly-model-8509a7f82665442592627940b7a1cfab
+- "Phoenix 455 '71 - Low poly model" by Daniel Zhabotinsky — CC BY 4.0 — https://sketchfab.com/3d-models/phoenix-455-71-low-poly-model-955edc733c6d44fabc0ad7c246a15896
+- "Fairheaven LT '80 Cop Cruiser - Low poly model" by Daniel Zhabotinsky — CC BY 4.0 — https://sketchfab.com/3d-models/fairheaven-lt-80-cop-cruiser-low-poly-model-61766c1e6e1e4b2b803c174f33433a74
+- "Shvan '92 - Low poly model" by Daniel Zhabotinsky — CC BY 4.0 — https://sketchfab.com/3d-models/shvan-92-low-poly-model-09d718c9cf72401b8534d265a06a803f
+- "Shvan '92 Ambulance - Low Poly model" by Daniel Zhabotinsky — CC BY 4.0 — https://sketchfab.com/3d-models/shvan-92-ambulance-low-poly-model-2856dd3c61f940909dced9a5c0379484
+- "LCT 3000 '95 - Low poly model" by Daniel Zhabotinsky — CC BY 4.0 — https://sketchfab.com/3d-models/lct-3000-95-low-poly-model-663a0953c038434a918cb85725c88ffa
+- "Generic Town Bus" by own.guest — CC BY 4.0 — https://sketchfab.com/3d-models/generic-town-bus-14fe03d792914d51b6c6250b393c44fd
+- "Cafe Racer" by Andrei Milin — CC BY 4.0 — https://sketchfab.com/3d-models/cafe-racer-c02dec85ac0541b8ab6dd56098706b50
+- "Old Scooter" by Nadia Ribitis — CC BY 4.0 — https://sketchfab.com/3d-models/old-scooter-5e9b5072b2224ba982366490ad5f31d9
+- "plane_low_poly" by Grapic_artplay — CC BY 4.0 — https://sketchfab.com/3d-models/plane-low-poly-6f41d5adee2f4c71a3dca8c943829b7f
+- "Business Man - Low Polygon game character" by manoeldarochadeoliveira — CC BY 4.0 — https://sketchfab.com/3d-models/business-man-low-polygon-game-character-b6f6740f883b4749abac47af0045a9dd
+- "Sophia Animated 003 - Animated 3D Woman" by Renderpeople — CC BY 4.0 — https://sketchfab.com/3d-models/sophia-animated-003-animated-3d-woman-dc448c3be0e74f96a55fb475a13433cf
+- "Pigeon" by kenchoo — CC BY 4.0 — https://sketchfab.com/3d-models/pigeon-ddd5ef4a94eb4159937a9de25c45697c
+- "Indian Old man walking" by anandmohan662 — CC BY 4.0 — https://sketchfab.com/3d-models/indian-old-man-walking-e70a140ad4334c2e8648ac78d61545b3
+- "Human 3D model scanned with iPhone X" by in3D — CC BY 4.0 — https://sketchfab.com/3d-models/human-3d-model-scanned-with-iphone-x-73e467dfc8a04914bb314a9410077858
+- "Golden Retriever Dog" by TriSams — CC BY 4.0 — https://sketchfab.com/3d-models/golden-retriever-dog-996d7f56b3e64a4cbeca0434b5811632
+- "Crow" by Alexei Ostapenko — CC BY 4.0 — https://sketchfab.com/3d-models/crow-d5a9b0df4da3493688b63ce42c8a83e2
+- "Realistic Animated Doe 3D Model" by WildMesh 3D — CC BY 4.0 — https://sketchfab.com/3d-models/realistic-animated-doe-3d-model-b6172618aa304473a4cf7b9246c0a218
+
+Font: Cairo (SIL Open Font License 1.1), via Fontsource.
+Engine: three.js r128 (MIT).
+City, hypercars, sky, UI and game code: original.

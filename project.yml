@@ -1,0 +1,35 @@
+name: TokyoNeon
+options:
+  bundleIdPrefix: com.tokyoneon
+  deploymentTarget:
+    iOS: "15.0"
+targets:
+  TokyoNeon:
+    type: application
+    platform: iOS
+    sources:
+      - path: Sources
+      - path: Game
+        type: folder
+        buildPhase: resources
+      - path: Assets.xcassets
+    info:
+      path: Sources/Info.plist
+      properties:
+        CFBundleDisplayName: "طوكيو نيون"
+        CFBundleName: TokyoNeon
+        CFBundleShortVersionString: "1.0"
+        CFBundleVersion: "1"
+        UILaunchScreen: {}
+        UIRequiresFullScreen: true
+        UIStatusBarHidden: true
+        UIViewControllerBasedStatusBarAppearance: true
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
+        UISupportedInterfaceOrientations~ipad: [UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.tokyoneon.game
+        TARGETED_DEVICE_FAMILY: "1,2"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        SWIFT_VERSION: "5.0"
+        CODE_SIGN_STYLE: Automatic
