@@ -311,6 +311,7 @@ input[type=range]{accent-color:#f0c419!important}
 #hint{background:rgba(0,0,0,.55)!important;border-radius:4px!important}
 .lovebar i{background:#d8457a!important}
 
+#devP{position:fixed;inset:0;z-index:32;background:#0b0c0e;display:flex;align-items:center;justify-content:center;padding:16px;direction:rtl}#devP[hidden]{display:none}.din{width:min(460px,100%)}.din h2{font:900 26px Cairo,sans-serif;margin:0 0 6px}.din p{color:#9a9ca2;font-size:14px;margin:0 0 16px}.din button{display:flex;justify-content:space-between;align-items:center;width:100%;min-height:58px;margin-bottom:8px;padding:0 18px;background:#1a1b1f;border:0;border-right:3px solid transparent;color:#fff;cursor:pointer;font-family:Cairo,sans-serif;text-align:right}.din button:hover,.din button:focus-visible{border-right-color:#f0c419;background:#24252a;outline:none}.din b{font-size:20px}.din small{color:#8a8c92;font-size:12.5px}
 #tap{position:fixed;inset:0;z-index:31;display:flex;align-items:flex-end;justify-content:center;padding-bottom:16vh;background:radial-gradient(ellipse at 50% 40%,rgba(20,20,24,.2),rgba(0,0,0,.85));cursor:pointer}
 #tap[hidden]{display:none}
 #tap b{font:700 16px Cairo,sans-serif;color:#fff;letter-spacing:.06em;animation:pulse 1.6s ease-in-out infinite}
@@ -368,6 +369,7 @@ body.intro #skip{display:block}
   <div class="srow"><span>الصوت</span><input type="range" id="sVol" min="0" max="100" value="60" aria-label="الصوت"></div>
   <div class="srow"><span>حساسية الكاميرا</span><input type="range" id="sSens" min="20" max="200" value="100" aria-label="حساسية الكاميرا"></div>
   <div class="srow"><span>الطقس</span><div class="seg" id="sW"><button type="button" data-v="auto">متغيّر</button><button type="button" data-v="clear">صافي</button><button type="button" data-v="cloudy">غيوم</button><button type="button" data-v="rain">مطر</button><button type="button" data-v="storm">عاصفة</button><button type="button" data-v="fog">شبورة</button></div></div>
+  <div class="srow"><span>قوة الجهاز</span><div class="seg" id="sD"><button type="button" data-v="high">قوي</button><button type="button" data-v="mid">متوسط</button><button type="button" data-v="low">ضعيف</button></div></div>
   <div class="srow"><span>اللغة</span><div class="seg" id="sL"><button type="button" data-v="ar">العربي المصري</button><button type="button" data-v="en">English</button><button type="button" data-v="fr">Français</button><button type="button" data-v="es">Español</button><button type="button" data-v="ja">日本語</button></div></div>
   <div class="srow"><span>الموسيقى</span><div class="seg" id="sM"><button type="button" data-v="1">شغالة</button><button type="button" data-v="0">مقفولة</button></div></div>
   <div class="srow"><span>الكاميرا</span><div class="seg" id="sC"><button type="button" data-v="free">حرة براحتك</button><button type="button" data-v="follow">بتلف ورا اللاعب</button></div></div>
@@ -394,7 +396,9 @@ body.intro #skip{display:block}
 <div class="ov modal" id="phoneP" hidden><div class="phone" id="phone"></div></div>
 <div class="ov modal" id="shopP" hidden><div class="card" id="shop"></div></div>
 <div id="fade"></div>
-<div id="cine"></div><div id="introT"><b id="iT1"></b><small id="iT2"></small></div><div id="tap" hidden><b>المس الشاشة عشان تبدأ</b></div><div id="sub"></div><button id="skip" type="button">تخطّي ‹‹</button>
+<div id="cine"></div><div id="introT"><b id="iT1"></b><small id="iT2"></small></div><div id="devP" hidden><div class="din"><h2>جهازك عامل إزاي؟</h2><p>اختار عشان اللعبة تشتغل ناعمة من غير لاج. تقدر تغيّره بعدين من الإعدادات.</p>
+<button type="button" data-dev="high"><b>قوي</b><small>آيفون 13 وأحدث، أندرويد فلاجشيب، كمبيوتر</small></button><button type="button" data-dev="mid"><b>متوسط</b><small>معظم الموبايلات</small></button><button type="button" data-dev="low"><b>ضعيف</b><small>موبايل قديم أو بيسخن بسرعة</small></button></div></div>
+<div id="tap" hidden><b>المس الشاشة عشان تبدأ</b></div><div id="sub"></div><button id="skip" type="button">تخطّي ‹‹</button>
 <div id="touch">
   <div id="tzone"></div>
   <div id="joy"><div id="knob"></div></div>
@@ -477,7 +481,8 @@ const distOf=(x,z)=>{if(z>E2)return'air';if(x>E2)return'beach';const bx=clamp(Ma
 const ren=new THREE.WebGLRenderer({canvas:$('c'),antialias:false,powerPreference:'high-performance'});
 ren.shadowMap.type=THREE.PCFSoftShadowMap;
 const MAXA=ren.capabilities.getMaxAnisotropy();
-const POST=!!(THREE.EffectComposer&&THREE.UnrealBloomPass&&THREE.ShaderPass&&THREE.FXAAShader);
+const DEVK=(LS.get('tn_set',{}).dev)||'',DEV=DEVK||(TOUCH?'mid':'high'),PF={high:{peds:48,traf:99,crowd:1,lamps:4,post:1,near:120,dyn:1},mid:{peds:24,traf:22,crowd:.5,lamps:2,post:1,near:75,dyn:.9},low:{peds:12,traf:14,crowd:0,lamps:1,post:0,near:55,dyn:.75}}[DEV];
+const POST=!!PF.post&&!!(THREE.EffectComposer&&THREE.UnrealBloomPass&&THREE.ShaderPass&&THREE.FXAAShader);
 if(!POST){ren.toneMapping=THREE.ACESFilmicToneMapping;ren.toneMappingExposure=1.1;ren.outputEncoding=THREE.sRGBEncoding}
 const scene=new THREE.Scene();
 scene.fog=new THREE.FogExp2(C(0x2a1640),0.0036);
@@ -503,7 +508,7 @@ if(POST){
   fxaa=new THREE.ShaderPass(THREE.FXAAShader);comp.addPass(fxaa);
 }
 let PR=1;
-let DYN=1;function resize(){const w=innerWidth,h=innerHeight,PRo=PR;PR=PRo*DYN;ren.setPixelRatio(PR);ren.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();
+let DYN=PF.dyn;function resize(){const w=innerWidth,h=innerHeight,PRo=PR;PR=PRo*DYN;ren.setPixelRatio(PR);ren.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();
   if(comp){comp.setPixelRatio(PR);comp.setSize(w,h);fxaa.material.uniforms.resolution.value.set(1/(w*PR),1/(h*PR))}PR=PRo}
 addEventListener('resize',resize);
 
@@ -511,7 +516,7 @@ function cv(w,h,f){const c=document.createElement('canvas');c.width=w;c.height=h
 function tex(c,rep,lin){const t=new THREE.CanvasTexture(c);if(rep)t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=MAXA;if(!lin)t.encoding=THREE.sRGBEncoding;return t}
 
 // ---------- settings & weather state
-let SET=Object.assign({q:TOUCH?'med':'ultra',vol:60,sens:100,wx:'auto',ts:1,cam:'free'},LS.get('tn_set',{}));
+let SET=Object.assign({q:DEV==='high'?(TOUCH?'high':'ultra'):'med',vol:60,sens:100,wx:'auto',ts:1,cam:'free'},LS.get('tn_set',{}));
 const WX={clear:{name:'صافي',cloud:.12,rain:0,fog:0},cloudy:{name:'غيوم',cloud:.7,rain:0,fog:.0005},rain:{name:'مطر',cloud:.9,rain:1,fog:.0012},storm:{name:'عاصفة',cloud:1,rain:1.6,fog:.0016,storm:1},fog:{name:'شبورة',cloud:.55,rain:0,fog:.0075}};
 const W={key:SET.wx!=='auto'?SET.wx:'rain',cloud:.9,rain:1,fog:.0012,wet:1,flash:0,boltT:6};
 {const t=WX[W.key];W.cloud=t.cloud;W.rain=t.rain;W.fog=t.fog;W.wet=t.rain?1:.1}
@@ -1033,7 +1038,7 @@ const lampHeadM=new THREE.MeshBasicMaterial({color:HDR(0xffd9a0,4)}),lampGlowM=n
   dummy.position.set(x+nx*.8,7,z+nz*.8);dummy.rotation.y=Math.atan2(nx,nz);dummy.updateMatrix();head.setMatrixAt(i,dummy.matrix);
   dummy.position.set(x+nx*2.5,.1,z+nz*2.5);dummy.rotation.set(-Math.PI/2,0,0);dummy.updateMatrix();glow.setMatrixAt(i,dummy.matrix)});
  pole.castShadow=true;scene.add(pole,head,glow)}
-const LL=[];for(let i=0;i<(TOUCH?2:4);i++){const l=new THREE.PointLight(C(0xffb870),2.6,30,2);scene.add(l);LL.push(l)}
+const LL=[];for(let i=0;i<PF.lamps;i++){const l=new THREE.PointLight(C(0xffb870),2.6,30,2);scene.add(l);LL.push(l)}
 let llT=0;
 function updLampLights(x,z){const s=lampP.map(p=>[(p[0]-x)**2+(p[1]-z)**2,p]).sort((a,b)=>a[0]-b[0]);LL.forEach((l,i)=>{const p=s[i][1];l.position.set(p[0]+p[2]*1.4,6.4,p[1]+p[3]*1.4)})}
 
@@ -1350,7 +1355,7 @@ function setTOD(min){
   const sk=lerp(1,.55,dayF);for(const m of SIGNMATS)m.color.setScalar(m.userData.k*sk);
   fujiM.color.copy(C(0x1d1838).lerp(C(0x6a7896),dayF));fujiS.color.copy(C(0x8a84b0).lerp(C(0xf0f4ff),dayF));
   roadM.envMapIntensity=intM.envMapIntensity=.6+W.wet*1.1;sideM.envMapIntensity=.3+W.wet*.35;
-  if(fin)fin.uniforms.exposure.value=lerp(1.6,1.1,dayF);if(bloom)bloom.strength=lerp(SET.q==='med'?.65:.85,.28,dayF);
+  if(fin)fin.uniforms.exposure.value=lerp(1.6,1.1,dayF);else ren.toneMappingExposure=lerp(1.55,1.1,dayF);if(bloom)bloom.strength=lerp(SET.q==='med'?.65:.85,.28,dayF);
 }
 
 // ---------- audio
@@ -1385,7 +1390,7 @@ function spawnWorld(){
   CHT.businessman=prepChar('businessman',1.8);CHT.sophia=prepChar('sophia',1.68);CHT.jpman=prepChar('jpman',1.74);CHT.kana=prepChar('kana',1.62);CHT.mrman=prepChar('mrman',1.8);CHT.father=prepChar('father',1.78);CHT.oldman=prepChar('oldman',1.72);
   CHT.golden=prepChar('golden',.8);CHT.pigeon=prepChar('pigeon',.32);CHT.crow=prepChar('crow',.45);CHT.doe=prepChar('doe',1.35);
   const TRAF=['kiri','taxi','negotiator','illinois','taxi','van','riverside','kiri','phoenix','truck','bus','taxi','negotiator','ambulance','illinois','kiri','van','bus','taxi','riverside','kaze','negotiator','raijin','truck','milano','carter','hazer','lightbody','fairsw','doutrive','milano','carter','taxi','fairsw','police','lasley','fairlt','bokaroo','canyon','lct07','armored','canyon','lasley'];
-  for(let k=0;k<(TOUCH?Math.min(28,TRAF.length):TRAF.length);k++){const c=makeVehicle(TRAF[k]);const i=Math.floor(R()*(N+1)),j=Math.floor(R()*(N+1)),d=rpick(dirsAt(i,j,-1));
+  for(let k=0;k<Math.min(PF.traf,TRAF.length);k++){const c=makeVehicle(TRAF[k]);const i=Math.floor(R()*(N+1)),j=Math.floor(R()*(N+1)),d=rpick(dirsAt(i,j,-1));
     c.ai={i,j,dir:d,next:rpick(dirsAt(i+DV[d][0],j+DV[d][1],(d+2)%4)),t:R()*PITCH*.8,cruise:c.m.bus?8:9+R()*5,wait:0};const[x,z]=laneP(i,j,d,c.ai.t);c.x=x;c.z=z;c.h=Math.atan2(...DV[d]);c.speed=c.ai.cruise;sync(c);cars.push(c)}
   const park=(x,z,h,key)=>{const c=makeVehicle(key);c.x=x;c.z=z;c.h=h;sync(c);cars.push(c);return c};
   park(rc(SN[0])+20,rc(SN[1])+7,Math.PI/2,'phoenix');park(rc(SN[0])+28,rc(SN[1])+7,Math.PI/2,'caferacer');
@@ -1393,11 +1398,11 @@ function spawnWorld(){
   for(let k=0;k<12;k++){const v=rc(Math.floor(R()*(N+1))),t=-HALF+20+R()*(2*HALF-40),s=R()<.5?1:-1;const lt=(t+HALF)%PITCH;if(lt<14||lt>PITCH-14||Math.abs(v-RAILX)<1)continue;
     const key=rpick(['kiri','negotiator','illinois','riverside','van','scooter','caferacer','phoenix','milano','carter','fairsw','doutrive','lightbody','hazer','lasley','fairlt','bokaroo']);R()<.5?park(v+s*7,t,0,key):park(t,v+s*7,Math.PI/2,key)}
   {const bays=PBAYS.slice().sort(()=>R()-.5).slice(0,18);for(const[x,z,h]of bays)park(x,z,h,rpick(['kiri','negotiator','illinois','riverside','van','milano','carter','fairsw','doutrive','lightbody','hazer','taxi','lasley','fairlt','bokaroo','canyon']))}
-  for(let k=0;k<(TOUCH?32:48);k++){const T=PEDT[k%PEDT.length];if(!CHT[T.m])continue;const b=rpick(blocks.filter(b=>b.d!=='tower'));const ch=makeChar(T.m,T.clips,T.proc,.94+R()*.12);setAnim(ch,T.proc?'idle':'walk',T.ts);
+  for(let k=0;k<PF.peds;k++){const T=PEDT[k%PEDT.length];if(!CHT[T.m])continue;const b=rpick(blocks.filter(b=>b.d!=='tower'));const ch=makeChar(T.m,T.clips,T.proc,.94+R()*.12);setAnim(ch,T.proc?'idle':'walk',T.ts);
     const p={ch,b,s:R()*264,v:(R()<.5?-1:1)*T.spd,off:0,offT:0,ph:R()*6,T};peds.push(p);
     if(CHT.golden&&R()<.3){const d=makeChar('golden',{walk:'Take 001'});setAnim(d,'walk',1.3);dogs.push({ch:d,own:p})}}
-  {const G=[[SHRP[0],SHRP[1]-8],[STADP[0]-4,STADP[1]+12],[MUSP[0]-6,MUSP[1]+6],[TORII[0]+6,TORII[1]+6],[BEACHP[0]+8,BEACHP[1]+20],[rc(SN[0])+12,rc(SN[1])-13],[GASP[0]-3,GASP[1]-12],[SKYP[0]-8,SKYP[1]-2],[rc(7)+12,rc(7)+13]];
-    const TT=PEDT.filter(t=>!t.proc&&CHT[t.m]);for(const[gx,gz]of G){const n=2+Math.floor(R()*2);for(let q=0;q<n;q++){const a=q/n*6.28+R()*.5,x=gx+Math.cos(a)*.85,z=gz+Math.sin(a)*.85,T=rpick(TT);if(!T)break;const ch=makeChar(T.m,T.clips,false,.95+R()*.1);setAnim(ch,'idle');ch.g.position.set(x,0,z);const h=Math.atan2(gx-x,gz-z);ch.g.rotation.y=h;crowd.push({ch,x,z,h,gx,gz,ph:R()*6})}}}
+  if(PF.crowd){const G=[[SHRP[0],SHRP[1]-8],[STADP[0]-4,STADP[1]+12],[MUSP[0]-6,MUSP[1]+6],[TORII[0]+6,TORII[1]+6],[BEACHP[0]+8,BEACHP[1]+20],[rc(SN[0])+12,rc(SN[1])-13],[GASP[0]-3,GASP[1]-12],[SKYP[0]-8,SKYP[1]-2],[rc(7)+12,rc(7)+13]];
+    const TT=PEDT.filter(t=>!t.proc&&CHT[t.m]);for(const[gx,gz]of G.filter((_,i)=>PF.crowd>=1||i%2===0)){const n=2+Math.floor(R()*2);for(let q=0;q<n;q++){const a=q/n*6.28+R()*.5,x=gx+Math.cos(a)*.85,z=gz+Math.sin(a)*.85,T=rpick(TT);if(!T)break;const ch=makeChar(T.m,T.clips,false,.95+R()*.1);setAnim(ch,'idle');ch.g.position.set(x,0,z);const h=Math.atan2(gx-x,gz-z);ch.g.rotation.y=h;crowd.push({ch,x,z,h,gx,gz,ph:R()*6})}}}
   for(let k=0;k<26;k++){const crow=k%3===0;const id=crow?'crow':'pigeon';if(!CHT[id])continue;const ch=makeChar(id,crow?{fly:'root|TakeOff'}:{idle:'Animation'});
     const a=ch.acts.idle||ch.acts.fly;if(a){a.play();a.time=R()*3;a.timeScale=crow?0:1;ch.cur=a}const bd={ch,crow,fly:0,vx:0,vy:0,vz:0};spotBird(bd);birds.push(bd)}
   for(let k=0;k<6;k++){if(!CHT.doe)break;const ch=makeChar('doe',{walk:'Walk',eat:'Stand_Eating_01',idle:'Stand_Idle_02'});const d={ch,x:rrR(PARK.x0,PARK.x1),z:rrR(PARK.z0,PARK.z1),h:R()*6,tx:0,tz:0,st:'idle',t:R()*4};d.tx=d.x;d.tz=d.z;setAnim(ch,'idle');deers.push(d)}
@@ -2102,7 +2107,7 @@ function updPeds(dt){
   const pc=P.car,camx=cam.position.x,camz=cam.position.z;
   for(const c of crowd){const near=Math.abs(c.x-camx)<90&&Math.abs(c.z-camz)<90;c.ch.g.visible=near;if(near){const tk=Math.sin(tm*.6+c.ph)>.2;const pl=P.car||P,dp=Math.hypot(pl.x-c.x,pl.z-c.z);animChar(c.ch,dt,{h:c.h,moving:false,talk:tk?1:0,lx:dp<6?pl.x:c.gx,lz:dp<6?pl.z:c.gz,lr:400})}}
   for(const p of peds){const g=p.ch.g;
-    const near=Math.abs(g.position.x-camx)<(TOUCH?80:120)&&Math.abs(g.position.z-camz)<(TOUCH?80:120);
+    const near=Math.abs(g.position.x-camx)<PF.near&&Math.abs(g.position.z-camz)<PF.near;
     if(p.down){knock(p,dt,near);continue}
     if(pc&&pc.m.type!=='plane'){const dx=g.position.x-pc.x,dz=g.position.z-pc.z,d=Math.hypot(dx,dz),vs=Math.abs(pc.speed);if(d<9&&vs>3){const f=dx*Math.sin(pc.h)+dz*Math.cos(pc.h);if(f>-1)p.offT=2}if(d<1.6&&vs>2){pc.vx*=.4;pc.vz*=.4;CS.shake=.15;if(vs>8&&nearestCop(pc.x,pc.z)<70)addStar(1);if(vs>4){p.down={t:0,ry:Math.atan2(pc.x-g.position.x,pc.z-g.position.z),px:dx/(d||1),pz:dz/(d||1),f:Math.min(1,vs/14)};blip(180);continue}}}
     p.offT-=dt;p.off+=((p.offT>0?2.4:0)-p.off)*Math.min(1,dt*(p.offT>0?8:1.5));
@@ -2385,15 +2390,17 @@ const I18M={};for(const r of I18)I18M[r[0]]=r;
 function applyLang(){const li=LANGS.indexOf(SET.lang||'ar')+1;const walk=n=>{if(n.nodeType===3){if(n._ar==null){const t=n.nodeValue.trim();if(!I18M[t])return;n._ar=t}n.nodeValue=li?I18M[n._ar][li]:n._ar}else if(n.childNodes&&n.id!=='chg'&&n.id!=='phone'&&n.id!=='shop')n.childNodes.forEach(walk)};
   ['menu','pSet','pause','pHelp','touch','mapP','skip','tap'].forEach(id=>{const e=$(id);if(e)walk(e)});document.documentElement.lang=SET.lang||'ar'}
 $('sL').querySelectorAll('button').forEach(b=>b.onclick=()=>{SET.lang=b.dataset.v;saveSet();applyLang();syncSet()});
+$('sD').querySelectorAll('button').forEach(b=>{b.setAttribute('aria-pressed',String(b.dataset.v===DEV));b.onclick=()=>{if(b.dataset.v===DEV)return;SET.dev=b.dataset.v;SET.q=b.dataset.v==='high'?(TOUCH?'high':'ultra'):'med';saveSet();location.reload()}});
 $('sM').querySelectorAll('button').forEach(b=>b.onclick=()=>{SET.mus=+b.dataset.v;saveSet();syncSet()});
 // ---------- boot: loading screen then menu
 $('ltip').textContent=rpick(TIPS);$('dist').addEventListener('click',()=>{hud.objT=tm+10});
 requestAnimationFrame(frame);
-loadModels((f)=>{$('lbar').style.width=Math.round(f*100)+'%';$('lt').textContent='بنحمّل الموديلات الواقعية… '+Math.round(f*100)+'%'}).then(()=>{
+function bootLoad(){loadModels((f)=>{$('lbar').style.width=Math.round(f*100)+'%';$('lt').textContent='بنحمّل الموديلات الواقعية… '+Math.round(f*100)+'%'}).then(()=>{
   $('lt').textContent='بنجهّز الناس والعربيات…';
   setTimeout(()=>{try{spawnWorld()}catch(e){console.error(e);worldReady=true}
     try{PORT.zigoon=portrait('businessman','Rig|idle',.5);PORT.lojeh=portrait('sophia','Take 001',2);PORT.ken=portrait('jpman','mixamo.com',.45);PORT.yuki=portrait('kana','mixamo.com',.45);PORT.hassan=portrait('oldman','Scene',.2)}catch(e){console.warn(e)}
-    $('load').hidden=true;applyLang();$('tap').hidden=false},50)});
+    $('load').hidden=true;applyLang();$('tap').hidden=false},50)});}
+if(DEVK)bootLoad();else{$('devP').hidden=false;$('devP').querySelectorAll('[data-dev]').forEach(b=>b.onclick=()=>{const t=LS.get('tn_set',{});t.dev=b.dataset.dev;t.q=b.dataset.dev==='high'?(TOUCH?'high':'ultra'):'med';LS.set('tn_set',t);location.reload()})}
 const hot=window.claude&&window.claude.hot;try{hot&&hot.snapshot&&hot.snapshot(()=>({money:S.money,done:S.done,owned:S.owned,story:S.story,day:S.day,min:S.min,hunger:S.hunger,energy:S.energy,char:S.char}))}catch(e){}
 if(hot&&hot.data&&typeof hot.data.money==='number')S={...S,...hot.data,stars:0};
 }
