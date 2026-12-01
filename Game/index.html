@@ -1305,7 +1305,7 @@ function makeChar(model,clips,proc,h){
   fxFind(ch);
   if(!acts.idle&&acts.walk&&T.idleT==null){let ul=null,ur=null;obj.traverse(o=>{if(o.isBone){if(!ul&&/leftupleg|upperleg_l|left_hip/i.test(o.name))ul=o;if(!ur&&/rightupleg|upperleg_r|right_hip/i.test(o.name))ur=o}});
     T.idleT=.3;if(ul&&ur){const a=acts.walk,d=a.getClip().duration;a.play();let best=9;for(let k=0;k<32;k++){const t=d*k/32;a.time=t;mixer.update(0);const v=ul.quaternion.angleTo(ur.quaternion);if(v<best){best=v;T.idleT=t}}a.stop()}}
-  ch.idleT=T.idleT??.3;ch.sitHip=T.sitHip||.5;
+  ch.idleT=T.idleT??.3;ch.sitHip=T.sitHip||.5;ch.sitZ=T.sitZ||0;
   return ch}
 function setAnim(ch,name,ts){if(!ch||!ch.mixer)return;let a=ch.acts[name],frozen=false;
   if(!a){if(name==='idle'||name==='sit'){a=ch.acts.idle;if(!a){a=ch.acts.walk;frozen=true}}else{a=ch.acts.walk||ch.acts.idle}}
@@ -1340,12 +1340,12 @@ function retarget(sId,clipName,dId,name){const sT=CHT[sId],dT=CHT[dId];if(!sT||!
     hp.push(dm.hips.position.x,dm.hips.position.y,dm.hips.position.z)}
   act.stop();const tracks=keys.map(k=>new THREE.QuaternionKeyframeTrack(dm[k].name+'.quaternion',times,out[k]));tracks.push(new THREE.VectorKeyframeTrack(dm.hips.name+'.position',times,hp));
   const cl=new THREE.AnimationClip(name,clip.duration,tracks);dT.clips.push(cl);return cl}
-function sitHeight(id,clipName){const T=CHT[id];if(!T)return .5;const cl=T.clips.find(c=>c.name===clipName);if(!cl)return .5;const o=THREE.SkeletonUtils.clone(T.obj),m=rigMap(o);if(!m.hips)return .5;const mx=new THREE.AnimationMixer(o),ac=mx.clipAction(cl);ac.play();ac.time=Math.min(.5,cl.duration*.5);mx.update(0);o.updateMatrixWorld(true);const y=m.hips.getWorldPosition(v3()).y;ac.stop();return y}
+function sitHeight(id,clipName){const T=CHT[id];if(!T)return .5;const cl=T.clips.find(c=>c.name===clipName);if(!cl)return .5;const o=THREE.SkeletonUtils.clone(T.obj),m=rigMap(o);if(!m.hips)return .5;const mx=new THREE.AnimationMixer(o),ac=mx.clipAction(cl);ac.play();ac.time=Math.min(.5,cl.duration*.5);mx.update(0);o.updateMatrixWorld(true);const hp=m.hips.getWorldPosition(v3());sitHeight.z=hp.z;ac.stop();return hp.y}
 function buildAnims(){const MEN=['andrew','paul','dude','gordon','peter'],J=[['jpman','mixamo.com',MEN,'rt_walk'],['kana','mixamo.com',['jessica'],'rt_walk'],['businessman','Rig|idle',MEN,'rt_idle'],['sophia','Take 001',['jessica'],'rt_idle'],['businessman','Rig|sitting_idle',[...MEN,'jessica'],'rt_sit'],['businessman','Rig|run',[...MEN,'jessica'],'rt_run'],['businessman','Rig|idle',['jpman','mrman','father','oldman'],'rt_idle'],['sophia','Take 001',['kana'],'rt_idle'],['kana','mixamo.com',['sophia'],'rt_walk'],
     ['businessman','Rig|run',['sophia','jpman','kana','oldman','mrman','father'],'rt_run'],['businessman','Rig|jump',['sophia','jpman','kana','oldman','mrman','father'],'rt_jump'],['businessman','Rig|sitting_idle',['sophia','jpman','kana','oldman','mrman','father'],'rt_sit']];
   for(const[src,cl,dsts,nm]of J)for(const d of dsts){try{retarget(src,cl,d,nm)}catch(e){console.warn('retarget',src,d,nm,e)}}
-  for(const id in CHT){const T=CHT[id];if(!T||!T.clips)continue;const sc=T.clips.find(c=>c.name==='Rig|sitting_idle')||T.clips.find(c=>c.name==='rt_sit');if(sc)T.sitHip=sitHeight(id,sc.name)}}
-const seatOff=ch=>ch.acts.sit?(ch.sitHip||.5):ch.hipH;
+  for(const id in CHT){const T=CHT[id];if(!T||!T.clips)continue;const sc=T.clips.find(c=>c.name==='Rig|sitting_idle')||T.clips.find(c=>c.name==='rt_sit');if(sc){T.sitHip=sitHeight(id,sc.name);T.sitZ=sitHeight.z||0}}}
+const seatOff=ch=>ch.acts.sit?(ch.sitHip||.5):ch.hipH,seatZ=ch=>ch.acts.sit?(ch.sitZ||0):0;
 const sitAnim=ch=>setAnim(ch,ch.acts.sit?'sit':'idle');
 const qA=new THREE.Quaternion(),qB=new THREE.Quaternion(),vA=v3();
 function procWalk(ch,heading,phase,amp){if(!ch.proc)return;const rx=-Math.cos(heading),rz=Math.sin(heading);
@@ -1656,7 +1656,7 @@ function talk(lines,onEnd,who){who=who||'f';const sp=who==='f'?FR:CFN[who];cutsc
 function advDlg(){if(!CUT)return;CUT.i++;if(CUT.i>=CUT.lines.length)return endCut();showLine()}
 function endCut(){shutUp();{const F=$('fade');F.style.transition='opacity .25s';F.classList.add('on');setTimeout(()=>{F.classList.remove('on');setTimeout(()=>F.style.transition='',400)},260)}const f=CUT.onEnd;CUT=null;DLG=null;$('sub').innerHTML='';document.body.classList.remove('cut');paused=anyPanel()||inMenu;if(f)f()}
 function updCut(dt){const Cc=CUT;Cc.t+=dt;const w=Cc.lines[Cc.i][0];
-  for(const[a,isB]of[[Cc.A,false],[Cc.B,true]]){const ch=a.ch;if(!ch)continue;ch.g.visible=true;ch.g.position.set(a.x,a.sy?a.sy-seatOff(ch):0,a.z);ch.g.rotation.set(0,a.h,0);const o=isB?Cc.A:Cc.B,spk=isB===(w==='p');
+  for(const[a,isB]of[[Cc.A,false],[Cc.B,true]]){const ch=a.ch;if(!ch)continue;ch.g.visible=true;ch.g.position.set(a.x-(a.sy?Math.sin(a.h)*seatZ(ch):0),a.sy?a.sy-seatOff(ch):0,a.z-(a.sy?Math.cos(a.h)*seatZ(ch):0));ch.g.rotation.set(0,a.h,0);const o=isB?Cc.A:Cc.B,spk=isB===(w==='p');
     animChar(ch,dt,{h:a.h,moving:false,talk:spk?1:0,listen:spk?0:1,sit:a.sy?1:0,lx:o.x,lz:o.z,lr:100,always:1})}
   if(Cc.t>Math.max(3.4,Cc.lines[Cc.i][1].length*.07)+.5)advDlg()}
 $('skip').addEventListener('click',()=>{if(!CUT)return;CUT.i=CUT.lines.length-1;advDlg()});
@@ -1908,12 +1908,12 @@ function exitVehicle(force){const c=P.car;if(!c)return;if(c.m.type!=='plane')sfx
   P.x=pos[0];P.z=pos[1];P.y=0;P.h=c.h;P.car=null;P.onBike=false;P.g.visible=true;P.g.rotation.set(0,P.h,0);setAnim(P.ch,'idle');P.sitA=0;if(sp0){P.unb={t:0,from:sp0,to:pos};P.x=sp0.x;P.z=sp0.z;P.sitA=1}if(c.m.type==='plane'){c.y=0;c.pitch=0;c.roll=0;c.spd=0;sync(c)}}
 
 const RIDE={bike:{seat:[0,.7,-.12],grip:[.31,1.0,.66],peg:[.2,.36,.1],lean:.62},scooter:{seat:[0,.6,-.2],grip:[.3,.96,.5],peg:[.16,.3,.12],lean:.22},car:{lean:.08}};
-const rideV=v3();function ridePts(c){const b=c.m.type==='bike',k=b?(c.m.key==='scooter'?RIDE.scooter:RIDE.bike):null,L=c.m.L,W=c.m.W,H=c.m.H,body=c.body,w=(x,y,z)=>body.localToWorld(v3(x,y,z));body.updateMatrixWorld(true);
+const rideV=v3();function ridePts(c){const b=c.m.type==='bike',k=b?(c.m.key==='scooter'?RIDE.scooter:RIDE.bike):null,L=c.m.L,W=c.m.W,H=c.m.H,body=c.body,w=(x,y,z)=>body.localToWorld(v3(x,y,z));c.g.updateMatrixWorld(true);
   if(k){const sc=L/2.2,st=(c.steerA||0)*.35,gx=k.grip[0],gz=k.grip[2]*sc;return{lean:k.lean,hL:w(gx*Math.cos(st)+gz*Math.sin(st)*0,k.grip[1],gz+gx*Math.sin(st)),hR:w(-gx,k.grip[1],gz-gx*Math.sin(st)),fL:w(k.peg[0],k.peg[1],k.peg[2]*sc),fR:w(-k.peg[0],k.peg[1],k.peg[2]*sc)}}
   const sx=W*.21,sz=-L*.05,wy=H*.34+.36,wz=sz+.42,a=(c.steerA||0)*1.4,r=.18;return{lean:RIDE.car.lean,hL:w(sx+Math.cos(a)*r,wy+Math.sin(a)*r*.6,wz),hR:w(sx-Math.cos(a)*r,wy-Math.sin(a)*r*.6,wz),fL:w(sx+.13,H*.2,sz+.82),fR:w(sx-.13,H*.2,sz+.82)}}
 function seatLocal(c){const b=c.m.type==='bike';if(b){const k=c.m.key==='scooter'?RIDE.scooter:RIDE.bike,sc=c.m.L/2.2;return v3(k.seat[0],k.seat[1],k.seat[2]*sc)}return v3(c.m.W*.21,c.m.H*.34,-c.m.L*.05)}
 function detachP(){if(P.g&&P.g.parent&&P.g.parent!==scene){scene.attach(P.g);P.g.rotation.set(0,P.h,0)}}
-function attachP(c){if(c.m.type==='plane')return;const l=seatLocal(c);c.body.add(P.g);P.g.position.set(l.x,l.y-seatOff(P.ch),l.z);P.g.rotation.set(0,0,0)}
+function attachP(c){if(c.m.type==='plane')return;const l=seatLocal(c);c.body.add(P.g);P.g.position.set(l.x,l.y-seatOff(P.ch),l.z-seatZ(P.ch));P.g.rotation.set(0,0,0)}
 function seatPos(c){c.g.updateMatrixWorld(true);const b=c.m.type==='bike',v=b?v3(0,c.m.key==='scooter'?.58:.66,c.m.key==='scooter'?-.2:-.25):v3(c.m.W*.21,c.m.H*.34,-c.m.L*.05);c.body.localToWorld(v);return v}
 function doorPos(c){const lx=Math.cos(c.h),lz=-Math.sin(c.h),fx=Math.sin(c.h),fz=Math.cos(c.h),o=c.m.type==='bike'?.85:c.m.W/2+.55;return[c.x+lx*o+fx*(c.m.type==='bike'?0:c.m.L*.04),c.z+lz*o+fz*(c.m.type==='bike'?0:c.m.L*.04)]}
 function boardCar(c){if(c.m.type==='plane'||P.board)return enter(c);if(c.ai){c.ai.wait=6;c.speed=0}if(c.valet&&c.valet.st==='drive'){c.valet.st='park';c.valet.t=0}
@@ -1927,9 +1927,9 @@ function updPose(dt){
       else{const sp=3.4;P.x+=dx/l*Math.min(l,sp*dt);P.z+=dz/l*Math.min(l,sp*dt);P.h+=wrap(Math.atan2(dx,dz)-P.h)*Math.min(1,dt*12);setAnim(P.ch,'walk',1.25);P.sitA=0;P.moving=true;P.ph+=dt*8}
       P.g.position.set(P.x,0,P.z);P.g.rotation.set(0,P.h,0);return}
     const k=Math.min(1,B.t/.8),e=k*k*(3-2*k),st=seatPos(c);P.x=lerp(B.p1[0],st.x,e);P.z=lerp(B.p1[1],st.z,e);P.h+=wrap(c.h-P.h)*Math.min(1,dt*9);P.sitA=e;P.moving=false;sitAnim(P.ch);
-    P.g.position.set(P.x,lerp(0,st.y-seatOff(P.ch),e),P.z);P.g.rotation.set(0,P.h,0);if(k>=1){P.board=null;if(c.ai)c.ai.wait=0;enter(c)}return}
-  if(P.unb){const U=P.unb;U.t+=dt;const k=Math.min(1,U.t/.6),e=k*k*(3-2*k);P.x=lerp(U.from.x,U.to[0],e);P.z=lerp(U.from.z,U.to[1],e);P.sitA=1-e;P.g.position.set(P.x,(U.from.y-seatOff(P.ch))*(1-e),P.z);P.g.rotation.set(0,P.h,0);setAnim(P.ch,'idle');P.moving=false;if(k>=1){P.unb=null;P.sitA=0}return}
-  if(P.seat){const s=P.seat;P.x=s.x;P.z=s.z;P.h=s.h;P.sitA=1;P.moving=false;sitAnim(P.ch);P.g.position.set(s.x,s.y-seatOff(P.ch),s.z);P.g.rotation.set(0,s.h,0);
+    P.g.position.set(P.x-Math.sin(P.h)*seatZ(P.ch)*e,lerp(0,st.y-seatOff(P.ch),e),P.z-Math.cos(P.h)*seatZ(P.ch)*e);P.g.rotation.set(0,P.h,0);if(k>=1){P.board=null;if(c.ai)c.ai.wait=0;enter(c)}return}
+  if(P.unb){const U=P.unb;U.t+=dt;const k=Math.min(1,U.t/.6),e=k*k*(3-2*k);P.x=lerp(U.from.x,U.to[0],e);P.z=lerp(U.from.z,U.to[1],e);P.sitA=1-e;P.g.position.set(P.x-Math.sin(P.h)*seatZ(P.ch)*(1-e),(U.from.y-seatOff(P.ch))*(1-e),P.z-Math.cos(P.h)*seatZ(P.ch)*(1-e));P.g.rotation.set(0,P.h,0);setAnim(P.ch,'idle');P.moving=false;if(k>=1){P.unb=null;P.sitA=0}return}
+  if(P.seat){const s=P.seat;P.x=s.x;P.z=s.z;P.h=s.h;P.sitA=1;P.moving=false;sitAnim(P.ch);P.g.position.set(s.x-Math.sin(s.h)*seatZ(P.ch),s.y-seatOff(P.ch),s.z-Math.cos(s.h)*seatZ(P.ch));P.g.rotation.set(0,s.h,0);
     if(s.eat!=null){s.eat-=dt;if(s.eat<=0){s.eat=null;s.lock=false;S.hunger=Math.min(100,S.hunger+65);if(s.bowl)s.bowl.visible=false;blip(520);msg('شبعت!','+65 أكل · اتحرك عشان تقوم',2.2)}}
     if(!s.lock&&Math.abs(IN.mx)+Math.abs(IN.my)>.4){P.seat=null;P.sitA=0;P.x=s.ex;P.z=s.ez}}}
 function act(){
@@ -1985,7 +1985,7 @@ function callValet(key){
   while(spawned.length>5){const o=spawned.find(o=>o!==P.car&&o!==c&&!o.valet);if(!o)break;spawned.splice(spawned.indexOf(o),1);scene.remove(o.g);const i=cars.indexOf(o);if(i>=0)cars.splice(i,1)}
   const mdl=rpick(['andrew','dude','gordon','paul','peter'].filter(k=>CHT[k]))||'businessman',useBiz=true;const T=PEDT.find(t=>t.m===mdl)||PEDT[0];
   v.T=T;v.ch=makeChar(mdl,mdl==='businessman'?{walk:'Rig|walk',sit:'Rig|sitting_idle',idle:'Rig|idle'}:T.clips,false,1);scene.remove(v.ch.g);
-  if(useBiz&&c.m.type==='car'){c.g.add(v.ch.g);v.ch.g.position.set(c.m.W*.21,c.m.H*.34-seatOff(v.ch),-c.m.L*.05);setAnim(v.ch,'sit')}else v.ch.g.visible=false;
+  if(useBiz&&c.m.type==='car'){c.g.add(v.ch.g);v.ch.g.position.set(c.m.W*.21,c.m.H*.34-seatOff(v.ch),-c.m.L*.05-seatZ(v.ch));setAnim(v.ch,'sit')}else v.ch.g.visible=false;
   v.tag=nameTag('عربيتك جاية','#29e7ff');v.tag.position.y=c.m.H+1.4;c.g.add(v.tag);
   const eta=Math.round(plan.wp.reduce((a,p,i)=>i?a+Math.hypot(p[0]-plan.wp[i-1][0],p[1]-plan.wp[i-1][1]):0,0)/9);
   msg(c.m.name+' جاية مع السواق','هتوصل جنبك خلال حوالي '+eta+' ثانية',3);return true}
@@ -2411,7 +2411,7 @@ function frame(now){
     const ride=!!(M&&M.pts&&M.pts[0]&&M.pts[0].hideF&&M.i>=1&&!M.frVis&&P.car&&P.car.m.type==='car');if(ride)FR.vis=true;
     for(const k in CFN){const c=CFN[k],av=cfAvail(k)&&!P.inside;if(av){const[x,z]=CFA[k]();c.x=x;c.z=z;const near=Math.hypot(x-cam.position.x,z-cam.position.z)<130;c.ch.g.visible=near;if(near){c.ch.g.position.set(x,0,z);const a=Math.atan2(P.x-x,P.z-z);c.h+=wrap(a-c.h)*Math.min(1,dt*3);c.ch.g.rotation.y=c.h;animChar(c.ch,dt,{h:c.h,moving:false,lx:P.x,lz:P.z,lr:400})}}else c.ch.g.visible=false}
     if(FR.ch){FR.ch.g.visible=FR.vis;if(FR.vis){FR.ch.g.position.set(FR.x,0,FR.z);const a=Math.atan2(P.x-FR.x,P.z-FR.z);FR.h+=wrap(a-FR.h)*Math.min(1,dt*3);FR.ch.g.rotation.y=FR.h;animChar(FR.ch,dt,{h:FR.h,moving:false,lx:P.x,lz:P.z,lr:900})}}
-    if(ride&&FR.ch){const c=P.car;c.g.updateMatrixWorld(true);const v=v3(-c.m.W*.21,c.m.H*.34,-c.m.L*.05);c.body.localToWorld(v);if(FR.ch.cur!==FR.ch.acts.sit)sitAnim(FR.ch);FR.ch.g.position.set(v.x,v.y-seatOff(FR.ch),v.z);FR.ch.g.rotation.set(0,c.h,0);animChar(FR.ch,0,{h:c.h,sit:1,moving:false})}
+    if(ride&&FR.ch){const c=P.car;c.g.updateMatrixWorld(true);const v=v3(-c.m.W*.21,c.m.H*.34,-c.m.L*.05);c.body.localToWorld(v);if(FR.ch.cur!==FR.ch.acts.sit)sitAnim(FR.ch);FR.ch.g.position.set(v.x-Math.sin(c.h)*seatZ(FR.ch),v.y-seatOff(FR.ch),v.z-Math.cos(c.h)*seatZ(FR.ch));FR.ch.g.rotation.set(0,c.h,0);animChar(FR.ch,0,{h:c.h,sit:1,moving:false})}
     else if(FR.ch&&FR.ch.acts.sit&&FR.ch.cur===FR.ch.acts.sit&&!CUT)setAnim(FR.ch,'idle');
     bang.visible=FR.on&&FR.vis;if(bang.visible){bang.position.set(FR.x,2.55+Math.sin(tm*3)*.1,FR.z);bang.rotation.y=tm*2}
     updMission(dt);
