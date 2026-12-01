@@ -1,0 +1,16 @@
+plugins { id 'com.android.application' }
+android {
+    namespace 'com.tokyoneon.game'
+    compileSdk 34
+    defaultConfig {
+        applicationId 'com.tokyoneon.game'
+        minSdk 24
+        targetSdk 34
+        versionCode 5
+        versionName '5.0'
+    }
+    sourceSets { main { assets.srcDirs = ['../../Game'] } }
+    androidResources { noCompress += ['glb', 'woff2', 'js', 'html'] }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+}
+dependencies { implementation 'androidx.webkit:webkit:1.11.0' }

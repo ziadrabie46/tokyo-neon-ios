@@ -166,6 +166,46 @@ body.touch #hint{bottom:calc(200px + env(safe-area-inset-bottom,0px))}
 *:focus-visible{outline:3px solid #ffd23f;outline-offset:2px}
 @media(max-width:640px){#mis{top:calc(124px + env(safe-area-inset-top,0px));width:calc(100vw - 32px)}#money{font-size:22px}#stat{width:146px}.need b{width:70px}.keys{grid-template-columns:1fr}#menu{background:rgba(7,4,15,.75)}#menu .side{width:100%}}
 @media(max-width:900px){#keysbar{display:none}}
+
+/* v5 controls & HUD */
+#tbar{position:absolute;top:calc(12px + env(safe-area-inset-top,0px));right:calc(206px + env(safe-area-inset-right,0px));display:flex;gap:8px;pointer-events:auto;direction:ltr}
+.ib{width:44px;height:44px;border-radius:12px;border:1px solid rgba(255,255,255,.2);background:rgba(10,6,22,.62);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);color:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0}
+.ib svg{width:22px;height:22px}
+.ib:hover{background:rgba(41,231,255,.25);border-color:#29e7ff}
+#stat{background:rgba(10,6,22,.55);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);border:1px solid rgba(255,255,255,.12);border-radius:14px;padding:8px 12px;width:170px}
+#dash{min-width:0;width:170px;text-align:center}
+#gaugeW{position:relative;width:150px;height:150px;margin:0 auto}
+#gauge{position:absolute;inset:0;width:100%;height:100%;transform:rotate(135deg)}
+#gauge circle{fill:none;stroke-width:9;stroke-linecap:round}
+#gauge .g0{stroke:rgba(255,255,255,.14);stroke-dasharray:235.6 400}
+#gauge .g1{stroke:url(#gg);stroke-dasharray:0 400;transition:stroke-dasharray .08s linear}
+#gauge .g2{stroke:rgba(255,46,136,.9);stroke-width:4;stroke-dasharray:0 400}
+.gin{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;direction:ltr}
+.gin b{font-weight:900;font-size:40px;line-height:1;color:#fff;text-shadow:0 0 14px rgba(41,231,255,.6),0 2px 0 #000;font-variant-numeric:tabular-nums}
+.gin small{font-size:12px;color:#29e7ff;font-weight:700}
+.gin #gear{font-size:18px;margin-top:2px}
+#dash .nm{margin-top:-6px}
+#touch{position:fixed;inset:0;height:auto;pointer-events:none;display:none;z-index:5;direction:ltr}
+body.touch.playing #touch{display:block}
+#tzone{position:absolute;left:0;bottom:0;width:44%;height:72%;pointer-events:auto;touch-action:none}
+#joy{position:absolute;width:140px;height:140px;margin:-70px 0 0 -70px;border-radius:50%;border:2px solid rgba(255,255,255,.35);background:radial-gradient(circle,rgba(41,231,255,.12),rgba(10,6,22,.35));pointer-events:none;opacity:.55;transition:opacity .15s;left:calc(110px + env(safe-area-inset-left,0px));top:calc(100% - 120px - env(safe-area-inset-bottom,0px))}
+#joy.on{opacity:1}
+#knob{position:absolute;left:50%;top:50%;width:62px;height:62px;margin:-31px 0 0 -31px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,#9feaff 40%,#29e7ff);box-shadow:0 0 18px rgba(41,231,255,.7)}
+#acts{position:absolute;right:calc(18px + env(safe-area-inset-right,0px));bottom:calc(18px + env(safe-area-inset-bottom,0px));width:236px;height:236px;pointer-events:none}
+.ab{position:absolute;pointer-events:auto;touch-action:none;border-radius:50%;border:2px solid rgba(255,255,255,.45);background:rgba(10,6,22,.55);color:#fff;font-weight:900;font-size:14px;display:none;align-items:center;justify-content:center;text-align:center;line-height:1.1;-webkit-user-select:none;user-select:none;padding:0 6px}
+.ab.on{background:rgba(255,46,136,.75);border-color:#fff;transform:scale(.95)}
+.ab.l{width:96px;height:96px;font-size:17px}.ab.m{width:72px;height:72px}.ab.s{width:58px;height:58px;font-size:12.5px}
+body.m-foot .ab.foot,body.m-car .ab.car,body.m-plane .ab.plane{display:flex}
+body.m-foot #bAct.hide{display:none}
+#bAct{background:rgba(255,210,63,.85);color:#140c26;border-color:#fff;border-radius:30px;width:auto;min-width:110px;height:50px;padding:0 16px;font-size:15px}
+body.touch #dash{left:auto;transform:none;right:calc(262px + env(safe-area-inset-right,0px));bottom:calc(12px + env(safe-area-inset-bottom,0px));width:130px}
+body.touch #gaugeW{width:120px;height:120px}
+body.touch .gin b{font-size:32px}
+body.touch #hint{display:none}
+body.touch #tbar{right:auto;left:50%;transform:translateX(-50%);top:auto;bottom:calc(12px + env(safe-area-inset-bottom,0px))}
+body.touch.m-car #tbar,body.touch.m-plane #tbar{bottom:auto;top:calc(12px + env(safe-area-inset-top,0px));left:calc(16px + clamp(108px,17vw,170px) + 24px + env(safe-area-inset-left,0px));transform:none}
+body:not(.touch) #mis,body.touch.m-car #mis,body.touch.m-plane #mis{top:calc(68px + env(safe-area-inset-top,0px))}
+@media(max-width:900px){#tbar{right:calc(196px + env(safe-area-inset-right,0px))}#mis{width:min(380px,calc(100vw - 460px))}}
 </style>
 </head>
 <body>
@@ -179,7 +219,8 @@ body.touch #hint{bottom:calc(200px + env(safe-area-inset-bottom,0px))}
     <div class="need" id="nE">طاقة<b><i id="eneB"></i></b></div></div>
   <div id="mis"><b id="mt">جارٍ التحميل</b><span id="md"></span><span id="mtime"></span></div>
   <canvas id="map" width="340" height="340"></canvas>
-  <div id="dash" hidden><div class="nm" id="cname"></div><div class="sp"><span id="sv">0</span><small>km/h</small></div><div id="alt" hidden></div><div class="gr"><div id="tach"><i id="tachI"></i></div><span id="gear">N</span></div></div>
+  <div id="dash" hidden><div id="gaugeW"><svg id="gauge" viewBox="0 0 120 120"><defs><linearGradient id="gg" x1="0" x2="1"><stop offset="0" stop-color="#29e7ff"/><stop offset=".7" stop-color="#ff2e88"/><stop offset="1" stop-color="#ff2020"/></linearGradient></defs><circle class="g0" cx="60" cy="60" r="50"/><circle class="g1" id="garc" cx="60" cy="60" r="50"/><circle class="g2" id="grpm" cx="60" cy="60" r="42"/></svg><div class="gin"><b id="sv">0</b><small>km/h</small><span id="gear">N</span></div></div><div class="nm" id="cname"></div><div id="alt" hidden></div></div>
+  <div id="tbar"><button class="ib" type="button" data-k="KeyM" aria-label="الخريطة"><svg viewBox="0 0 24 24"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2zm0 2.2v11.6m6-9.6v11.6" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg></button><button class="ib" type="button" data-k="KeyP" aria-label="الموبايل"><svg viewBox="0 0 24 24"><rect x="6.5" y="2.5" width="11" height="19" rx="2.5" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="18" r="1.2" fill="currentColor"/></svg></button><button class="ib" type="button" data-k="KeyG" aria-label="الجراج"><svg viewBox="0 0 24 24"><path d="M4 15v-3l2-5h12l2 5v3zM4 15v3h3v-3m10 0v3h3v-3" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="8" cy="12.5" r="1" fill="currentColor"/><circle cx="16" cy="12.5" r="1" fill="currentColor"/></svg></button><button class="ib" type="button" data-k="KeyV" aria-label="الكاميرا"><svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="12" cy="13" r="3.5" fill="none" stroke="currentColor" stroke-width="2"/></svg></button><button class="ib" type="button" data-k="Escape" aria-label="إيقاف"><svg viewBox="0 0 24 24"><rect x="6" y="5" width="4" height="14" rx="1" fill="currentColor"/><rect x="14" y="5" width="4" height="14" rx="1" fill="currentColor"/></svg></button></div>
   <div id="keysbar"></div>
   <div id="toast"><small>أنت الآن في</small><b id="tn">شيبويا</b></div>
   <div id="msg"><b id="m1"></b><span id="m2"></span></div>
@@ -232,19 +273,18 @@ body.touch #hint{bottom:calc(200px + env(safe-area-inset-bottom,0px))}
 <div class="ov modal" id="shopP" hidden><div class="card" id="shop"></div></div>
 <div id="fade"></div>
 <div id="touch">
-  <div class="tb" data-k="KeyA" style="left:calc(16px + env(safe-area-inset-left,0px));bottom:calc(40px + env(safe-area-inset-bottom,0px))">◀</div>
-  <div class="tb" data-k="KeyD" style="left:calc(94px + env(safe-area-inset-left,0px));bottom:calc(40px + env(safe-area-inset-bottom,0px))">▶</div>
-  <div class="tb sm" data-k="Space" style="left:calc(56px + env(safe-area-inset-left,0px));bottom:calc(116px + env(safe-area-inset-bottom,0px))">نط/درفت</div>
-  <div class="tb sm" data-k="KeyE" style="left:calc(16px + env(safe-area-inset-left,0px));bottom:calc(180px + env(safe-area-inset-bottom,0px))">تفاعل</div>
-  <div class="tb sm" data-k="KeyM" style="left:calc(76px + env(safe-area-inset-left,0px));bottom:calc(180px + env(safe-area-inset-bottom,0px))">خريطة</div>
-  <div class="tb sm" data-k="Escape" style="left:calc(136px + env(safe-area-inset-left,0px));bottom:calc(180px + env(safe-area-inset-bottom,0px))">إيقاف</div>
-  <div class="tb" data-k="KeyW" style="right:calc(16px + env(safe-area-inset-right,0px));bottom:calc(96px + env(safe-area-inset-bottom,0px))">▲</div>
-  <div class="tb" data-k="KeyS" style="right:calc(16px + env(safe-area-inset-right,0px));bottom:calc(20px + env(safe-area-inset-bottom,0px))">▼</div>
-  <div class="tb sm" data-k="KeyF" style="right:calc(92px + env(safe-area-inset-right,0px));bottom:calc(104px + env(safe-area-inset-bottom,0px))">ركوب</div>
-  <div class="tb sm" data-k="ShiftLeft" style="right:calc(92px + env(safe-area-inset-right,0px));bottom:calc(36px + env(safe-area-inset-bottom,0px))">جري/فوق</div>
-  <div class="tb sm" data-k="KeyV" style="right:calc(16px + env(safe-area-inset-right,0px));bottom:calc(172px + env(safe-area-inset-bottom,0px))">كاميرا</div>
-  <div class="tb sm" data-k="KeyP" style="right:calc(76px + env(safe-area-inset-right,0px));bottom:calc(172px + env(safe-area-inset-bottom,0px))">موبايل</div>
-  <div class="tb sm" data-k="KeyG" style="right:calc(136px + env(safe-area-inset-right,0px));bottom:calc(172px + env(safe-area-inset-bottom,0px))">جراج</div>
+  <div id="tzone"></div>
+  <div id="joy"><div id="knob"></div></div>
+  <div id="acts">
+    <button class="ab foot hide" id="bAct" type="button" style="right:0;bottom:178px">تفاعل</button>
+    <button class="ab l foot" type="button" data-k="Space" style="right:0;bottom:0">نط</button>
+    <button class="ab m foot" type="button" data-hold="run" style="right:108px;bottom:8px">جري</button>
+    <button class="ab l car plane" type="button" data-hold="gas" style="right:0;bottom:0" id="bGas">بنزين</button>
+    <button class="ab m car plane" type="button" data-hold="brake" style="right:108px;bottom:4px" id="bBrk">فرامل</button>
+    <button class="ab s car" type="button" data-hold="hb" style="right:24px;bottom:108px">درفت</button>
+    <button class="ab s car" type="button" data-k="KeyH" style="right:96px;bottom:90px">كلاكس</button>
+    <button class="ab s car plane" type="button" data-k="KeyF" style="right:168px;bottom:86px">انزل</button>
+  </div>
 </div>
 
 <script src="lib/three.min.js"></script>
@@ -1038,12 +1078,12 @@ function openPhone(){openPanel('phoneP');const sk=S.story;
   <h3>نصايح</h3><div class="row" style="display:block;line-height:1.6">كُل من محلات الرامن والكونبيني. نام في البيت عشان تحفظ. اشتري عربيات من المعرض في غينزا. الطيارة بتقلع من مطار نيون جنوب المدينة.</div>
   <button class="x" type="button" data-close>اقفل الموبايل</button>`;
   $('phone').querySelectorAll('[data-sp]').forEach(b=>b.addEventListener('click',()=>{closeAll();spawnModel(b.dataset.sp)}));bindClose($('phoneP'))}
-function updKeys(){$('keysbar').innerHTML=S.owned.slice(0,9).map((k,i)=>`<span><kbd>${i+1}</kbd>${esc(VCFG[k].name)}</span>`).join('')+'<span><kbd>E</kbd>تفاعل</span><span><kbd>M</kbd>خريطة</span><span><kbd>P</kbd>موبايل</span><span><kbd>Esc</kbd>إيقاف</span>'}
+function updKeys(){const m=hud.mode||'foot',sp=(k,t)=>`<span><kbd>${k}</kbd>${t}</span>`;const ctx=m==='foot'?[sp('WASD','مشي'),sp('Shift','جري'),sp('Space','نط'),sp('E','تفاعل'),sp('F','اركب')]:m==='car'?[sp('W/S','بنزين/فرامل'),sp('A/D','دريكسيون'),sp('Space','درفت'),sp('H','كلاكس'),sp('F','انزل')]:[sp('W/S','السرعة'),sp('A/D','ميل'),sp('Shift/Space','طلوع/نزول'),sp('F','انزل')];$('keysbar').innerHTML=ctx.join('')+S.owned.slice(0,5).map((k,i)=>sp(i+1,esc(VCFG[k].name))).join('')+sp('الماوس','الكاميرا')}
 
 // ---------- panels & menus
 const PANELS=['pChars','pSet','pHelp','pCred','pause','mapP','phoneP','shopP'];
 function anyPanel(){return PANELS.some(id=>!$(id).hidden)}
-function openPanel(id){$(id).hidden=false;paused=true;if(id==='pChars')renderChars();if(id==='mapP')drawBigMap();if(id==='pSet')syncSet();const f=$(id).querySelector('button');if(f)f.focus({preventScroll:true})}
+function openPanel(id){if(document.pointerLockElement)try{document.exitPointerLock()}catch(e){}$(id).hidden=false;paused=true;if(id==='pChars')renderChars();if(id==='mapP')drawBigMap();if(id==='pSet')syncSet();const f=$(id).querySelector('button');if(f)f.focus({preventScroll:true})}
 function closePanel(id){$(id).hidden=true;if(!anyPanel())paused=!!DLG||inMenu}
 function closeAll(){PANELS.forEach(id=>$(id).hidden=true);paused=!!DLG||inMenu}
 function bindClose(root){root.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>closePanel(root.id))}
@@ -1113,9 +1153,29 @@ addEventListener('keydown',e=>{if(USE.includes(e.code)&&!(e.target&&e.target.tag
 addEventListener('keyup',e=>keys.delete(e.code));
 addEventListener('blur',()=>keys.clear());
 const K=(...c)=>!paused&&c.some(k=>keys.has(k))?1:0;
-document.querySelectorAll('.tb').forEach(b=>{const k=b.dataset.k;
-  b.addEventListener('pointerdown',e=>{e.preventDefault();b.setPointerCapture(e.pointerId);press(k);keys.add(k);b.classList.add('on')});
-  const up=()=>{keys.delete(k);b.classList.remove('on')};b.addEventListener('pointerup',up);b.addEventListener('pointercancel',up);b.addEventListener('lostpointercapture',up)});
+const TB={gas:0,brake:0,hb:0,run:0},TJ={x:0,y:0,id:null,cx:0,cy:0};
+const IN={mx:0,my:0,sy:0,gas:0,brake:0,hb:0,run:0,pitch:0};
+document.querySelectorAll('[data-k],[data-hold]').forEach(b=>{if(b.closest('#mapP'))return;const k=b.dataset.k,hold=b.dataset.hold;
+  b.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();try{b.setPointerCapture(e.pointerId)}catch(_){}if(k)press(k);if(hold)TB[hold]=1;b.classList.add('on')});
+  const up=()=>{if(hold)TB[hold]=0;b.classList.remove('on')};b.addEventListener('pointerup',up);b.addEventListener('pointercancel',up);b.addEventListener('lostpointercapture',up)});
+$('bAct').addEventListener('pointerdown',e=>{e.preventDefault();if(paused)return;const it=nearInteract();if(it)it.fn();else act()});
+{const z=$('tzone'),joy=$('joy'),kn=$('knob'),R0=58;
+ z.addEventListener('pointerdown',e=>{e.preventDefault();TJ.id=e.pointerId;z.setPointerCapture(e.pointerId);TJ.cx=e.clientX;TJ.cy=e.clientY;joy.style.left=e.clientX+'px';joy.style.top=e.clientY+'px';joy.classList.add('on')});
+ z.addEventListener('pointermove',e=>{if(e.pointerId!==TJ.id)return;let dx=e.clientX-TJ.cx,dy=e.clientY-TJ.cy;const l=Math.hypot(dx,dy);if(l>R0){dx*=R0/l;dy*=R0/l}TJ.x=dx/R0;TJ.y=-dy/R0;kn.style.transform=`translate(${dx}px,${dy}px)`});
+ const end=e=>{if(e.pointerId!==TJ.id)return;TJ.id=null;TJ.x=TJ.y=0;kn.style.transform='';joy.classList.remove('on');joy.style.left='';joy.style.top=''};
+ z.addEventListener('pointerup',end);z.addEventListener('pointercancel',end)}
+const GP={prev:[]};
+function readIn(dt){
+  const z=v=>Math.abs(v)<.18?0:v;let gx=0,gy=0,rx=0,ry=0,gt=0,gb=0,ga=0,gl=0;const pads=navigator.getGamepads?navigator.getGamepads():[];let gp=null;for(const p of pads)if(p){gp=p;break}
+  if(gp){gx=z(gp.axes[0]||0);gy=-z(gp.axes[1]||0);rx=z(gp.axes[2]||0);ry=z(gp.axes[3]||0);const B=i=>gp.buttons[i]?(gp.buttons[i].value||(gp.buttons[i].pressed?1:0)):0;gt=B(7);gb=B(6);ga=B(0);gl=B(4);
+    const map={0:'Space',1:'KeyF',2:'KeyE',3:'KeyF',5:'KeyV',8:'KeyM',9:'Escape',12:'KeyP'};for(const i in map){const on=B(+i)>.5;if(on&&!GP.prev[i]&&!(+i===0&&P.car))press(map[i]);GP.prev[i]=on}
+    if(!paused&&(rx||ry)){CS.yaw-=rx*dt*2.6*SET.sens/100;CS.pitch=clamp(CS.pitch+ry*dt*1.6,-.2,1.2);CS.last=tm}}
+  if(paused){for(const k in IN)IN[k]=0;return}
+  IN.mx=clamp(K('KeyD','ArrowRight')-K('KeyA','ArrowLeft')+TJ.x+gx,-1,1);
+  IN.my=clamp(K('KeyW','ArrowUp')-K('KeyS','ArrowDown')+TJ.y+gy,-1,1);IN.sy=clamp(TJ.y+gy,-1,1);
+  IN.gas=Math.max(K('KeyW','ArrowUp'),TB.gas,gt);IN.brake=Math.max(K('KeyS','ArrowDown'),TB.brake,gb);
+  IN.hb=Math.max(K('Space'),TB.hb,P.car?ga:0);IN.run=Math.max(K('ShiftLeft','ShiftRight'),TB.run,gl,(TOUCH&&Math.hypot(TJ.x,TJ.y)>.96)?1:0);
+  IN.pitch=clamp(K('ShiftLeft','ShiftRight')-K('Space')-IN.sy,-1,1)}
 const CS={mode:0,yaw:0,pitch:.12,drag:null,last:-9,zoom:1,shake:0,shot:0,shotT:0,fix:v3()};
 const CAMN=['كاميرا المطاردة','كاميرا بعيدة','كاميرا السواق','كاميرا سينمائية'];
 function cycleCam(){CS.mode=(CS.mode+1)%4;CS.shotT=0;$('camLbl').textContent=CAMN[CS.mode];$('camLbl').classList.add('show');camLT=1.6}
@@ -1123,6 +1183,8 @@ const cvs=$('c');
 cvs.addEventListener('pointerdown',e=>{CS.drag={x:e.clientX,y:e.clientY,id:e.pointerId};cvs.setPointerCapture(e.pointerId)});
 cvs.addEventListener('pointermove',e=>{if(!CS.drag||CS.drag.id!==e.pointerId)return;const k=SET.sens/100;CS.yaw-=(e.clientX-CS.drag.x)*.006*k;CS.pitch=clamp(CS.pitch+(e.clientY-CS.drag.y)*.004*k,-.2,1.2);CS.drag.x=e.clientX;CS.drag.y=e.clientY;CS.last=tm});
 const endDrag=()=>{CS.drag=null};cvs.addEventListener('pointerup',endDrag);cvs.addEventListener('pointercancel',endDrag);
+cvs.addEventListener('click',()=>{if(!TOUCH&&started&&!inMenu&&!paused&&document.pointerLockElement!==cvs){try{const r=cvs.requestPointerLock();if(r&&r.catch)r.catch(()=>{})}catch(e){}}});
+addEventListener('mousemove',e=>{if(document.pointerLockElement===cvs&&!paused){const k=SET.sens/100;CS.yaw-=e.movementX*.0026*k;CS.pitch=clamp(CS.pitch+e.movementY*.0018*k,-.2,1.2);CS.last=tm}});
 cvs.addEventListener('wheel',e=>{e.preventDefault();CS.zoom=clamp(CS.zoom*(e.deltaY>0?1.1:.9),.55,2.6)},{passive:false});
 function setQ(q){SET.q=q;saveSet();PR=q==='ultra'?Math.min(devicePixelRatio,2):q==='high'?Math.min(devicePixelRatio,1.25):1;
   const sh=q!=='med';ren.shadowMap.enabled=sh;sun.castShadow=sh;const ms=q==='ultra'?4096:2048;
@@ -1189,7 +1251,7 @@ function drive(c,thr,steer,hb,dt){
   return imp;
 }
 function fly(c,dt){
-  const thrIn=K('KeyW','ArrowUp')-K('KeyS','ArrowDown'),roll=K('KeyA','ArrowLeft')-K('KeyD','ArrowRight'),pit=K('ShiftLeft','ShiftRight')-K('Space');
+  const thrIn=IN.gas-IN.brake,roll=-IN.mx,pit=IN.pitch;
   c.thrSet=clamp(c.thrSet+thrIn*dt*.6,0,1);
   const ground=c.y<=.01;const tgtSpd=c.thrSet*c.m.max;c.spd+=(tgtSpd-c.spd)*dt*(c.thrSet>c.spd/c.m.max?.35:.2);
   if(ground){c.spd-=c.spd*(c.thrSet<.05?.9:.05)*dt;c.roll*=1-dt*5;c.h+=roll*dt*.8*Math.min(1,c.spd/8);
@@ -1316,7 +1378,7 @@ function updCam(dt){
   const c=P.car,tgt=c||P,h=tgt.h,plane=c&&c.m.type==='plane',v=c?(plane?c.spd:Math.hypot(c.vx,c.vz)):0,fx=Math.sin(h),fz=Math.cos(h),lx=fz,lz=-fx;
   const free=CS.drag||tm-CS.last<1.8;
   if(c){let ref=h;if(!plane&&v>4&&c.speed>0)ref=wrap(h+wrap(Math.atan2(c.vx,c.vz)-h)*.35);if(!free){CS.yaw+=wrap(ref+Math.PI-CS.yaw)*Math.min(1,dt*(plane?2.5:3.5));CS.pitch+=((plane?.18:.12)-CS.pitch)*Math.min(1,dt*2)}}
-  else if(!free&&K('KeyW','KeyS','KeyA','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight')){CS.yaw+=wrap(P.h+Math.PI-CS.yaw)*Math.min(1,dt*1.1)}
+  else if(!free&&Math.abs(IN.mx)+Math.abs(IN.my)>.1){CS.yaw+=wrap(P.h+Math.PI-CS.yaw)*Math.min(1,dt*1.1)}
   const back=keys.has('KeyB')?Math.PI:0;let fov=60,snap=false;
   if(DLG&&FR.ch&&FR.ch.g.visible){const mx_=(P.x+FR.x)/2,mz=(P.z+FR.z)/2,a=Math.atan2(FR.x-P.x,FR.z-P.z)+Math.PI/2;camPos.set(mx_+Math.sin(a)*3.6,1.75,mz+Math.cos(a)*3.6);look.set(mx_,1.55,mz);fov=42}
   else if(CS.mode===2&&!plane){
@@ -1390,7 +1452,9 @@ function hud(){
   $('dash').hidden=!P.car;
   if(P.car){const c=P.car,pl=c.m.type==='plane';$('sv').textContent=Math.round(Math.abs(pl?c.spd:c.speed)*3.6);$('cname').textContent=c.m.name;$('alt').hidden=!pl;if(pl)$('alt').textContent='ارتفاع '+Math.round(c.y)+' م · محرك '+Math.round(c.thrSet*100)+'%';
     if(!AC&&!pl){const gf=Math.min(.999,Math.abs(c.speed)/c.m.max)*c.m.gears;c.gear=Math.abs(c.speed)<.5?'N':c.speed<0?'R':Math.floor(gf)+1;c.rpm=900+(gf%1)*6400}
-    $('gear').textContent=c.gear||'N';$('tachI').style.width=Math.min(100,(c.rpm||900)/7500*100)+'%'}
+    $('gear').textContent=c.gear||'N';const sr=pl?Math.min(1,c.spd/c.m.max):Math.min(1,Math.abs(c.speed)/c.m.max);$('garc').style.strokeDasharray=(235.6*sr).toFixed(1)+' 400';$('grpm').style.strokeDasharray=(197.9*Math.min(1,(c.rpm||900)/7500)).toFixed(1)+' 400'}
+  {const mode=!P.car?'foot':P.car.m.type==='plane'?'plane':'car';if(mode!==hud.mode){hud.mode=mode;document.body.classList.remove('m-foot','m-car','m-plane');document.body.classList.add('m-'+mode);$('bGas').textContent=mode==='plane'?'سرعة +':'بنزين';$('bBrk').textContent=mode==='plane'?'سرعة −':'فرامل';updKeys()}
+   if(mode==='foot'){const it=nearInteract(),cc=it?null:nearCar(),b=$('bAct');b.classList.toggle('hide',!it&&!cc);const t=it?it.txt.split(' (')[0]:cc?'اركب '+cc.m.name:'';if(b.textContent!==t)b.textContent=t}}
   $('mis').classList.toggle('story',(!!M&&M.story!=null)||(!M&&FR.on));
   const gt=gpsTarget(),px=P.car?P.car.x:P.x,pz=P.car?P.car.z:P.z,gd=gt?Math.round(Math.hypot(gt.x-px,gt.z-pz)):0;
   if(M){$('mt').textContent=M.title+(M.story!=null?' · قصة':M.side?' · شغلانة':'');
@@ -1412,17 +1476,17 @@ let last=performance.now(),scrT0=0,skT=0,gpsT=0;
 lookS.set(rc(SN[0]),5,rc(SN[1]));
 setTOD(S.min);regenEnv();
 function frame(now){
-  const dt=Math.min(.05,(now-last)/1000);last=now;tm+=dt;skyU.time.value=tm;
+  const dt=Math.min(.05,(now-last)/1000);last=now;tm+=dt;skyU.time.value=tm;readIn(dt);
   if(started&&!paused){
     starCD-=dt;tlPhase+=dt;
     const gm=dt*SET.ts;S.min+=gm;S.day=Math.floor(S.min/1440);
-    const run=!P.car&&K('ShiftLeft','ShiftRight'),ek=perk('ken')?.6:1;S.hunger=Math.max(0,S.hunger-gm*(4/60)*(run?1.8:1));S.energy=Math.max(0,S.energy-gm*(5/60)*(run?1.6:1)*ek);
+    const run=!P.car&&IN.run>.5,ek=perk('ken')?.6:1;S.hunger=Math.max(0,S.hunger-gm*(4/60)*(run?1.8:1));S.energy=Math.max(0,S.energy-gm*(5/60)*(run?1.6:1)*ek);
     if(S.hunger<=0)faint('الجوع');else if(S.energy<=0)faint('التعب');
     const hr=Math.floor(S.min/60);if(hr!==weatherH){if(weatherH>=0&&SET.wx==='auto'&&hr%3===0){const r=R();setWeather(r<.4?'clear':r<.62?'cloudy':r<.82?'rain':r<.92?'storm':'fog')}weatherH=hr}
     const c=P.car;
     if(c){
       if(c.m.type==='plane'){fly(c,dt);if(P.car)sync(c)}
-      else{const imp=drive(c,K('KeyW','ArrowUp')-K('KeyS','ArrowDown'),K('KeyA','ArrowLeft')-K('KeyD','ArrowRight'),K('Space'),dt);
+      else{const imp=drive(c,IN.gas-IN.brake,-IN.mx,IN.hb>.5,dt);
         if(imp>6)CS.shake=Math.min(.5,imp*.018);
         const hit=separate(c);if(hit){const[o,v]=hit;if(v>6)CS.shake=Math.min(.45,v*.014);if(v>12&&nearestCop(c.x,c.z)<80)addStar(1);if(o.chase&&v>4)addStar(1)}
         sync(c);wheelsAnim(c,dt);
@@ -1430,18 +1494,18 @@ function frame(now){
       if(P.car){P.x=c.x;P.z=c.z;P.h=c.h;
         if(P.onBike){c.g.updateMatrixWorld(true);const seat=v3(0,c.m.key==='scooter'?.42:.5,c.m.key==='scooter'?-.2:-.25);c.body.localToWorld(seat);P.g.position.copy(seat);P.g.rotation.set(c.body.rotation.x,c.h,c.body.rotation.z,'YXZ')}}}
     else{
-      const f=K('KeyW','ArrowUp')-K('KeyS','ArrowDown'),r=K('KeyD','ArrowRight')-K('KeyA','ArrowLeft'),run=K('ShiftLeft','ShiftRight');
+      const f=IN.my,r=IN.mx,run=IN.run>.5;
       let moving=false;
-      if(f||r){const yaw=CS.yaw+Math.PI,fx=Math.sin(yaw),fz=Math.cos(yaw),rx=-Math.cos(yaw),rz=Math.sin(yaw);let mvx=fx*f+rx*r,mvz=fz*f+rz*r;const l=Math.hypot(mvx,mvz);mvx/=l;mvz/=l;
+      if(Math.abs(f)+Math.abs(r)>.1){const yaw=CS.yaw+Math.PI,fx=Math.sin(yaw),fz=Math.cos(yaw),rx=-Math.cos(yaw),rz=Math.sin(yaw);let mvx=fx*f+rx*r,mvz=fz*f+rz*r;const l=Math.hypot(mvx,mvz),mag=Math.min(1,l);mvx/=l;mvz/=l;
         const th=Math.atan2(mvx,mvz);P.h+=wrap(th-P.h)*Math.min(1,dt*10);const spd=run?(S.energy<15?4.5:perk('ken')?7.2:6.2):2.3;
-        const nx=P.x+mvx*spd*dt,nz=P.z+mvz*spd*dt;if(!solid(nx,P.z,.4))P.x=nx;if(!solid(P.x,nz,.4))P.z=nz;moving=true;P.ph+=dt*spd*2.6}
+        const nx=P.x+mvx*spd*mag*dt,nz=P.z+mvz*spd*mag*dt;if(!solid(nx,P.z,.4))P.x=nx;if(!solid(P.x,nz,.4))P.z=nz;moving=true;P.ph+=dt*spd*2.6}
       if(P.y>0||P.vy>0){P.vy-=12*dt;P.y=Math.max(0,P.y+P.vy*dt);if(P.y===0)P.vy=0}
       const an=run?'run':'walk';if(P.y>0.05&&P.ch.acts.jump)setAnim(P.ch,'jump',1);else if(moving)setAnim(P.ch,an,P.ch.acts[an]?1:run?1.7:1.05);else setAnim(P.ch,'idle',1);
       for(const cc of cars)if(cc.m.type!=='plane'&&Math.abs(cc.x-P.x)<6&&Math.abs(cc.z-P.z)<6){const[ax,az]=axisPt(cc,P.x,P.z),dx=P.x-ax,dz=P.z-az,d=Math.hypot(dx,dz),th=cc.m.W/2+.35;if(d<th&&d>1e-3&&P.y<cc.m.H){const nx=P.x+dx/d*(th-d),nz=P.z+dz/d*(th-d);if(!solid(nx,nz,.3)){P.x=nx;P.z=nz}}}
       P.g.position.set(P.x,P.y,P.z);P.g.rotation.set(0,P.h,0);
       P.moving=moving;
     }
-    if(P.ch&&P.ch.mixer){procReset(P.ch);P.ch.mixer.update(dt);if(!P.car&&P.ch.proc&&P.moving)procWalk(P.ch,P.h,P.ph,K('ShiftLeft','ShiftRight')?.65:.45)}
+    if(P.ch&&P.ch.mixer){procReset(P.ch);P.ch.mixer.update(dt);if(!P.car&&P.ch.proc&&P.moving)procWalk(P.ch,P.h,P.ph,IN.run>.5?.65:.45)}
     ambient(dt);
     const dc=nearestCop(P.x,P.z),hold=perk('hassan')?7:11;
     if(S.stars>0){if(dc>80)calm+=dt;else calm=0;if(calm>hold){S.stars--;calm=0;if(!S.stars)msg('الدنيا هديت','الشرطة بطّلت تدور عليك',2)}
