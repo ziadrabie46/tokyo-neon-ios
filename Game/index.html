@@ -369,6 +369,7 @@ body.intro #skip{display:block}
   <div class="srow"><span>الصوت</span><input type="range" id="sVol" min="0" max="100" value="60" aria-label="الصوت"></div>
   <div class="srow"><span>حساسية الكاميرا</span><input type="range" id="sSens" min="20" max="200" value="100" aria-label="حساسية الكاميرا"></div>
   <div class="srow"><span>الطقس</span><div class="seg" id="sW"><button type="button" data-v="auto">متغيّر</button><button type="button" data-v="clear">صافي</button><button type="button" data-v="cloudy">غيوم</button><button type="button" data-v="rain">مطر</button><button type="button" data-v="storm">عاصفة</button><button type="button" data-v="fog">شبورة</button></div></div>
+  <div class="srow"><span>عداد الفريمات</span><div class="seg" id="sF"><button type="button" data-v="1">ظاهر</button><button type="button" data-v="0">مخفي</button></div></div>
   <div class="srow"><span>قوة الجهاز</span><div class="seg" id="sD"><button type="button" data-v="high">قوي</button><button type="button" data-v="mid">متوسط</button><button type="button" data-v="low">ضعيف</button></div></div>
   <div class="srow"><span>اللغة</span><div class="seg" id="sL"><button type="button" data-v="ar">العربي المصري</button><button type="button" data-v="en">English</button><button type="button" data-v="fr">Français</button><button type="button" data-v="es">Español</button><button type="button" data-v="ja">日本語</button></div></div>
   <div class="srow"><span>الموسيقى</span><div class="seg" id="sM"><button type="button" data-v="1">شغالة</button><button type="button" data-v="0">مقفولة</button></div></div>
@@ -396,7 +397,7 @@ body.intro #skip{display:block}
 <div class="ov modal" id="phoneP" hidden><div class="phone" id="phone"></div></div>
 <div class="ov modal" id="shopP" hidden><div class="card" id="shop"></div></div>
 <div id="fade"></div>
-<div id="cine"></div><div id="introT"><b id="iT1"></b><small id="iT2"></small></div><div id="devP" hidden><div class="din"><h2>جهازك عامل إزاي؟</h2><p>اختار عشان اللعبة تشتغل ناعمة من غير لاج. تقدر تغيّره بعدين من الإعدادات.</p>
+<div id="cine"></div><div id="fpsC" style="position:fixed;left:50%;bottom:4px;transform:translateX(-50%);z-index:40;font:700 11px Cairo,sans-serif;color:#9f9;text-shadow:0 1px 2px #000;pointer-events:none;direction:ltr"></div><div id="introT"><b id="iT1"></b><small id="iT2"></small></div><div id="devP" hidden><div class="din"><h2>جهازك عامل إزاي؟</h2><p>اختار عشان اللعبة تشتغل ناعمة من غير لاج. تقدر تغيّره بعدين من الإعدادات.</p>
 <button type="button" data-dev="high"><b>قوي</b><small>آيفون 13 وأحدث، أندرويد فلاجشيب، كمبيوتر</small></button><button type="button" data-dev="mid"><b>متوسط</b><small>معظم الموبايلات</small></button><button type="button" data-dev="low"><b>ضعيف</b><small>موبايل قديم أو بيسخن بسرعة</small></button></div></div>
 <div id="tap" hidden><b>المس الشاشة عشان تبدأ</b></div><div id="sub"></div><button id="skip" type="button">تخطّي ‹‹</button>
 <div id="touch">
@@ -478,7 +479,7 @@ function solid(x,z,r){
 const distOf=(x,z)=>{if(z>E2)return'air';if(x>E2)return'beach';const bx=clamp(Math.floor((x+HALF)/PITCH),0,N-1),bz=clamp(Math.floor((z+HALF)/PITCH),0,N-1);return district(bx,bz)};
 
 // ---------- renderer & post
-const DEVK=(LS.get('tn_set',{}).dev)||'',DEV=DEVK||(TOUCH?'mid':'high'),PF={high:{peds:44,traf:99,crowd:1,lamps:4,post:1,near:110,dyn:.85,pr:2},mid:{peds:24,traf:22,crowd:.5,lamps:2,post:0,near:75,dyn:.85,pr:1.5},low:{peds:12,traf:14,crowd:0,lamps:1,post:0,near:55,dyn:1,pr:1.15}}[DEV];
+const DEVK=(LS.get('tn_set',{}).dev)||'',DEV=DEVK||(TOUCH?'mid':'high'),PF={high:{peds:40,traf:60,crowd:1,lamps:3,post:1,near:100,dyn:.75,pr:2},mid:{peds:22,traf:20,crowd:.5,lamps:2,post:0,near:70,dyn:.7,pr:1.5},low:{peds:12,traf:14,crowd:0,lamps:1,post:0,near:50,dyn:.65,pr:1.15}}[DEV];
 const ren=new THREE.WebGLRenderer({canvas:$('c'),antialias:!PF.post,powerPreference:'high-performance'});
 ren.shadowMap.type=THREE.PCFSoftShadowMap;
 const MAXA=ren.capabilities.getMaxAnisotropy();
@@ -1788,7 +1789,7 @@ cvs.addEventListener('click',()=>{if(!TOUCH&&started&&!inMenu&&!paused&&document
 addEventListener('mousemove',e=>{if(document.pointerLockElement===cvs&&!paused){const k=SET.sens/100;CS.yaw-=e.movementX*.0026*k;CS.pitch=clamp(CS.pitch+e.movementY*.0018*k,-.2,1.2);CS.last=tm}});
 cvs.addEventListener('wheel',e=>{e.preventDefault();CS.zoom=clamp(CS.zoom*(e.deltaY>0?1.1:.9),.55,2.6)},{passive:false});
 function setQ(q){SET.q=q;saveSet();PR=Math.min(devicePixelRatio,q==='ultra'?2:q==='high'?Math.min(1.6,PF.pr):PF.pr);
-  const sh=q!=='med';ren.shadowMap.enabled=sh;sun.castShadow=sh;const ms=q==='ultra'?4096:2048;
+  const sh=q!=='med';ren.shadowMap.enabled=sh;sun.castShadow=sh;const ms=TOUCH?1024:q==='ultra'?4096:2048;ren.shadowMap.autoUpdate=!TOUCH;
   if(sun.shadow.mapSize.x!==ms){sun.shadow.mapSize.set(ms,ms);if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null}}
   scene.traverse(o=>{if(o.material){(Array.isArray(o.material)?o.material:[o.material]).forEach(m=>m.needsUpdate=true)}});resize()}
 setQ(SET.q);
@@ -2218,8 +2219,8 @@ setTOD(S.min);regenEnv();
 const PERF={t:0,n:0,s:0};
 function frame(now){
   const rdt=(now-last)/1000;const dt=Math.min(.05,rdt);last=now;
-  if(started&&!paused&&rdt<1){PERF.s+=rdt;PERF.n++;PERF.t+=rdt;if(PERF.t>2.5){const a=PERF.s/PERF.n;PERF.t=PERF.s=PERF.n=0;
-    if(a>1/34&&DYN>PF.dyn){DYN=Math.max(PF.dyn,DYN-.05);resize()}else if(a<1/52&&DYN<1){DYN=Math.min(1,DYN+.05);resize()}}}tm+=dt;skyU.time.value=tm;readIn(dt);
+  if(started&&!paused&&rdt<1){PERF.s+=rdt;PERF.n++;PERF.t+=rdt;if(PERF.t>1.2){const a=PERF.s/PERF.n;PERF.fps=Math.round(1/a);PERF.t=PERF.s=PERF.n=0;if(SET.fps){$('fpsC').textContent=PERF.fps+' FPS · '+Math.round(DYN*100)+'%'}
+    if(a>1/55&&DYN>PF.dyn){DYN=Math.max(PF.dyn,DYN-(a>1/40?.1:.05));resize();PERF.ok=0}else if(a<1/58){PERF.ok=(PERF.ok||0)+1;if(PERF.ok>=4&&DYN<1){DYN=Math.min(1,DYN+.05);resize();PERF.ok=0}}}}tm+=dt;skyU.time.value=tm;readIn(dt);
   if(started&&!paused){
     starCD-=dt;tlPhase+=dt;
     const gm=dt*SET.ts;S.min+=gm;S.day=Math.floor(S.min/1440);
@@ -2305,6 +2306,7 @@ function frame(now){
     rainG.attributes.position.needsUpdate=true}
   updAudio();
   if(started){hud.f=(hud.f||0)+1;if(DEV==='high'||hud.f%2===0||P.car)hud()}
+  if(!ren.shadowMap.autoUpdate)ren.shadowMap.needsUpdate=(PERF.sf=(PERF.sf||0)+1)%2===0;
   if(comp){fin.uniforms.time.value=tm;comp.render(dt)}else ren.render(scene,cam);
   requestAnimationFrame(frame);
 }
@@ -2428,6 +2430,7 @@ function applyLang(){const li=LANGS.indexOf(SET.lang||'ar')+1;const walk=n=>{if(
   ['menu','pSet','pause','pHelp','touch','mapP','skip','tap'].forEach(id=>{const e=$(id);if(e)walk(e)});document.documentElement.lang=SET.lang||'ar'}
 $('sL').querySelectorAll('button').forEach(b=>b.onclick=()=>{SET.lang=b.dataset.v;saveSet();applyLang();syncSet()});
 $('sD').querySelectorAll('button').forEach(b=>{b.setAttribute('aria-pressed',String(b.dataset.v===DEV));b.onclick=()=>{if(b.dataset.v===DEV)return;SET.dev=b.dataset.v;SET.q=b.dataset.v==='high'?(TOUCH?'high':'ultra'):'med';saveSet();location.reload()}});
+$('sF').querySelectorAll('button').forEach(b=>{b.setAttribute('aria-pressed',String(+b.dataset.v===(SET.fps?1:0)));b.onclick=()=>{SET.fps=+b.dataset.v;saveSet();$('fpsC').textContent='';$('sF').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',String(x===b)))}});
 $('sM').querySelectorAll('button').forEach(b=>b.onclick=()=>{SET.mus=+b.dataset.v;saveSet();syncSet()});
 // ---------- boot: loading screen then menu
 $('ltip').textContent=rpick(TIPS);$('dist').addEventListener('click',()=>{hud.objT=tm+10});
