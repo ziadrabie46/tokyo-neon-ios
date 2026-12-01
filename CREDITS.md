@@ -33,6 +33,12 @@
 - "Free 018 Kana Walk" by endonoriko — CC BY 4.0 — https://sketchfab.com/3d-models/free-018-kana-walk-f465652729944a66aed790cd88fa0b0f
 - "Mr Man Walking" by Instinto Ideal Studio — CC BY 4.0 — https://sketchfab.com/3d-models/mr-man-walking-98ccac2b0e2845789b6f789978ca06ed
 - "FATHER Walking From Mixamo" by lukuta — CC BY 4.0 — https://sketchfab.com/3d-models/father-walking-from-mixamo-560dfa0f02e44e9a84c487579a7c076c
+- "Fairheaven LT '80 - Low poly model" by Daniel Zhabotinsky — CC BY 4.0 — https://sketchfab.com/3d-models/fairheaven-lt-80-low-poly-model-e2678da920cc4be68dbc193727919ffb
+- "Bokaroo '67 - Low poly model" by Daniel Zhabotinsky — CC BY 4.0 — https://sketchfab.com/3d-models/bokaroo-67-low-poly-model-22015d1863d6455aa31cfd738b972c50
+- "Lasley '67 - Low poly model" by Daniel Zhabotinsky — CC BY 4.0 — https://sketchfab.com/3d-models/lasley-67-low-poly-model-1269720ec7b84c899eac77c1d325141e
+- "LCT 3000 '07- Low poly model" by Daniel Zhabotinsky — CC BY 4.0 — https://sketchfab.com/3d-models/lct-3000-07-low-poly-model-3be03b6a43aa41898c9ca806b8787052
+- "Canyon '75 Taxi - Low poly model" by Daniel Zhabotinsky — CC BY 4.0 — https://sketchfab.com/3d-models/canyon-75-taxi-low-poly-model-9e8f92a215784f3d8aaaaeab1bef54c4
+- "MD '84 Armored - Low poly model" by Daniel Zhabotinsky — CC BY 4.0 — https://sketchfab.com/3d-models/md-84-armored-low-poly-model-26e809cce40e4359a3199649f12ef295
 
 Font: Cairo (SIL Open Font License 1.1), via Fontsource.
 Engine: three.js r128 (MIT).
