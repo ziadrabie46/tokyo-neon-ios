@@ -238,7 +238,7 @@ body.touch #mis{bottom:auto!important;top:calc(86px + env(safe-area-inset-top,0p
 #toast b{font-size:14px!important;font-weight:700!important;color:#fff!important;text-shadow:0 0 3px #000,0 1px 2px #000!important;opacity:.9;line-height:1.2!important}
 body.touch #toast{bottom:auto!important;top:calc(12px + env(safe-area-inset-top,0px) + clamp(118px,16vw,172px) + 18px)!important;left:calc(16px + env(safe-area-inset-left,0px))!important;right:auto!important;text-align:left}
 body.m-car:not(.touch) #toast,body.m-plane:not(.touch) #toast{bottom:calc(205px + env(safe-area-inset-bottom,0px))}
-#msg{top:24%}
+#msg{top:24%}body.touch #msg{top:40%}
 #m1{font-size:clamp(24px,3.4vw,36px);color:#f0c419;text-shadow:0 0 3px #000,0 3px 3px #000}
 #m2{font-size:15px;text-shadow:0 0 3px #000,0 2px 2px #000}
 .ab{background:rgba(0,0,0,.4);border:1.5px solid rgba(255,255,255,.34)}
@@ -360,8 +360,6 @@ body.intro #skip{display:block}
   <button class="mb" id="mChars" type="button"><span>الشخصيات</span><small id="mCharS">2 من 4</small></button>
   <button class="mb" id="mSet" type="button"><span>الإعدادات</span><small>الجودة، الصوت، الطقس</small></button>
   <button class="mb" id="mHelp" type="button"><span>طريقة اللعب</span><small>الأزرار</small></button>
-  <button class="mb" id="mCred" type="button"><span>حقوق الموديلات</span><small>المصممين</small></button>
-  <div class="mnote">عربيات وناس وحيوانات واقعية من Sketchfab برخصة CC‑BY. زيجون ولوجيه شخصيات أصلية. اللعبة بتتحفظ لما تنام في البيت.</div>
 </div></div>
 
 <div class="ov modal" id="pChars" hidden><div class="card"><h2>الشخصيات</h2><p class="sub">اختار مين تلعب بيه. الشخصيات المقفولة بتتفتح لما تخلّص مهمات القصة.</p><div class="chg" id="chg"></div><button class="x" type="button" data-close>تمام</button></div></div>
@@ -376,6 +374,8 @@ body.intro #skip{display:block}
   <div class="srow"><span>الموسيقى</span><div class="seg" id="sM"><button type="button" data-v="1">شغالة</button><button type="button" data-v="0">مقفولة</button></div></div>
   <div class="srow"><span>الكاميرا</span><div class="seg" id="sC"><button type="button" data-v="free">حرة براحتك</button><button type="button" data-v="follow">بتلف ورا اللاعب</button></div></div>
   <div class="srow"><span>سرعة الوقت</span><div class="seg" id="sT"><button type="button" data-v=".5">بطيء</button><button type="button" data-v="1">عادي</button><button type="button" data-v="3">سريع</button></div></div>
+  <div class="srow"><span>الأصوات (كلام الشخصيات)</span><div class="seg" id="sV"><button type="button" data-v="1">شغالة</button><button type="button" data-v="0">مقفولة</button></div></div>
+  <button type="button" id="credLink" style="background:none;border:0;color:#6a6c72;font:12px Cairo,sans-serif;margin-top:10px;cursor:pointer">رخص الموديلات (CC BY)</button>
   <button class="x" type="button" data-close>تمام</button></div></div>
 <div class="ov modal" id="pHelp" hidden><div class="card"><h2>طريقة اللعب</h2><p class="sub">اسحب بالماوس أو بصباعك على الشاشة عشان تلف الكاميرا.</p>
   <h3>على رجلك</h3><div class="keys"><div><kbd>WASD</kbd> مشي حسب الكاميرا</div><div><kbd>Shift</kbd> جري</div><div><kbd>Space</kbd> نط</div><div><kbd>E</kbd> كلّم / كُل / نام / اشتري</div><div><kbd>F</kbd> اركب أي عربية جنبك</div><div><kbd>1-9</kbd> هات عربية من جراجك</div></div>
@@ -1063,7 +1063,7 @@ const TL={},TLP=[];
  const hm=new THREE.InstancedMesh(new THREE.BoxGeometry(.5,1.5,.5),new THREE.MeshStandardMaterial({color:C(0x1a1a1e),roughness:.6}),poles.length);
  poles.forEach(([x,z],k)=>{dummy.rotation.set(0,0,0);dummy.position.set(x,2.8,z);dummy.updateMatrix();pm.setMatrixAt(k,dummy.matrix);dummy.position.set(x,5.4,z);dummy.updateMatrix();hm.setMatrixAt(k,dummy.matrix);TLP.push([x,6.15,z])});
  scene.add(pm,hm);
- const bg=new THREE.SphereGeometry(.15,8,6);
+ const bg=new THREE.BoxGeometry(.24,.24,.24);
  for(const ax of['x','z'])for(const[ci,col,y]of[[0,0xff2020,5.85],[1,0xffb020,5.4],[2,0x20ff70,4.95]]){
    const list=poles.filter(p=>p[2]===ax),m=new THREE.InstancedMesh(bg,new THREE.MeshBasicMaterial({color:HDR(col,.1)}),list.length*2);let k=0;
    for(const[x,z]of list)for(const s of[-1,1]){dummy.position.set(x+(ax==='x'?s*.27:0),y,z+(ax==='z'?s*.27:0));dummy.updateMatrix();m.setMatrixAt(k++,dummy.matrix)}
@@ -1186,6 +1186,21 @@ const VCFG={
   raijin:{name:'رايجين V12',d:'سوبركار تصميم أصلي بجناح',price:180000,type:'car',proc:1,max:92,acc:29,brk:48,grip:13.5,gears:7}
 };
 const TPL={};
+
+// merge a vehicle's static meshes by material (dozens of draw calls -> a handful)
+function attrF(a,i,k){let v;if(a.isInterleavedBufferAttribute)v=a.data.array[i*a.data.stride+a.offset+k];else v=a.array[i*a.itemSize+k];if(a.normalized){const A=a.array||a.data.array;v=A instanceof Int16Array?Math.max(v/32767,-1):A instanceof Uint16Array?v/65535:A instanceof Int8Array?Math.max(v/127,-1):A instanceof Uint8Array?v/255:v}return v}
+function mergeStatic(O){O.updateMatrixWorld(true);const inv=new THREE.Matrix4().copy(O.matrixWorld).invert(),groups=new Map(),rm=[];
+  O.traverse(o=>{if(!o.isMesh||o.isSkinnedMesh||Array.isArray(o.material))return;let q=o.parent;while(q&&q!==O){if(q.name==='WP')return;q=q.parent}
+    const g=o.geometry,names=['position','normal','uv','color'].filter(n=>g.attributes[n]);if(!g.attributes.position||!g.attributes.normal)return;const key=o.material.uuid+'|'+names.join(',');let G=groups.get(key);if(!G){G={mat:o.material,names,list:[]};groups.set(key,G)}G.list.push(o);rm.push(o)});
+  const M4=new THREE.Matrix4(),N3=new THREE.Matrix3(),pv=v3();
+  for(const G of groups.values()){if(G.list.length<2)continue;let nv=0,ni=0;for(const o of G.list){const g=o.geometry;nv+=g.attributes.position.count;ni+=g.index?g.index.count:g.attributes.position.count}
+    const A={};for(const n of G.names)A[n]=new Float32Array(nv*(n==='uv'?2:n==='color'?G.list[0].geometry.attributes.color.itemSize:3));const I=nv>65535?new Uint32Array(ni):new Uint16Array(ni);let vo=0,io=0;
+    for(const o of G.list){const g=o.geometry,P0=g.attributes.position,cnt=P0.count;M4.multiplyMatrices(inv,o.matrixWorld);N3.getNormalMatrix(M4);
+      for(let i=0;i<cnt;i++){pv.set(attrF(P0,i,0),attrF(P0,i,1),attrF(P0,i,2)).applyMatrix4(M4);A.position.set([pv.x,pv.y,pv.z],(vo+i)*3);const Nn=g.attributes.normal;pv.set(attrF(Nn,i,0),attrF(Nn,i,1),attrF(Nn,i,2)).applyMatrix3(N3).normalize();A.normal.set([pv.x,pv.y,pv.z],(vo+i)*3);
+        if(A.uv){const U=g.attributes.uv;A.uv[(vo+i)*2]=attrF(U,i,0);A.uv[(vo+i)*2+1]=attrF(U,i,1)}if(A.color){const Cc=g.attributes.color,sz=Cc.itemSize;for(let k=0;k<sz;k++)A.color[(vo+i)*sz+k]=attrF(Cc,i,k)}}
+      if(g.index){const X=g.index.array;for(let k=0;k<g.index.count;k++)I[io++]=X[k]+vo}else for(let k=0;k<cnt;k++)I[io++]=vo+k;vo+=cnt}
+    const ng=new THREE.BufferGeometry();for(const n of G.names)ng.setAttribute(n,new THREE.BufferAttribute(A[n],n==='uv'?2:n==='color'?G.list[0].geometry.attributes.color.itemSize:3));ng.setIndex(new THREE.BufferAttribute(I,1));ng.computeBoundingSphere();
+    const m=new THREE.Mesh(ng,G.mat);m.castShadow=true;m.receiveShadow=true;O.add(m);for(const o of G.list)o.parent.remove(o)}}
 function prepVehicle(key){const cfg=VCFG[key],g=GLTF[key];if(!g)return;
   const O=new THREE.Group(),Wr=new THREE.Group();O.add(Wr);const root=g.scene;Wr.add(root);Wr.rotation.y=cfg.rot??-Math.PI/2;O.updateMatrixWorld(true);
   let bb=new THREE.Box3().setFromObject(O),sz=bb.getSize(v3());const len=Math.max(sz.x,sz.z),s=cfg.len?cfg.len/len:1;
@@ -1193,6 +1208,7 @@ function prepVehicle(key){const cfg=VCFG[key],g=GLTF[key];if(!g)return;
   const wheels=[];root.traverse(o=>{if(/wh(ee|el)l(stock|stamp|hubcaps?)?_(fl|fr|rl|rr)\d*$/i.test(o.name))wheels.push(o)});
   const piv=[];for(const w of wheels){const wb=new THREE.Box3().setFromObject(w),wc=wb.getCenter(v3());const p=new THREE.Group();p.name='WP';p.position.copy(wc);p.rotation.order='YXZ';p.userData.front=wc.z>0;p.userData.r=(wb.max.y-wb.min.y)/2;O.add(p);O.updateMatrixWorld(true);p.attach(w);piv.push(p)}
   O.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;if(o.material&&o.material.isMeshStandardMaterial)o.material.envMapIntensity=1.3}});
+  try{mergeStatic(O)}catch(e){console.warn('merge',key,e)}
   TPL[key]={obj:O,L:sz.z,W:sz.x,H:sz.y,wb:piv.length?Math.max(...piv.map(p=>Math.abs(p.position.z))):sz.z*.3,wr:piv.length?piv[0].userData.r:.32};
 }
 function merge(geos){const gs=geos.map(g=>g.index?g.toNonIndexed():g);let n=0;for(const g of gs)n+=g.attributes.position.count;
@@ -1265,6 +1281,8 @@ const PCH={
   lojeh:{name:'لوجيه',model:'sophia',clips:{idle:'Take 001',walk:'rt_walk',run:'rt_run',jump:'rt_jump',sit:'rt_sit'},col:'#ff2e88',perk:'مصورة: فلوس زيادة 50% من كل المهمات',unlock:0},
   ken:{name:'كين',model:'jpman',clips:{walk:'mixamo.com',idle:'rt_idle',run:'rt_run',jump:'rt_jump',sit:'rt_sit'},col:'#7cff6b',perk:'رياضي: جري أسرع وطاقته بتخلص أبطأ',unlock:2},
   hassan:{name:'جدو حسن',model:'oldman',clips:{walk:'Scene',idle:'rt_idle',run:'rt_run',jump:'rt_jump',sit:'rt_sit'},col:'#ffd23f',perk:'خبرة السنين: الشرطة بتهدى أسرع والأكل أرخص',unlock:5},
+  tanaka:{name:'تاناكا',model:'mrman',clips:{walk:'mixamo.com',idle:'rt_idle',run:'rt_run',jump:'rt_jump',sit:'rt_sit'},col:'#9ad0ff',perk:'رجل أعمال: المعرض بيديك خصم 15%',unlock:3},
+  karim:{name:'كريم',model:'father',clips:{walk:'mixamo.com',idle:'rt_idle',run:'rt_run',jump:'rt_jump',sit:'rt_sit'},col:'#ffb070',perk:'ميكانيكي: العربيات بتسرّع أكتر',unlock:6},
   yuki:{name:'يوكي',model:'kana',clips:{walk:'mixamo.com',idle:'rt_idle',run:'rt_run',jump:'rt_jump',sit:'rt_sit'},col:'#b56bff',perk:'خفيفة: الجوع والتعب بيزيدوا أبطأ',unlock:4}
 };
 const CHT={};
@@ -1323,7 +1341,7 @@ function retarget(sId,clipName,dId,name){const sT=CHT[sId],dT=CHT[dId];if(!sT||!
   const cl=new THREE.AnimationClip(name,clip.duration,tracks);dT.clips.push(cl);return cl}
 function sitHeight(id,clipName){const T=CHT[id];if(!T)return .5;const cl=T.clips.find(c=>c.name===clipName);if(!cl)return .5;const o=THREE.SkeletonUtils.clone(T.obj),m=rigMap(o);if(!m.hips)return .5;const mx=new THREE.AnimationMixer(o),ac=mx.clipAction(cl);ac.play();ac.time=Math.min(.5,cl.duration*.5);mx.update(0);o.updateMatrixWorld(true);const y=m.hips.getWorldPosition(v3()).y;ac.stop();return y}
 function buildAnims(){const J=[['businessman','Rig|idle',['jpman','mrman','father','oldman'],'rt_idle'],['sophia','Take 001',['kana'],'rt_idle'],['kana','mixamo.com',['sophia'],'rt_walk'],
-    ['businessman','Rig|run',['sophia','jpman','kana','oldman'],'rt_run'],['businessman','Rig|jump',['sophia','jpman','kana','oldman'],'rt_jump'],['businessman','Rig|sitting_idle',['sophia','jpman','kana','oldman','mrman','father'],'rt_sit']];
+    ['businessman','Rig|run',['sophia','jpman','kana','oldman','mrman','father'],'rt_run'],['businessman','Rig|jump',['sophia','jpman','kana','oldman','mrman','father'],'rt_jump'],['businessman','Rig|sitting_idle',['sophia','jpman','kana','oldman','mrman','father'],'rt_sit']];
   for(const[src,cl,dsts,nm]of J)for(const d of dsts){try{retarget(src,cl,d,nm)}catch(e){console.warn('retarget',src,d,nm,e)}}
   for(const id in CHT){const T=CHT[id];if(!T||!T.clips)continue;const sc=T.clips.find(c=>c.name==='Rig|sitting_idle')||T.clips.find(c=>c.name==='rt_sit');if(sc)T.sitHip=sitHeight(id,sc.name)}}
 const seatOff=ch=>ch.acts.sit?(ch.sitHip||.5):ch.hipH;
@@ -1335,9 +1353,20 @@ function procWalk(ch,heading,phase,amp){if(!ch.proc)return;const rx=-Math.cos(he
 function procReset(ch){if(!ch||!ch.proc)return;for(const k in ch.bones)ch.bones[k].quaternion.copy(ch.rest[k])}
 // ---------- bone FX: breathing, head look, body lean, chest twist (applied on top of animation)
 const FXRE={spine:/(^|[:_]|mixamorig)(spine1|spine_1|spine_02)_\d/i,chest:/(^|[:_]|mixamorig)(chest|spine2|spine_03|spine3)_\d/i,neck:/(^|[:_]|mixamorig)neck_\d/i,head:/(^|[:_]|mixamorig)head_\d/i,armL:/(upper_arm_l|upperarm_l_|leftarm_)/i,armR:/(upper_arm_r|upperarm_r_|rightarm_)/i,
+  handL:/(hand_l|lefthand)_\d+$/i,handR:/(hand_r|righthand)_\d+$/i,footL:/(foot_l|leftfoot)_\d+$/i,footR:/(foot_r|rightfoot)_\d+$/i,
   faL:/(lower_arm_l|lowerarm_l_|leftforearm)/i,faR:/(lower_arm_r|lowerarm_r_|rightforearm)/i,jaw:/(^|[:_])jaw_\d/i,lidL:/eyelid_l_\d/i,lidR:/eyelid_r_\d/i,ul:/(upper_leg_l|upperleg_l_|leftupleg)/i,ur:/(upper_leg_r|upperleg_r_|rightupleg)/i,ll:/(lower_leg_l|lowerleg_l_|leftleg_)/i,lr:/(lower_leg_r|lowerleg_r_|rightleg_)/i};
 const fq=new THREE.Quaternion(),fq2=new THREE.Quaternion(),fv=v3();
 function bRot(b,ax,ay,az,ang){if(!b||!b.parent||Math.abs(ang)<1e-4)return;b.parent.getWorldQuaternion(fq);fv.set(ax,ay,az).applyQuaternion(fq.invert()).normalize();fq2.setFromAxisAngle(fv,ang);b.quaternion.premultiply(fq2)}
+
+// ---------- two-bone IK (hands on handlebars / steering wheel, feet on pegs / pedals)
+const ikA=v3(),ikB=v3(),ikC=v3(),ikD=v3(),ikE=v3(),ikF=v3(),ikG=v3(),ikQ=new THREE.Quaternion(),ikQ2=new THREE.Quaternion();
+function ikAim(b,child,from,to){child.getWorldPosition(ikF);ikC.subVectors(ikF,from).normalize();ikD.subVectors(to,from).normalize();if(ikC.lengthSq()<1e-6||ikD.lengthSq()<1e-6)return;
+  ikQ.setFromUnitVectors(ikC,ikD);b.getWorldQuaternion(ikQ2);ikQ2.premultiply(ikQ);b.parent.getWorldQuaternion(ikQ);b.quaternion.copy(ikQ.invert().multiply(ikQ2));b.updateMatrixWorld(true)}
+function ik2(a,b,c,t,pole){if(!a||!b||!c)return;a.getWorldPosition(ikA);b.getWorldPosition(ikB);c.getWorldPosition(ikC);
+  const l1=ikA.distanceTo(ikB),l2=ikB.distanceTo(ikC);ikD.subVectors(t,ikA);let d=ikD.length();if(d<1e-4)return;ikD.divideScalar(d);d=clamp(d,.05,(l1+l2)*.995);
+  const x=(l1*l1-l2*l2+d*d)/(2*d),h=Math.sqrt(Math.max(0,l1*l1-x*x));ikE.copy(pole).addScaledVector(ikD,-pole.dot(ikD));if(ikE.lengthSq()<1e-6)ikE.set(0,-1,0);ikE.normalize();
+  const elbow=ikG.copy(ikA).addScaledVector(ikD,x).addScaledVector(ikE,h),tgt=v3().copy(ikA).addScaledVector(ikD,d),a0=ikA.clone();
+  ikAim(a,b,a0,elbow);b.getWorldPosition(ikB);ikAim(b,c,ikB.clone(),tgt)}
 function fxFind(ch){ch.fx={};ch.obj.traverse(o=>{if(o.isBone)for(const k in FXRE)if(!ch.fx[k]&&FXRE[k].test(o.name))ch.fx[k]=o});
   ch.hipH=.92;{let hb=null;ch.obj.traverse(o=>{if(!hb&&o.isBone&&/(^|[:_]|mixamorig)hips?_\d|pelvis|_hip_\d/i.test(o.name))hb=o});if(hb){ch.g.updateMatrixWorld(true);const v=v3();hb.getWorldPosition(v);ch.hipH=v.y-ch.g.position.y}}ch.fxS={};ch.fxT=R()*10;ch.look=0;ch.lean=0;ch.ph0=0;ch.lastH=null}
 function fxUndo(ch){if(!ch||!ch.fxS)return;for(const k in ch.fxS)ch.fx[k].quaternion.copy(ch.fxS[k])}
@@ -1351,12 +1380,15 @@ function fxApply(ch,dt,o){if(!ch||!ch.fx)return;const F=ch.fx;ch.fxT+=dt;for(con
   if(!o.moving&&o.lx==null)des=Math.sin(ch.fxT*.23)*.45*Math.max(0,Math.sin(ch.fxT*.11));
   ch.look+=(des-ch.look)*Math.min(1,dt*4);bRot(F.neck,0,1,0,ch.look*.4);bRot(F.head,0,1,0,ch.look*.6);if(o.tilt)bRot(F.head,rx,0,rz,o.tilt);
   if(o.sit&&!ch.acts.sit){const a=o.sit;bRot(F.ul,rx,0,rz,1.42*a);bRot(F.ur,rx,0,rz,1.42*a);bRot(F.ll,rx,0,rz,-1.5*a);bRot(F.lr,rx,0,rz,-1.5*a);bRot(F.ul,fx,0,fz,.08*a);bRot(F.ur,fx,0,fz,-.08*a)}
-  if(o.drive){bRot(F.armL,rx,0,rz,.95);bRot(F.armR,rx,0,rz,.95);bRot(F.faL,rx,0,rz,.55);bRot(F.faR,rx,0,rz,.55);const st=o.steer||0;bRot(F.armL,0,1,0,st*.3);bRot(F.armR,0,1,0,st*.3)}
+  if(o.drive&&!o.ride){bRot(F.armL,rx,0,rz,.95);bRot(F.armR,rx,0,rz,.95);bRot(F.faL,rx,0,rz,.55);bRot(F.faR,rx,0,rz,.55);const st=o.steer||0;bRot(F.armL,0,1,0,st*.3);bRot(F.armR,0,1,0,st*.3)}
   if(o.talk){const t=ch.fxT,e=Math.max(0,Math.sin(t*.9))*.8+.2;bRot(F.head,rx,0,rz,Math.sin(t*4.3)*.025+Math.sin(t*1.9)*.02);bRot(F.head,fx,0,fz,Math.sin(t*.7)*.04);bRot(F.armR,rx,0,rz,(.12+Math.sin(t*1.8)*.07)*e);bRot(F.faR,rx,0,rz,(.32+Math.sin(t*2.6)*.12)*e);bRot(F.armL,rx,0,rz,.05+Math.sin(t*1.3+1)*.04);bRot(F.spine,fx,0,fz,Math.sin(t*.5)*.025);bRot(F.chest,0,1,0,Math.sin(t*1.1)*.03)}
   if(F.lidL||F.jaw){ch.blk=(ch.blk??(2+R()*3))-dt;if(ch.blk<-.14)ch.blk=2+R()*4;const bl=ch.blk<0?Math.sin(-ch.blk/.14*Math.PI):0;if(bl){bRot(F.lidL,rx,0,rz,-.5*bl);bRot(F.lidR,rx,0,rz,-.5*bl)}}
   if(o.talk&&F.jaw){const t=ch.fxT,gap=Math.sin(t*1.7)>.82?.15:1,m=(.5+.5*Math.sin(t*15.7))*(.55+.45*Math.sin(t*4.3+1))*gap;bRot(F.jaw,rx,0,rz,-.2*m)}
-  if(o.bike){bRot(F.ul,fx,0,fz,.24);bRot(F.ur,fx,0,fz,-.24);bRot(F.spine,rx,0,rz,.28)}
-  if(o.run){bRot(F.spine,rx,0,rz,.14);bRot(F.chest,rx,0,rz,.06)}
+  if(o.run){bRot(F.spine,rx,0,rz,-.12);bRot(F.chest,rx,0,rz,-.05)}
+  if(o.ride){const R=o.ride;if(R.lean){bRot(F.spine,rx,0,rz,-R.lean*.6);bRot(F.chest,rx,0,rz,-R.lean*.4)}ch.g.updateMatrixWorld(true);
+    const up=ikF.set(0,1,0),fw=v3(fx,0,fz),lf=v3(-rx,0,-rz);
+    if(R.hL)ik2(F.armL,F.faL,F.handL,R.hL,v3().copy(lf).multiplyScalar(.6).add(v3(0,-1,0)).addScaledVector(fw,-.3));if(R.hR)ik2(F.armR,F.faR,F.handR,R.hR,v3().copy(lf).multiplyScalar(-.6).add(v3(0,-1,0)).addScaledVector(fw,-.3));
+    if(R.fL)ik2(F.ul,F.ll,F.footL,R.fL,v3().copy(fw).add(v3(0,.4,0)).addScaledVector(lf,.25));if(R.fR)ik2(F.ur,F.lr,F.footR,R.fR,v3().copy(fw).add(v3(0,.4,0)).addScaledVector(lf,-.25))}
   if(o.listen){const t=ch.fxT,nod=Math.max(0,Math.sin(t*1.6))**6;bRot(F.head,rx,0,rz,nod*.07);bRot(F.spine,fx,0,fz,Math.sin(t*.4+2)*.02)}
   if(o.eat){const t=ch.fxT,k=(Math.sin(t*2.4)+1)/2;bRot(F.armR,rx,0,rz,.7+k*.4);bRot(F.faR,rx,0,rz,1.2+k*.5);bRot(F.head,rx,0,rz,.18)}}
 function animChar(ch,dt,o){if(!ch||!ch.mixer)return;let far=0;if(ch.g.parent===scene){const dx=ch.g.position.x-cam.position.x,dz=ch.g.position.z-cam.position.z,d2=dx*dx+dz*dz;far=d2>900?(d2>2500?2:1):0}
@@ -1373,7 +1405,7 @@ const hasSave=()=>!!LS.get('tn_save3',null);
 function save(){LS.set('tn_save3',{love:S.love,inv:S.inv,cs:S.cs,msgDay:S.msgDay,money:S.money,done:S.done,owned:S.owned,story:S.story,day:S.day,min:S.min,hunger:S.hunger,energy:S.energy,char:S.char})}
 let calm=0,bustT=0,spawnCD=0,starCD=0,curD='',msgT=0,toastT=0,camLT=0,tm=0,envT=0,weatherH=-1,worldReady=false;
 function msg(a,b,t){$('m1').textContent=a;$('m2').textContent=b||'';$('msg').classList.add('show');msgT=t||2.6}
-function addStar(n){if(starCD>0&&n<2)return;S.stars=Math.min(5,S.stars+n);calm=0;starCD=2}
+function addStar(n){if(starCD>0&&n<2)return;if(!S.stars)setTimeout(()=>react('cops',null,true),600);S.stars=Math.min(5,S.stars+n);calm=0;starCD=2}
 const perk=k=>S.char===k;
 function money(n){if(n>0&&perk('lojeh'))n=Math.round(n*1.5);S.money=Math.max(0,S.money+n);return n}
 const starEls=[...$('stars').children];
@@ -1452,7 +1484,7 @@ function buildProps(){if(!PROPQ.length)return;const P2={};for(const id in PROPCF
     for(const it of L){C.box.expandByPoint(pv.set(it.x-it.rad,0,it.z-it.rad));C.box.expandByPoint(pv.set(it.x+it.rad,it.hh,it.z+it.rad))}
     for(const part of pr.parts){const im=new THREE.InstancedMesh(part.geo,part.mat,L.length);L.forEach((it,i)=>{e.set(0,it.ry,0);q.setFromEuler(e);FRM.compose(pv.set(it.x,.19,it.z),q,sv.set(it.s,it.s,it.s));FRM.multiply(part.m);im.setMatrixAt(i,FRM)});
       im.frustumCulled=false;im.castShadow=DEV==='high';im.receiveShadow=true;scene.add(im);C.meshes.push(im)}}}
-function updChunks(){FRM.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse);FRU.setFromProjectionMatrix(FRM);const far=DEV==='high'?380:260,cp=cam.position;
+function updChunks(){const vd=DEV==='high'?260:DEV==='mid'?170:130,cx=cam.position.x,cz=cam.position.z;for(const c of cars){if(c===P.car||c.m.type==='plane'){c.g.visible=true;continue}const dx=c.x-cx,dz=c.z-cz;c.g.visible=dx*dx+dz*dz<vd*vd}FRM.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse);FRU.setFromProjectionMatrix(FRM);const far=DEV==='high'?340:210,cp=cam.position;
   for(const C of CHUNKS){const d=C.box.distanceToPoint(cp);const v=d<far&&FRU.intersectsBox(C.box);if(C.vis!==v){C.vis=v;for(const m of C.meshes)m.visible=v}}}
 function spawnWorld(){
   try{buildProps()}catch(e){console.warn('props',e)}
@@ -1537,7 +1569,7 @@ const SIDEJOBS=[
 const itemG=new THREE.BoxGeometry(.9,.9,.9),itemM=new THREE.MeshStandardMaterial({color:C(0xffd23f),emissive:C(0xffa000),emissiveIntensity:.8,roughness:.35,metalness:.3}),ibeamM=new THREE.MeshBasicMaterial({color:HDR(0xffd23f,1.2),transparent:true,opacity:.22,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide});
 function mkItems(){M.items=M.pts.map(p=>{const g=new THREE.Group(),b=new THREE.Mesh(itemG,itemM);b.position.y=1.3;const bm=new THREE.Mesh(new THREE.CylinderGeometry(1,1,40,12,1,true),ibeamM);bm.position.y=20;g.add(b,bm);g.position.set(p.p[0],0,p.p[1]);scene.add(g);return{x:p.p[0],z:p.p[1],g,b,got:false}})}
 function clrItems(){if(M&&M.items){for(const it of M.items)scene.remove(it.g);M.items=null}if(M&&M.pax){scene.remove(M.pax.ch.g);M.pax=null}}
-let M=null,sideCD=10;
+let M=null,sideCD=6;
 const mk=new THREE.Group();
 const mkBeam=new THREE.Mesh(new THREE.CylinderGeometry(2.4,2.4,80,32,1,true),new THREE.MeshBasicMaterial({color:HDR(0x29e7ff,1),transparent:true,opacity:.25,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide}));mkBeam.position.y=40;
 const mkRing=new THREE.Mesh(new THREE.TorusGeometry(3,.22,8,48),new THREE.MeshBasicMaterial({color:HDR(0x29e7ff,3)}));mkRing.rotation.x=Math.PI/2;mkRing.position.y=.4;
@@ -1549,11 +1581,12 @@ const fill=s=>s.replace(/\{p\}/g,PCH[S.char].name).replace(/\{f\}/g,PCH[FR.key].
 function taxiJob(to){const ds=['shinjuku','akiba','shibuya','ginza','roppongi','museum','shrine','skytree','stadium','court'];const a=rpick(ds);let b=to||rpick(ds);while(b===a)b=rpick(ds);
   const drop=b==='air'?[AIRP.x-20,E2+8]:spot(b);return{kind:'seq',taxi:true,pts:[{p:spot(a),t:'روح للزبون ووقّف العربية جنبه',pax:1},{p:drop,t:'وصّل الزبون لـ'+DN[b],time:'auto',drop:1}],timer:0,reward:2400+Math.round(Math.random()*1200)}}
 function spawnPax(){const p=M.pts[0].p,T=rpick(PEDT.filter(t=>!t.proc&&CHT[t.m]));if(!T)return;const ch=makeChar(T.m,T.clips,false,1);ch.g.position.set(p[0],0,p[1]);setAnim(ch,'idle');M.pax={ch,T,h:0}}
-function startSide(){const s=rpick(SIDEJOBS);if(s.make){M={side:true,title:s.t,i:0,...s.make()};if(M.taxi)spawnPax();if(M.give){const c=giveNear(M.give);M.car=c;msg(c.m.name,'مستنياك جنبك، اركبها',2.4)}if(M.kind==='collect'){mkItems();mk.visible=false;updGPS()}else showPt();return}M={side:true,title:s.t,kind:'seq',pts:[{p:spot(s.from),t:s.a},{p:spot(s.to),t:s.b,time:'auto'}],i:0,timer:0,reward:s.pay};showPt()}
+let JOBS=[];
+function startSide(pickJ){const s=pickJ||rpick(SIDEJOBS);if(s.make){M={side:true,title:s.t,i:0,...s.make()};if(M.taxi)spawnPax();if(M.give){const c=giveNear(M.give);M.car=c;msg(c.m.name,'مستنياك جنبك، اركبها',2.4)}if(M.kind==='collect'){mkItems();mk.visible=false;updGPS()}else showPt();return}M={side:true,title:s.t,kind:'seq',pts:[{p:spot(s.from),t:s.a},{p:spot(s.to),t:s.b,time:'auto'}],i:0,timer:0,reward:s.pay};showPt()}
 function giveNear(key){const c=makeVehicle(key);if(key==='plane'){c.x=-300;c.z=AF.rz;c.h=Math.PI/2}else{const[i,j]=nearNode(P.x,P.z);c.x=rc(i)+4.5;c.z=rc(j)+16;c.h=0}sync(c);cars.push(c);spawned.push(c);return c}
 function startStory(k){startDef(STORY[k],{story:k})}
 function startDef(st,meta){const m=st.make();M={title:st.t,i:0,frVis:meta.story!=null&&m.kind!=='escape',...meta,...m};
-  if(m.give){if(m.give==='plane'&&!S.owned.includes('plane'))S.owned.push('plane');const c=giveNear(m.give);msg(c.m.name,m.give==='plane'?'مستنياك على أول الممر، اضغط F':'مستنياك جنبك، اضغط F',2.6);updKeys()}
+  if(m.give){if(m.give==='plane'&&!S.owned.includes('plane'))S.owned.push('plane');const c=giveNear(m.give);M.car=c;msg(c.m.name,m.give==='plane'?'مستنياك على أول الممر، اضغط F':'مستنياك جنبك، اضغط F',2.6);updKeys()}
   if(m.kind==='chase'){const c=makeVehicle('negotiator'),[i,j]=nearNode(P.x,P.z),d=dirsAt(i,j,-1)[0];c.x=rc(i)+DV[d][0]*40;c.z=rc(j)+DV[d][1]*40;c.h=Math.atan2(...DV[d]);c.thief=true;c.stuck=0;c.rev=0;sync(c);cars.push(c);M.target=c;M.catchT=0}
   if(m.kind==='escape'){S.stars=3;calm=0}
   if(M.kind==='collect')mkItems();
@@ -1564,6 +1597,7 @@ function showPt(){const p=M.pts[M.i];if(p.time)M.timer=p.time==='auto'?Math.roun
 function endMission(ok,why){
   mk.visible=false;skyRing.visible=false;clrItems();
   if(M.target){const c=M.target;c.thief=false;setTimeout(()=>{if(c!==P.car){scene.remove(c.g);const i=cars.indexOf(c);if(i>=0)cars.splice(i,1)}},5000)}
+  if(ok)setTimeout(()=>react('win',null,true),400);else setTimeout(()=>react('fail',null,true),400);
   if(ok&&M.date){const d=M.date;M=null;updGPS();runDate(d);return}
   if(ok){const bonus=M.kind==='race'?Math.round(M.timer)*40:M.timer>0?Math.round(M.timer)*20:0,pay=money(M.reward+bonus);S.done++;blip(660);
     if(M.cs){const k=M.cs;S.cs[k]=(S.cs[k]||0)+1;save();M=null;sideCD=12;msg('المهمة نجحت!','+¥'+pay.toLocaleString('en')+' · '+PCH[k].name+' بيشكرك',3);updGPS();return}
@@ -1575,7 +1609,7 @@ function endMission(ok,why){
   else msg('المهمة فشلت',why||'',2.6);
   M=null;sideCD=10;updGPS()}
 function updMission(dt){
-  if(!M){sideCD-=dt;if(sideCD<=0&&!(FR.on&&Math.hypot(P.x-FR.x,P.z-FR.z)<60))startSide();return}
+  if(!M){sideCD-=dt;if(sideCD<=0){sideCD=90;if(!JOBS.length||R()<.5){JOBS=[];const pool=SIDEJOBS.slice().sort(()=>R()-.5);for(const j of pool.slice(0,4))JOBS.push(j)}if(started&&!paused&&msgT<=0)msg('فيه شغلانات متاحة','افتح الموبايل لو عايز تشتغل',2.2)}return}
   if(M.kind==='seq'||M.kind==='race'){const p=M.pts[M.i],d=Math.hypot(p.p[0]-P.x,p.p[1]-P.z);
     let hit=d<(M.kind==='race'?9:6);
     if(M.pax&&p.pax){hit=false;const pc=P.car,g=M.pax.ch.g;
@@ -1616,10 +1650,10 @@ function cutscene(o){if(P.car)exitVehicle(true);P.unb=null;P.board=null;
   {const F=$('fade');F.style.transition='opacity .25s';F.classList.add('on');setTimeout(()=>{F.classList.remove('on');setTimeout(()=>F.style.transition='',400)},260)}
   document.body.classList.add('cut');$('toast').classList.remove('show');$('msg').classList.remove('show');toastT=msgT=0;showLine()}
 function showLine(){const[w,t]=CUT.lines[CUT.i],key=w==='p'?S.char:w==='f'?FR.key:w;const nm=CUT.names[w]||(PCH[key]?PCH[key].name:w),col=PCH[key]?PCH[key].col:'#f0c419';
-  $('sub').innerHTML=`<b style="color:${col}">${esc(nm)}:</b>${esc(fillL(t))}`;CUT.t=0}
+  $('sub').innerHTML=`<b style="color:${col}">${esc(nm)}:</b>${esc(fillL(t))}`;CUT.t=0;say(fillL(t),key)}
 function talk(lines,onEnd,who){who=who||'f';const sp=who==='f'?FR:CFN[who];cutscene({lines,who,onEnd,A:{ch:sp.ch,x:sp.x,z:sp.z,h:null}})}
 function advDlg(){if(!CUT)return;CUT.i++;if(CUT.i>=CUT.lines.length)return endCut();showLine()}
-function endCut(){{const F=$('fade');F.style.transition='opacity .25s';F.classList.add('on');setTimeout(()=>{F.classList.remove('on');setTimeout(()=>F.style.transition='',400)},260)}const f=CUT.onEnd;CUT=null;DLG=null;$('sub').innerHTML='';document.body.classList.remove('cut');paused=anyPanel()||inMenu;if(f)f()}
+function endCut(){shutUp();{const F=$('fade');F.style.transition='opacity .25s';F.classList.add('on');setTimeout(()=>{F.classList.remove('on');setTimeout(()=>F.style.transition='',400)},260)}const f=CUT.onEnd;CUT=null;DLG=null;$('sub').innerHTML='';document.body.classList.remove('cut');paused=anyPanel()||inMenu;if(f)f()}
 function updCut(dt){const Cc=CUT;Cc.t+=dt;const w=Cc.lines[Cc.i][0];
   for(const[a,isB]of[[Cc.A,false],[Cc.B,true]]){const ch=a.ch;if(!ch)continue;ch.g.visible=true;ch.g.position.set(a.x,a.sy?a.sy-seatOff(ch):0,a.z);ch.g.rotation.set(0,a.h,0);const o=isB?Cc.A:Cc.B,spk=isB===(w==='p');
     animChar(ch,dt,{h:a.h,moving:false,talk:spk?1:0,listen:spk?0:1,sit:a.sy?1:0,lx:o.x,lz:o.z,lr:100,always:1})}
@@ -1660,8 +1694,12 @@ function runDate(d){const nm=PCH[FR.key].name,cost=d.cost;const fin=()=>{S.money
   if(d.kind==='museum'){enterInt('museum',d.f,()=>{const R=INTS.museum;setTimeout(()=>cutscene({lines,A:{ch:FR.ch,x:R.ox+.9,z:R.oz+2.2,h:-Math.PI/2},B:{x:R.ox-.9,z:R.oz+2.2,h:Math.PI/2},onEnd:()=>{fin()}}),700)});return}
   enterInt(d.kind,d.f,()=>{const R=INTS[d.kind],T=R.tables[0];setTimeout(()=>cutscene({lines,A:{ch:FR.ch,x:T.b[0],z:T.b[1],h:T.b[2],sy:T.y},B:{x:T.a[0],z:T.a[1],h:T.a[2],sy:T.y},onEnd:()=>{fin();P.seat=null;P.x=T.a[0]-.8;P.z=T.a[1]}}),700)})}
 // friends with their own stories
-const CFN={},CFA={ken:()=>[STADP[0]+1.5,STADP[1]+7],hassan:()=>[SHRP[0]+3.5,SHRP[1]-1],yuki:()=>[MUSP[0]+3,MUSP[1]+1.5]};
+const CFN={},CFA={tanaka:()=>[DEALER.x+3,DEALER.z+4],karim:()=>[GASP[0]+1.5,GASP[1]+6],ken:()=>[STADP[0]+1.5,STADP[1]+7],hassan:()=>[SHRP[0]+3.5,SHRP[1]-1],yuki:()=>[MUSP[0]+3,MUSP[1]+1.5]};
 const CST={
+  tanaka:[{t:'صفقة غينزا',lines:['أهلاً، أنا تاناكا. عندي شركة في غينزا.','p:تشرفنا يا أستاذ تاناكا.','عندي ورق مهم لازم يوصل سكاي تري قبل الاجتماع. معاك دقيقتين بس.'],make:()=>({kind:'seq',pts:[{p:[SKYP[0],SKYP[1]],t:'وصّل الورق لسكاي تري',time:120}],timer:0,reward:6000})},
+          {t:'ضيوف من أوساكا',lines:['عندي ضيوف جايين من أوساكا، وعايزهم يشوفوا أحلى أماكن طوكيو.','p:هلفّفهم طوكيو كلها.','المعبد والبرج والشط، ومتتأخرش عليهم.'],make:()=>({kind:'seq',pts:[{p:[SHRP[0],SHRP[1]],t:'لفّ بالضيوف عند معبد أساكوسا (اقف ثانيتين)',hold:2},{p:TOWERP,t:'عدّي على برج ميناتو (اقف ثانيتين)',hold:2},{p:[FERRISP[0]-16,FERRISP[1]+8],t:'آخر محطة: العجلة الكبيرة',hold:2}],timer:0,reward:9000})}],
+  karim:[{t:'قطع غيار',lines:['أهلاً يا بطل! أنا كريم، الميكانيكي اللي في البنزينة.','p:أهلاً يا أسطى كريم.','محتاج قطع غيار من موقع البنا. خد الشاحنة وهاتهالي.'],make:()=>({kind:'seq',give:'lct07',pts:[{p:[BUILDP[0],BUILDP[1]],t:'حمّل القطع من موقع البنا'},{p:[GASP[0],GASP[1]],t:'رجّع القطع لكريم في البنزينة',time:'auto'}],timer:0,reward:5500})},
+         {t:'عربية الزبون',lines:['زبون ساب عربيته عندي وعايزها في الجراج العمومي.','p:وهتوصل سليمة إن شاء الله.','أيوه، أنا عايزها سليمة من غير ولا خدش!'],make:()=>({kind:'seq',nodmg:true,hp:100,give:'doutrive',pts:[{p:[PARKP[0],PARKP[1]],t:'وصّل العربية للجراج العمومي من غير خبط',time:'auto'}],timer:0,reward:7000})}],
   ken:[{t:'تمرين كين',lines:['أهلاً يا {p}! أنا كين، بجري كل يوم حوالين الملعب.','p:وأنا محتاج أتحرك شوية بصراحة.','تمام! 5 نقط في 80 ثانية… على رجلك. ممنوع عربيات!'],make:()=>{const[i,j]=nearNode(STADP[0],STADP[1]);return{kind:'race',foot:true,pts:route(5,i,j).map(p=>({...p,t:'اجري لنقطة التفتيش'})),timer:80,reward:4000}}},
        {t:'تحدي الهيزر',lines:['فيه واحد في شينجوكو بيقول محدش يسبق عربيته.','جبتلك هيزر تيربو. ورّيه الشغل!','p:اعتبره خسران من دلوقتي.'],make:()=>({kind:'race',give:'hazer',pts:route(8,2,2).map(p=>({...p,t:'عدّي من نقطة التفتيش'})),timer:115,reward:9000})}],
   hassan:[{t:'دوا جدو',lines:['يا ابني… الدوا بتاعي خلص.','p:ولا يهمك يا جدو، أجيبهولك حالاً.','فيه كونبيني قريب. هاته وتعالى قبل الضلمة.'],make:()=>({kind:'seq',pts:[{p:nearFood('konbini'),t:'هات الدوا من الكونبيني'},{p:CFA.hassan(),t:'رجّع الدوا لجدو حسن عند المعبد',time:'auto'}],timer:0,reward:3500})},
@@ -1669,11 +1707,39 @@ const CST={
   yuki:[{t:'لوحة المتحف',lines:['أهلاً! أنا يوكي، بشتغل في المتحف.','لوحة مهمة وصلت الجراج العمومي ولازم تيجي قبل الافتتاح.','p:سيبيها عليا.'],make:()=>({kind:'seq',pts:[{p:[PARKP[0],PARKP[1]],t:'استلم اللوحة من الجراج العمومي'},{p:CFA.yuki(),t:'وصّل اللوحة للمتحف',time:'auto'}],timer:0,reward:5000})},
        {t:'معرض أودايبا',lines:['محتاجة صور للعجلة الكبيرة والمعبد للمعرض الجديد.','p:أنا مصوّر شاطر على فكرة.','طب ورّيني!'],make:()=>({kind:'seq',pts:[{p:[FERRISP[0]-16,FERRISP[1]+8],t:'صوّر العجلة الكبيرة (اقف 3 ثواني)',hold:3},{p:[SHRP[0],SHRP[1]],t:'صوّر المعبد (اقف 3 ثواني)',hold:3},{p:CFA.yuki(),t:'رجّع الصور ليوكي في المتحف'}],timer:0,reward:8000})}]};
 const cfAvail=k=>CFN[k]&&S.story>=PCH[k].unlock&&S.char!==k&&(S.cs[k]||0)<CST[k].length&&(!M||M.side);
+
+// ---------- voices: device speech engine (iOS / browser speechSynthesis, Android native bridge)
+const VOICE={ok:false,list:[]};const FEM={lojeh:1,yuki:1,sophia:1,kana:1},OLD={hassan:1,oldman:1};
+function initVoice(){if(window.AndroidTTS){VOICE.ok=true;VOICE.android=true;return}if(!('speechSynthesis' in window))return;const pk=()=>{const vs=speechSynthesis.getVoices()||[];VOICE.list=vs.filter(v=>/^ar/i.test(v.lang));VOICE.ok=VOICE.list.length>0||vs.length>0};pk();try{speechSynthesis.onvoiceschanged=pk}catch(e){}}
+function voiceFor(key){const L=VOICE.list;if(!L.length)return null;const fem=!!FEM[key],F=/(laila|mariam|hoda|salma|zeina|amira|female|woman|نساء)/i,Mx=/(maged|majed|tarik|hamed|naayf|male|man)/i;
+  const eg=L.filter(v=>/EG/i.test(v.lang)),pool=eg.length?eg:L;return pool.find(v=>fem?F.test(v.name):Mx.test(v.name))||pool[0]}
+let sayT=0;function say(text,key,o){if(SET.voice===0||!VOICE.ok||!text)return;o=o||{};const t=fill(String(text)).replace(/[♥🏁…‹›]/g,'').trim();if(!t)return;const fem=!!FEM[key],old=!!OLD[key];
+  const pitch=o.pitch??(fem?1.28:old?.72:.9),rate=o.rate??(old?.9:1.02),vol=Math.min(1,SET.vol/100*1.4);
+  if(VOICE.android){try{if(o.queue!==true)window.AndroidTTS.stop();window.AndroidTTS.speak(t,pitch,rate)}catch(e){}return}
+  try{if(o.queue!==true)speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='ar-EG';const v=voiceFor(key);if(v){u.voice=v;u.lang=v.lang}u.pitch=pitch;u.rate=rate;u.volume=vol;speechSynthesis.speak(u)}catch(e){}}
+function shutUp(){try{if(VOICE.android)window.AndroidTTS.stop();else speechSynthesis.cancel()}catch(e){}}
+const PKEY=()=>S.char,pedKey=p=>p&&p.T?p.T.m:'businessman';
+// reactions
+const RX={crash:['يا عم حاسب!','إيه ده؟!','يا ساتر!','مش شايف ولا إيه؟!','حاسب يا أسطى!','ركّز يا عم!','يا نهار أبيض!'],hitPed:['آسف آسف!','يا خبر، إنت كويس؟','معلش يا حاج!'],pedHit:['آه!','حاسب يا أعمى!','إنت مجنون؟!','يا حرامي!'],
+  cops:['يا نهار أبيض، البوليس!','لازم أخلع من هنا!','البوليس ورايا!'],win:['تمام، خلصت!','سهلة أوي!','الحمد لله!'],fail:['يوووه!','مش مشكلة، المرة الجاية.'],honk:['وسّع يا عم!','يلا يا كابتن!']};
+let rxT=0;function react(kind,key,force){if(!force&&tm<rxT)return;rxT=tm+3.5;const L=RX[kind];if(!L)return;const t=rpick(L);say(t,key||PKEY());if(started&&!CUT){$('m1').textContent='';$('m2').textContent='«'+t+'»';$('msg').classList.add('show');msgT=Math.max(msgT,1.6)}}
+// small sound effects
+function sfx(kind,v){if(!AC||!AU.master)return;const t=AC.currentTime,g=AC.createGain();g.connect(AU.master);
+  if(kind==='crash'){const s2=AC.createBufferSource();s2.buffer=AU.nb;const f=AC.createBiquadFilter();f.type='lowpass';f.frequency.value=900;s2.connect(f);f.connect(g);g.gain.setValueAtTime(Math.min(.9,.25+v*.04),t);g.gain.exponentialRampToValueAtTime(.001,t+.45);s2.start(t,Math.random());s2.stop(t+.5);const o=AC.createOscillator();o.type='sine';o.frequency.setValueAtTime(90,t);o.frequency.exponentialRampToValueAtTime(40,t+.25);const g2=AC.createGain();g2.gain.setValueAtTime(.6,t);g2.gain.exponentialRampToValueAtTime(.001,t+.3);o.connect(g2);g2.connect(AU.master);o.start(t);o.stop(t+.32)}
+  else if(kind==='step'){const s2=AC.createBufferSource();s2.buffer=AU.nb;const f=AC.createBiquadFilter();f.type='bandpass';f.frequency.value=v?2400:900;f.Q.value=1.2;s2.connect(f);f.connect(g);g.gain.setValueAtTime(.07,t);g.gain.exponentialRampToValueAtTime(.001,t+.07);s2.start(t,Math.random());s2.stop(t+.08)}
+  else if(kind==='door'){const o=AC.createOscillator();o.type='square';o.frequency.setValueAtTime(140,t);o.frequency.exponentialRampToValueAtTime(60,t+.08);const f=AC.createBiquadFilter();f.type='lowpass';f.frequency.value=500;o.connect(f);f.connect(g);g.gain.setValueAtTime(.35,t);g.gain.exponentialRampToValueAtTime(.001,t+.12);o.start(t);o.stop(t+.14)}
+  else if(kind==='thud'){const o=AC.createOscillator();o.type='sine';o.frequency.setValueAtTime(120,t);o.frequency.exponentialRampToValueAtTime(50,t+.15);o.connect(g);g.gain.setValueAtTime(.5,t);g.gain.exponentialRampToValueAtTime(.001,t+.2);o.start(t);o.stop(t+.22)}}
+// talk to people in the street
+const CHATS=[['السلام عليكم!','وعليكم السلام، أهلاً بيك.'],['تعرف فين أقرب كونبيني؟','آه، امشي على طول هتلاقيه على إيدك.'],['الجو حلو النهارده.','فعلاً، طوكيو جميلة في الوقت ده.'],['إنت منين؟','أنا من هنا، من طوكيو.'],['عندك دقيقة؟','معلش أنا مستعجل، سلام.'],['كونيتشيوا!','كونيتشيوا! أهلاً بيك في طوكيو.'],['شفت العجلة الكبيرة في أودايبا؟','آه، روحها بالليل، تجنن.'],['فين أحسن رامن هنا؟','فيه محل رامن في شيبويا، تحفة.']];
+function nearPed(){if(P.car||P.inside)return null;let b=null,bd=2.4;for(const p of peds){if(p.down||!p.ch.g.visible)continue;const g=p.ch.g,d=Math.hypot(g.position.x-P.x,g.position.z-P.z);if(d<bd){bd=d;b=p}}return b}
+function chatPed(p){const[a,b]=rpick(CHATS),k=pedKey(p);p.offT=5;p.chatT=5;p.chatH=Math.atan2(P.x-p.ch.g.position.x,P.z-p.ch.g.position.z);P.h=Math.atan2(p.ch.g.position.x-P.x,p.ch.g.position.z-P.z);
+  $('m1').textContent='';$('m2').textContent='«'+a+'»';$('msg').classList.add('show');msgT=2;say(a,PKEY());setTimeout(()=>{$('m2').textContent='«'+b+'»';$('msg').classList.add('show');msgT=2.6;say(b,k)},1700)}
 let FRI=null;
 function interactables(){const L=[];FRI=null;
   if(P.inside){for(const sp of P.inside.spots)L.push(sp);return L}
   if(FR.on)L.push(FRI={x:FR.x,z:FR.z,txt:(hasGift()?'اديها هدية وكلّمها':'اتكلم مع ')+(hasGift()?'':PCH[FR.key].name),fn:()=>{const k=S.story;const go=()=>{if(S.love<20)return talk(['إنت فاكرني دلوقتي؟ … أنا زعلانة منك.','p:حقك عليا، أنا آسف.','لو عايز تصالحني، هاتلي هدية أو خدني نخرج.']);if(M&&M.side){mk.visible=false;clrItems();M=null}talk(STORY[k].lines,()=>startStory(k))};hasGift()?giveGift(go):go()}});
   for(const k in CFN)if(cfAvail(k)){const[x,z]=CFA[k]();L.push({x,z,txt:'اتكلم مع '+PCH[k].name,fn:()=>{if(M&&M.side){mk.visible=false;clrItems();M=null}const st=CST[k][S.cs[k]||0];CFN[k].x=x;CFN[k].z=z;talk(st.lines,()=>startDef(st,{cs:k}),k)}})}
+  {const np=nearPed();if(np&&!nearCar())L.push({x:np.ch.g.position.x,z:np.ch.g.position.z,txt:'كلّم الشخص ده',fn:()=>chatPed(np)})}
   L.push({x:MUSP[0],z:MUSP[1],txt:'ادخل المتحف (¥800)',fn:()=>{if(S.money<800)return msg('فلوسك مش كفاية','التذكرة بـ ¥800',1.6);S.money-=800;enterInt('museum',{x:MUSP[0],z:MUSP[1]})}});
   L.push({x:HOME.x,z:HOME.z,txt:'ادخل البيت',fn:()=>enterInt('home',{x:HOME.x,z:HOME.z})});
   L.push({x:DEALER.x,z:DEALER.z,txt:'ادخل معرض العربيات',fn:openShop});
@@ -1687,11 +1753,11 @@ function sleep(){const h=(S.min/60)%24;if(S.energy>70&&h>7&&h<20)return msg('ل�
 function faint(why){paused=true;$('fade').classList.add('on');setTimeout(()=>{if(P.inside){P.inside=null;P.seat=null;document.body.classList.remove('inside');INL.forEach(l=>l.intensity=0)}P.board=P.unb=null;if(P.car)exitVehicle(true);P.x=HOME.x;P.z=HOME.z-2;const fee=Math.min(S.money,1500);S.money-=fee;S.min+=8*60;S.energy=60;S.hunger=Math.max(S.hunger,45);S.stars=0;while(cops.length)removeCop(cops[0]);if(M&&M.story==null){M=null;mk.visible=false}
   setTimeout(()=>{$('fade').classList.remove('on');paused=false;msg('أغمى عليك!',why+' · دفعت ¥'+fee.toLocaleString('en')+' للمستشفى',3.5)},500)},900)}
 function openShop(){openPanel('shopP');renderShop()}
-function renderShop(){const list=Object.keys(VCFG).map(k=>({...VCFG[k],key:k})).filter(m=>m.price>0).sort((a,b)=>a.price-b.price);const T={car:'عربية',bike:'موتوسيكل',plane:'طيارة'};
+function renderShop(){const PRC=m=>Math.round(m.price*(perk('tanaka')?.85:1));const list=Object.keys(VCFG).map(k=>({...VCFG[k],key:k})).filter(m=>m.price>0).sort((a,b)=>a.price-b.price);const T={car:'عربية',bike:'موتوسيكل',plane:'طيارة'};
   $('shop').innerHTML=`<h2>معرض نيون موتورز</h2><p class="sub">رصيدك: <b style="color:#7cff6b">¥${S.money.toLocaleString('en')}</b> · اللي تشتريه بيظهر في جراجك بالأرقام 1-9.</p>`+
-  list.map(m=>{const own=S.owned.includes(m.key);return`<div class="car"><div><b>${esc(m.name)}</b><small>${T[m.type]} · ${esc(m.d)}${m.max?' · '+Math.round(m.max*3.6)+' km/h':''}</small></div><span class="pr">¥${m.price.toLocaleString('en')}</span><button class="btn${own?'':' pk'}" type="button" data-buy="${m.key}" ${own||S.money<m.price?'disabled':''}>${own?'عندك':'اشتري'}</button></div>`}).join('')+
+  list.map(m=>{const own=S.owned.includes(m.key);return`<div class="car"><div><b>${esc(m.name)}</b><small>${T[m.type]} · ${esc(m.d)}${m.max?' · '+Math.round(m.max*3.6)+' km/h':''}</small></div><span class="pr">¥${PRC(m).toLocaleString('en')}</span><button class="btn${own?'':' pk'}" type="button" data-buy="${m.key}" ${own||S.money<PRC(m)?'disabled':''}>${own?'عندك':'اشتري'}</button></div>`}).join('')+
   `<button class="x" type="button" data-close>خروج</button>`;
-  $('shop').querySelectorAll('[data-buy]').forEach(b=>b.addEventListener('click',()=>{const m=VCFG[b.dataset.buy];if(S.money>=m.price&&!S.owned.includes(b.dataset.buy)){S.money-=m.price;S.owned.push(b.dataset.buy);updKeys();save();renderShop();blip(700);msg('مبروك!',m.name+' بقت في جراجك',2.5)}}));
+  $('shop').querySelectorAll('[data-buy]').forEach(b=>b.addEventListener('click',()=>{const m=VCFG[b.dataset.buy];if(S.money>=PRC(m)&&!S.owned.includes(b.dataset.buy)){S.money-=PRC(m);S.owned.push(b.dataset.buy);updKeys();save();renderShop();blip(700);msg('مبروك!',m.name+' بقت في جراجك',2.5)}}));
   bindClose($('shopP'))}
 function openPhone(){openPanel('phoneP');const sk=S.story;
   $('phone').innerHTML=`<div class="pbar"><span>${hhmm(S.min%1440)} · ${esc(WX[W.key].name)}</span><span>${DAYS[S.day%7]} · اليوم ${S.day+1}</span></div>
@@ -1700,14 +1766,17 @@ function openPhone(){openPanel('phoneP');const sk=S.story;
   <h3>${esc(PCH[FR.key].name)} ♥</h3><div class="lovebar"><i style="width:${Math.round(S.love??60)}%"></i></div><div class="row"><span>${esc(loveTxt())}</span><b>${Math.round(S.love??60)}%</b></div>
   <div class="row"><span>هدايا معاك: ${Object.keys(GIFT).filter(k=>S.inv[k]>0).map(k=>GIFT[k][0]+' ×'+S.inv[k]).join('، ')||'مفيش'}</span></div>
   <div class="row"><button class="btn pk" type="button" id="phDate">اطلب خروجة</button><button class="btn" type="button" id="phMsg">ابعت رسالة</button></div>
-  <h3>اتصالات</h3>${[[FR.key,PCH[FR.key].name+' ♥'],...['ken','hassan','yuki'].filter(k=>S.story>=PCH[k].unlock&&k!==S.char).map(k=>[k,PCH[k].name]),['garage','جراج نيون (هات عربيتي)'],['police','الشرطة 110']].map(([k,n])=>`<div class="row"><span>${esc(n)}</span><button class="btn" type="button" data-call="${k}">اتصل</button></div>`).join('')}
+  ${M?`<div class="row"><span>المهمة الحالية: ${esc(M.title)}</span><button class="btn" type="button" id="phCancel">الغيها</button></div>`:''}
+  <h3>شغلانات</h3>${(JOBS.length?JOBS:[]).map((j,i)=>`<div class="row"><span>${esc(j.t)}</span><button class="btn pk" type="button" data-job="${i}" ${M?'disabled':''}>اقبل</button></div>`).join('')||'<div class="row"><span>مفيش شغلانات دلوقتي، استنى شوية</span></div>'}
+  <h3>اتصالات</h3>${[[FR.key,PCH[FR.key].name+' ♥'],...['ken','hassan','yuki','tanaka','karim'].filter(k=>S.story>=PCH[k].unlock&&k!==S.char).map(k=>[k,PCH[k].name]),['garage','جراج نيون (هات عربيتي)'],['police','الشرطة 110']].map(([k,n])=>`<div class="row"><span>${esc(n)}</span><button class="btn" type="button" data-call="${k}">اتصل</button></div>`).join('')}
   <div id="dnum"></div><div class="dial">${['1','2','3','4','5','6','7','8','9','⌫','0','☎'].map(d=>`<button type="button" data-d="${d}">${d}</button>`).join('')}</div>
-  <h3>أصحابك</h3>${['ken','hassan','yuki'].map(k=>`<div class="row"><span>${esc(PCH[k].name)}</span><span>${S.story<PCH[k].unlock?'لسه متعرفتوش':(S.cs[k]||0)>=CST[k].length?'خلّصت حكايته':'مهمة '+((S.cs[k]||0)+1)+' من '+CST[k].length}</span></div>`).join('')}
+  <h3>أصحابك</h3>${['ken','hassan','yuki','tanaka','karim'].map(k=>`<div class="row"><span>${esc(PCH[k].name)}</span><span>${S.story<PCH[k].unlock?'لسه متعرفتوش':(S.cs[k]||0)>=CST[k].length?'خلّصت حكايته':'مهمة '+((S.cs[k]||0)+1)+' من '+CST[k].length}</span></div>`).join('')}
   <h3>القصة مع ${esc(PCH[FR.key].name)}</h3>${STORY.map((s,i)=>`<div class="row ${i<sk?'done':i===sk?'cur':''}"><span>${i+1}. ${esc(s.t)}</span><span>${i<sk?'تمت':i===sk?'الجاية':'مقفولة'}</span></div>`).join('')}
   <h3>جراجك</h3>${S.owned.map((k,i)=>`<div class="row"><span>${i+1}. ${esc(VCFG[k].name)}</span><button class="btn" type="button" data-sp="${k}">هاتها</button></div>`).join('')}
   <h3>نصايح</h3><div class="row" style="display:block;line-height:1.6">كُل من محلات الرامن والكونبيني. نام في البيت عشان تحفظ. اشتري عربيات من المعرض في غينزا. الطيارة بتقلع من مطار نيون جنوب المدينة.</div>
   <button class="x" type="button" data-close>اقفل الموبايل</button>`;
-  $('phDate').onclick=askDate;$('phone').querySelectorAll('[data-call]').forEach(b=>b.onclick=()=>phoneCall(b.dataset.call));
+  $('phDate').onclick=askDate;if($('phCancel'))$('phCancel').onclick=()=>{closeAll();if(M){const t=M.title;mk.visible=false;skyRing.visible=false;clrItems();if(M.target){const c=M.target;c.thief=false}M=null;updGPS();msg('المهمة اتلغت',t,1.8)}};
+  $('phone').querySelectorAll('[data-job]').forEach(b=>b.onclick=()=>{const j=JOBS[+b.dataset.job];if(!j||M)return;JOBS.splice(+b.dataset.job,1);closeAll();startSide(j);say(rpick(['يلا بينا!','تمام، أنا جاي.','ماشي، سهلة.']),'p')});$('phone').querySelectorAll('[data-call]').forEach(b=>b.onclick=()=>phoneCall(b.dataset.call));
   {let num='';$('phone').querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{const d=b.dataset.d;if(d==='⌫')num=num.slice(0,-1);else if(d==='☎'){if(num)dialCode(num);num=''}else if(num.length<8)num+=d;$('dnum').textContent=num;blip(500+(+d||0)*40)})}$('phMsg').onclick=()=>{const nm=PCH[FR.key].name;if(S.txtDay===S.day){closeAll();return msg('بعتلها النهارده','',1.4)}S.txtDay=S.day;loveAdd(S.love<20?2:4);closeAll();blip(880);msg('رد '+nm,S.love<20?'… ماشي.':rpick(['وحشتني ♥','إنت كمان؟ ♥','مستنياك نخرج!']),2.6)};
   $('phone').querySelectorAll('[data-sp]').forEach(b=>b.addEventListener('click',()=>{closeAll();spawnModel(b.dataset.sp)}));bindClose($('phoneP'))}
 function updKeys(){const m=hud.mode||'foot',sp=(k,t)=>`<span><kbd>${k}</kbd>${t}</span>`;const ctx=m==='foot'?[sp('WASD','مشي'),sp('Shift','جري'),sp('Space','نط'),sp('E','تفاعل'),sp('F','اركب')]:m==='car'?[sp('W/S','بنزين/فرامل'),sp('A/D','دريكسيون'),sp('Space','درفت'),sp('H','كلاكس'),sp('F','انزل')]:[sp('W/S','السرعة'),sp('A/D','ميل'),sp('Shift/Space','طلوع/نزول'),sp('F','انزل')];$('keysbar').innerHTML=ctx.join('')+S.owned.slice(0,5).map((k,i)=>sp(i+1,esc(VCFG[k].name))).join('')+sp('الماوس','الكاميرا')}
@@ -1748,14 +1817,14 @@ function startGame(){if(!worldReady)return;musPlay(0);$('menu').hidden=true;inMe
 let confirmNew=false;
 $('mPlay').onclick=startGame;
 $('mNew').onclick=()=>{if(!confirmNew){confirmNew=true;$('mNew').querySelector('small').textContent='اضغط تاني للتأكيد';return}try{localStorage.removeItem('tn_save3')}catch(e){}if(started){location.reload();return}S={...NEWSAVE(),stars:0};confirmNew=false;updMenu();startGame()};
-$('mChars').onclick=()=>openPanel('pChars');$('mSet').onclick=()=>openPanel('pSet');$('mHelp').onclick=()=>openPanel('pHelp');$('mCred').onclick=()=>openPanel('pCred');
+$('mChars').onclick=()=>openPanel('pChars');$('mSet').onclick=()=>openPanel('pSet');$('mHelp').onclick=()=>openPanel('pHelp');
 $('pzGo').onclick=()=>closePanel('pause');$('pzMap').onclick=()=>{closePanel('pause');openPanel('mapP')};$('pzPh').onclick=()=>{closePanel('pause');openPhone()};$('pzSet').onclick=()=>openPanel('pSet');$('pzHelp').onclick=()=>openPanel('pHelp');$('pzMenu').onclick=()=>{save();showMenu()};
 
 // ---------- player setup
 function setupPlayer(){if(P.ch&&P.ch.g.parent)P.ch.g.parent.remove(P.ch.g);if(FR.ch)scene.remove(FR.ch.g);
   const c=PCH[S.char];P.ch=makeChar(c.model,c.clips,c.proc);P.g=P.ch.g;setAnim(P.ch,P.onBike?'sit':'idle');P.g.visible=!P.car||P.onBike;P.g.position.set(P.x,P.y,P.z);
   FR.key=S.char==='lojeh'?'zigoon':'lojeh';const f=PCH[FR.key];FR.ch=makeChar(f.model,f.clips,f.proc);setAnim(FR.ch,'idle');
-  for(const k in CFN)scene.remove(CFN[k].ch.g);for(const k of['ken','hassan','yuki']){const c=PCH[k];if(!CHT[c.model])continue;const ch=makeChar(c.model,c.clips,c.proc);setAnim(ch,'idle');const t=nameTag(c.name,c.col);t.position.y=2.2;ch.g.add(t);ch.g.visible=false;CFN[k]={ch,x:0,z:0,h:0}}
+  for(const k in CFN)scene.remove(CFN[k].ch.g);for(const k of['ken','hassan','yuki','tanaka','karim']){const c=PCH[k];if(!CHT[c.model])continue;const ch=makeChar(c.model,c.clips,c.proc);setAnim(ch,'idle');const t=nameTag(c.name,c.col);t.position.y=2.2;ch.g.add(t);ch.g.visible=false;CFN[k]={ch,x:0,z:0,h:0}}
   const t=nameTag(f.name,f.col);t.position.y=2.25;FR.ch.g.add(t);FR.ch.g.visible=false}
 function nameTag(txt,col){const c=cv(256,64,(x)=>{x.fillStyle='rgba(10,6,22,.75)';x.fillRect(8,8,240,48);x.fillStyle=col;x.font='900 32px Cairo,sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText(txt,128,34)});
   const s=new THREE.Sprite(new THREE.SpriteMaterial({map:tex(c),depthTest:false,transparent:true}));s.scale.set(1.6,.4,1);s.renderOrder=10;return s}
@@ -1779,7 +1848,7 @@ function press(code){
   if(code==='Escape')openPanel('pause');
   else if(code==='KeyF')act();else if(code==='KeyE'){const it=nearInteract();if(it)it.fn()}
   else if(code==='KeyP')openPhone();else if(code==='KeyM'||code==='Tab')openPanel('mapP');
-  else if(code==='KeyV')cycleCam();else if(code==='KeyH'&&P.car)horn();
+  else if(code==='KeyV')cycleCam();else if(code==='KeyH'&&P.car){horn();if(R()<.3)react('honk')}
   else if(code==='Space'&&!P.car&&P.y<=0.01){P.vy=4.6;setAnim(P.ch,'jump',1.2)}
   else if(code==='KeyG'){spawnModel(S.owned[garI%S.owned.length]);garI++}
   else if(code.startsWith('Digit')){const k=S.owned[+code.slice(5)-1];if(k)spawnModel(k)}}
@@ -1830,13 +1899,18 @@ setQ(SET.q);
 function nearCar(){let best=null,bd=5.5;for(const c of cars){if(c.thief)continue;const d=Math.hypot(c.x-P.x,c.z-P.z)-(c.m.bus?3:c.m.type==='plane'?2:0);if(d<bd){bd=d;best=c}}return best}
 function nearestCop(x,z){let d=1e9;for(const c of cops)d=Math.min(d,Math.hypot(c.x-x,c.z-z));return d}
 function enter(c){if(c.valet&&c.valet.st!=='walk'){const v=c.valet;valetDriverOut(v,true);msg('ركبت عربيتك','السواق نزل وسابهالك',1.6)}if(c.ai){c.ai=null;c.vx=Math.sin(c.h)*c.speed;c.vz=Math.cos(c.h)*c.speed}P.car=c;P.onBike=c.m.type==='bike';P.g.visible=c.m.type!=='plane';sitAnim(P.ch);attachP(c);CS.yaw=c.h+Math.PI;CS.last=-9}
-function exitVehicle(force){const c=P.car;if(!c)return;if(c.m.type==='plane'&&c.y>1&&!force){msg('انزل على الأرض الأول','',1.4);return}detachP();
+function exitVehicle(force){const c=P.car;if(!c)return;if(c.m.type!=='plane')sfx('door');if(c.m.type==='plane'&&c.y>1&&!force){msg('انزل على الأرض الأول','',1.4);return}detachP();
   const lx=Math.cos(c.h),lz=-Math.sin(c.h),opts=[[lx*(c.m.W/2+1.2),lz*(c.m.W/2+1.2)],[-lx*(c.m.W/2+1.2),-lz*(c.m.W/2+1.2)],[-Math.sin(c.h)*(c.m.L/2+1.5),-Math.cos(c.h)*(c.m.L/2+1.5)]];
   let pos=null;for(const[ox,oz]of opts)if(!solid(c.x+ox,c.z+oz,.4)){pos=[c.x+ox,c.z+oz];break}
   if(!pos){if(!force)return;pos=[c.x,c.z]}
   const sp0=c.m.type!=='plane'&&!force?seatPos(c):null;
   P.x=pos[0];P.z=pos[1];P.y=0;P.h=c.h;P.car=null;P.onBike=false;P.g.visible=true;P.g.rotation.set(0,P.h,0);setAnim(P.ch,'idle');P.sitA=0;if(sp0){P.unb={t:0,from:sp0,to:pos};P.x=sp0.x;P.z=sp0.z;P.sitA=1}if(c.m.type==='plane'){c.y=0;c.pitch=0;c.roll=0;c.spd=0;sync(c)}}
-function seatLocal(c){const b=c.m.type==='bike';return b?v3(0,c.m.key==='scooter'?.58:.66,c.m.key==='scooter'?-.2:-.25):v3(c.m.W*.21,c.m.H*.34,-c.m.L*.05)}
+
+const RIDE={bike:{seat:[0,.7,-.12],grip:[.31,1.0,.66],peg:[.2,.36,.1],lean:.62},scooter:{seat:[0,.6,-.2],grip:[.3,.96,.5],peg:[.16,.3,.12],lean:.22},car:{lean:.08}};
+const rideV=v3();function ridePts(c){const b=c.m.type==='bike',k=b?(c.m.key==='scooter'?RIDE.scooter:RIDE.bike):null,L=c.m.L,W=c.m.W,H=c.m.H,body=c.body,w=(x,y,z)=>body.localToWorld(v3(x,y,z));body.updateMatrixWorld(true);
+  if(k){const sc=L/2.2,st=(c.steerA||0)*.35,gx=k.grip[0],gz=k.grip[2]*sc;return{lean:k.lean,hL:w(gx*Math.cos(st)+gz*Math.sin(st)*0,k.grip[1],gz+gx*Math.sin(st)),hR:w(-gx,k.grip[1],gz-gx*Math.sin(st)),fL:w(k.peg[0],k.peg[1],k.peg[2]*sc),fR:w(-k.peg[0],k.peg[1],k.peg[2]*sc)}}
+  const sx=W*.21,sz=-L*.05,wy=H*.34+.36,wz=sz+.42,a=(c.steerA||0)*1.4,r=.18;return{lean:RIDE.car.lean,hL:w(sx+Math.cos(a)*r,wy+Math.sin(a)*r*.6,wz),hR:w(sx-Math.cos(a)*r,wy-Math.sin(a)*r*.6,wz),fL:w(sx+.13,H*.2,sz+.82),fR:w(sx-.13,H*.2,sz+.82)}}
+function seatLocal(c){const b=c.m.type==='bike';if(b){const k=c.m.key==='scooter'?RIDE.scooter:RIDE.bike,sc=c.m.L/2.2;return v3(k.seat[0],k.seat[1],k.seat[2]*sc)}return v3(c.m.W*.21,c.m.H*.34,-c.m.L*.05)}
 function detachP(){if(P.g&&P.g.parent&&P.g.parent!==scene){scene.attach(P.g);P.g.rotation.set(0,P.h,0)}}
 function attachP(c){if(c.m.type==='plane')return;const l=seatLocal(c);c.body.add(P.g);P.g.position.set(l.x,l.y-seatOff(P.ch),l.z);P.g.rotation.set(0,0,0)}
 function seatPos(c){c.g.updateMatrixWorld(true);const b=c.m.type==='bike',v=b?v3(0,c.m.key==='scooter'?.58:.66,c.m.key==='scooter'?-.2:-.25):v3(c.m.W*.21,c.m.H*.34,-c.m.L*.05);c.body.localToWorld(v);return v}
@@ -1848,7 +1922,7 @@ function spawnLeaver(x,z,ax,az){const T=rpick(PEDT.filter(t=>!t.proc&&CHT[t.m]))
 function updPose(dt){
   if(P.board){const B=P.board,c=B.c;B.t+=dt;
     if(B.ph===0){const[dx_,dz_]=doorPos(c),dx=dx_-P.x,dz=dz_-P.z,l=Math.hypot(dx,dz);
-      if(l<.22||B.t>1.8){B.ph=1;B.t=0;B.p1=[P.x,P.z];if(B.drv){const lx=Math.cos(c.h),lz=-Math.sin(c.h);spawnLeaver(dx_+lx*.4,dz_+lz*.4,lx,lz);msg('ركبت '+c.m.name,'السواق نزل وسابهالك',1.6)}}
+      if(l<.22||B.t>1.8){B.ph=1;B.t=0;B.p1=[P.x,P.z];sfx('door');if(B.drv){const lx=Math.cos(c.h),lz=-Math.sin(c.h);spawnLeaver(dx_+lx*.4,dz_+lz*.4,lx,lz);msg('ركبت '+c.m.name,'السواق نزل وسابهالك',1.6)}}
       else{const sp=3.4;P.x+=dx/l*Math.min(l,sp*dt);P.z+=dz/l*Math.min(l,sp*dt);P.h+=wrap(Math.atan2(dx,dz)-P.h)*Math.min(1,dt*12);setAnim(P.ch,'walk',1.25);P.sitA=0;P.moving=true;P.ph+=dt*8}
       P.g.position.set(P.x,0,P.z);P.g.rotation.set(0,P.h,0);return}
     const k=Math.min(1,B.t/.8),e=k*k*(3-2*k),st=seatPos(c);P.x=lerp(B.p1[0],st.x,e);P.z=lerp(B.p1[1],st.z,e);P.h+=wrap(c.h-P.h)*Math.min(1,dt*9);P.sitA=e;P.moving=false;sitAnim(P.ch);
@@ -1948,12 +2022,12 @@ function updValets(dt){
 function drive(c,thr,steer,hb,dt){
   const m=c.m,bike=m.type==='bike',fx=Math.sin(c.h),fz=Math.cos(c.h),lx=fz,lz=-fx;
   let fwd=c.vx*fx+c.vz*fz,lat=c.vx*lx+c.vz*lz;const pf=fwd;c.thr=thr;
-  if(thr>0){if(fwd<-.5)fwd+=m.brk*1.2*dt;else fwd+=m.acc*thr*dt*Math.max(0,1-(fwd/m.max)**2)*(fwd<8?1.25:1)}
+  if(thr>0){if(fwd<-.5)fwd+=m.brk*1.2*dt;else fwd+=m.acc*thr*dt*Math.max(0,1-(fwd/m.max)**2)*(fwd<8?1.25:1)*((c===P.car&&perk('karim'))?1.12:1)}
   else if(thr<0){if(fwd>.5)fwd-=m.brk*1.2*dt;else fwd=Math.max(-12,fwd-9*dt)}
   else fwd-=fwd*.3*dt+Math.sign(fwd)*Math.min(Math.abs(fwd),.6*dt);
   fwd-=fwd*Math.abs(fwd)*.004*dt;
   if(hb)fwd-=fwd*1.2*dt;
-  const pro=(c===P.car&&perk('zigoon'))?1.15:1,wet=1-W.wet*.12;
+  const pro=(c===P.car&&perk('zigoon'))?1.15:1,kb=(c===P.car&&perk('karim'))?1.12:1,wet=1-W.wet*.12;
   const sp0=Math.abs(fwd),grip=hb&&!bike?1.3:m.grip*pro*wet*(1.4+Math.min(.7,sp0/45));lat*=Math.exp(-grip*dt);
   c.stIn=(c.stIn||0)+(steer-(c.stIn||0))*Math.min(1,dt*(Math.abs(steer)>Math.abs(c.stIn||0)?6:11));
   const sp=Math.abs(fwd),maxS=(bike?.5:.62)/(1+sp/21),target=c.stIn*maxS;
@@ -2211,7 +2285,8 @@ function updPeds(dt){
   for(const p of peds){const g=p.ch.g;
     const near=Math.abs(g.position.x-camx)<PF.near&&Math.abs(g.position.z-camz)<PF.near;
     if(p.down){knock(p,dt,near);continue}
-    if(pc&&pc.m.type!=='plane'){const dx=g.position.x-pc.x,dz=g.position.z-pc.z,d=Math.hypot(dx,dz),vs=Math.abs(pc.speed);if(d<9&&vs>3){const f=dx*Math.sin(pc.h)+dz*Math.cos(pc.h);if(f>-1)p.offT=2}if(d<1.6&&vs>2){pc.vx*=.4;pc.vz*=.4;CS.shake=.15;if(vs>8&&nearestCop(pc.x,pc.z)<70)addStar(1);if(vs>4){p.down={t:0,ry:Math.atan2(pc.x-g.position.x,pc.z-g.position.z),px:dx/(d||1),pz:dz/(d||1),f:Math.min(1,vs/14)};blip(180);continue}}}
+    if(pc&&pc.m.type!=='plane'){const dx=g.position.x-pc.x,dz=g.position.z-pc.z,d=Math.hypot(dx,dz),vs=Math.abs(pc.speed);if(d<9&&vs>3){const f=dx*Math.sin(pc.h)+dz*Math.cos(pc.h);if(f>-1)p.offT=2}if(d<1.6&&vs>2){pc.vx*=.4;pc.vz*=.4;CS.shake=.15;if(vs>8&&nearestCop(pc.x,pc.z)<70)addStar(1);if(vs>4){p.down={t:0,ry:Math.atan2(pc.x-g.position.x,pc.z-g.position.z),px:dx/(d||1),pz:dz/(d||1),f:Math.min(1,vs/14)};sfx('thud');if(pc===P.car){say(rpick(RX.pedHit),pedKey(p));setTimeout(()=>react('hitPed',null,true),900)}continue}}}
+    if(p.chatT>0){p.chatT-=dt;g.rotation.y+=wrap(p.chatH-g.rotation.y)*Math.min(1,dt*6)}
     p.offT-=dt;p.off+=((p.offT>0?2.4:0)-p.off)*Math.min(1,dt*(p.offT>0?8:1.5));
     const sp=p.offT>0?0:1;p.s=(p.s+p.v*dt*sp+264)%264;const[x,z]=pedPos(p.b,p.s,p.off),ox=g.position.x,oz=g.position.z;g.position.set(x,0,z);
     if(Math.abs(x-ox)+Math.abs(z-oz)>1e-4){const th=Math.atan2(x-ox,z-oz);g.rotation.y+=wrap(th-g.rotation.y)*Math.min(1,dt*10)}
@@ -2264,7 +2339,7 @@ function hud(){
     $('md').textContent=M.kind==='chase'?'الحق الحرامي وقرّب منه لحد ما يقف':M.kind==='escape'?'ابعد عن الشرطة لحد ما النجوم تختفي':M.kind==='land'?'انزل على الممر بالراحة وهدّي السرعة':M.kind==='collect'?`لمّ الحاجات الدهبي (${M.items.filter(i=>i.got).length}/${M.items.length})`:M.kind==='flight'?(P.car&&P.car.m.type==='plane'?`عدّي من الحلقة الدهبي (${M.i+1}/${M.pts.length})`:'اركب الطيارة على الممر في المطار'):fill(M.pts[M.i].t)+(M.kind==='race'?` (${M.i+1}/${M.pts.length})`:'')+(M.pts[M.i].hold&&M.ht>0?` · ${Math.ceil(M.pts[M.i].hold-M.ht)}…`:'')+(M.nodmg?` · حالة العربية ${Math.max(0,M.hp)}%`:'');
     const tt=M.timer>0?Math.max(0,Math.ceil(M.timer)):0;hud.tt=tt;$('mtime').textContent=(tt?Math.floor(tt/60)+':'+String(tt%60).padStart(2,'0')+'  ·  ':'')+(gd?gd+' م':'');$('mtime').classList.toggle('low',tt>0&&tt<15)}
   else if(FR.on){$('mt').textContent='القصة: '+STORY[S.story].t;$('md').textContent='روح لـ'+PCH[FR.key].name+' (العلامة الدهبي) واضغط E';$('mtime').textContent=gd+' م'}
-  else{$('mt').textContent='مهمات منجزة: '+S.done;$('md').textContent='شغلانة جديدة جاية حالاً…';$('mtime').textContent=WPT?gd+' م للوجهة':''}
+  else{$('mt').textContent='مهمات منجزة: '+S.done;$('md').textContent='إنت حر · افتح الموبايل لو عايز شغلانة';$('mtime').textContent=WPT?gd+' م للوجهة':''}
   const h=$('hint');
   if(paused)h.classList.remove('show');
   else if(P.car){h.innerHTML=TOUCH?'زر <kbd>ركوب</kbd> للنزول':'<kbd>F</kbd> للنزول';h.classList.toggle('show',Math.abs(P.car.speed)<2&&!(P.car.y>1))}
@@ -2297,9 +2372,9 @@ function frame(now){
     if(c){
       if(c.m.type==='plane'){fly(c,dt);if(P.car)sync(c)}
       else{const imp=drive(c,IN.gas-IN.brake,-IN.mx,IN.hb>.5,dt);
-        if(imp>6)CS.shake=Math.min(.5,imp*.018);
+        if(imp>6){CS.shake=Math.min(.5,imp*.018);sfx('crash',imp);if(imp>9)react('crash')}
         if(M&&M.nodmg&&c===M.car&&imp>4){M.hp-=Math.round(imp*2.5);msg('خبطة!','حالة العربية '+Math.max(0,M.hp)+'%',1.2);if(M.hp<=0)endMission(false,'العربية اتبهدلت')}
-        const hit=separate(c);if(hit){const[o,v]=hit;if(M&&M.nodmg&&c===M.car&&v>3){M.hp-=Math.round(v*3);msg('خبطة!','حالة العربية '+Math.max(0,M.hp)+'%',1.2);if(M.hp<=0)endMission(false,'العربية اتبهدلت')}if(v>6)CS.shake=Math.min(.45,v*.014);if(v>12&&nearestCop(c.x,c.z)<80)addStar(1);if(o.chase&&v>4)addStar(1)}
+        const hit=separate(c);if(hit){const[o,v]=hit;if(v>5){sfx('crash',v);if(v>8)react('crash')}if(M&&M.nodmg&&c===M.car&&v>3){M.hp-=Math.round(v*3);msg('خبطة!','حالة العربية '+Math.max(0,M.hp)+'%',1.2);if(M.hp<=0)endMission(false,'العربية اتبهدلت')}if(v>6)CS.shake=Math.min(.45,v*.014);if(v>12&&nearestCop(c.x,c.z)<80)addStar(1);if(o.chase&&v>4)addStar(1)}
         sync(c);wheelsAnim(c,dt);
         skT+=Math.hypot(c.vx,c.vz)*dt;if(c.m.type==='car'&&c.slip>5&&Math.abs(c.speed)>5&&skT>.6){skT=0;const fx=Math.sin(c.h),fz=Math.cos(c.h),lx=fz,lz=-fx,rb=-c.m.wb,hw=c.m.W/2-.25;for(const s of[-1,1])addSkid(c.x+fx*rb+lx*hw*s,c.z+fz*rb+lz*hw*s,c.h)}}
       if(P.car){P.x=c.x;P.z=c.z;P.h=c.h;
@@ -2316,9 +2391,9 @@ function frame(now){
       const an=run?'run':'walk';if(P.y>0.05&&P.ch.acts.jump)setAnim(P.ch,'jump',1);else if(moving)setAnim(P.ch,an,P.ch.acts[an]?1:run?1.7:1.05);else setAnim(P.ch,'idle',1);
       for(const cc of cars)if(cc.m.type!=='plane'&&Math.abs(cc.x-P.x)<6&&Math.abs(cc.z-P.z)<6){const[ax,az]=axisPt(cc,P.x,P.z),dx=P.x-ax,dz=P.z-az,d=Math.hypot(dx,dz),th=cc.m.W/2+.35;if(d<th&&d>1e-3&&P.y<cc.m.H){const nx=P.x+dx/d*(th-d),nz=P.z+dz/d*(th-d);if(!solid(nx,nz,.3)){P.x=nx;P.z=nz}}}
       P.g.position.set(P.x,P.y,P.z);P.g.rotation.set(0,P.h,0);
-      P.moving=moving;
+      P.moving=moving;if(moving&&P.y<=0){P.stepA=(P.stepA||0)+dt*(run?3.2:1.9);if(P.stepA>1){P.stepA=0;sfx('step',run)}}
     }
-    if(P.ch&&P.ch.mixer){const yaw=CS.yaw+Math.PI,walkp=!P.car&&P.moving;animChar(P.ch,dt,{always:1,run:!P.car&&IN.run>.5&&P.moving,bike:!!(P.car&&P.car.m.type==='bike'),sit:P.car&&P.car.m.type==='bike'?(P.ch.acts.sit?0:.8):P.sitA||0,drive:!!(P.car&&P.car.m.type!=='plane'),steer:P.car?P.car.steerA||0:0,eat:P.seat&&P.seat.eat!=null,h:P.h,moving:walkp||!!P.car,ph:walkp?P.ph*.5:null,procPh:walkp?P.ph:null,procA:IN.run>.5?.65:.45,lx:P.car?null:P.x+Math.sin(yaw)*8,lz:P.z+Math.cos(yaw)*8,lr:400})}
+    if(P.ch&&P.ch.mixer){const yaw=CS.yaw+Math.PI,walkp=!P.car&&P.moving;animChar(P.ch,dt,{always:1,run:!P.car&&IN.run>.5&&P.moving,ride:P.car&&P.car.m.type!=='plane'&&P.g.parent===P.car.body&&CS.mode!==2?ridePts(P.car):null,sit:P.car&&P.car.m.type==='bike'?(P.ch.acts.sit?0:.8):P.sitA||0,drive:!!(P.car&&P.car.m.type!=='plane'),steer:P.car?P.car.steerA||0:0,eat:P.seat&&P.seat.eat!=null,h:P.h,moving:walkp||!!P.car,ph:walkp?P.ph*.5:null,procPh:walkp?P.ph:null,procA:IN.run>.5?.65:.45,lx:P.car?null:P.x+Math.sin(yaw)*8,lz:P.z+Math.cos(yaw)*8,lr:400})}
     ambient(dt);
     const dc=nearestCop(P.x,P.z),hold=perk('hassan')?7:11;
     if(S.stars>0){if(dc>80)calm+=dt;else calm=0;if(calm>hold){S.stars--;calm=0;if(!S.stars)msg('الدنيا هديت','الشرطة بطّلت تدور عليك',2)}
@@ -2370,7 +2445,7 @@ function frame(now){
     rainG.attributes.position.needsUpdate=true}
   updAudio();
   if(started){hud.f=(hud.f||0)+1;if(DEV==='high'||hud.f%2===0||P.car)hud()}
-  if(CHUNKS.length)updChunks();
+  updChunks();
   if(!ren.shadowMap.autoUpdate)ren.shadowMap.needsUpdate=(PERF.sf=(PERF.sf||0)+1)%2===0;
   if(comp){fin.uniforms.time.value=tm;comp.render(dt)}else ren.render(scene,cam);
   requestAnimationFrame(frame);
@@ -2410,7 +2485,7 @@ function introCam(dt){const L=ISHOTS();INTRO.t+=dt;let t=INTRO.t,i=0;while(i<L.l
   if(i!==INTRO.i){INTRO.i=i;$('iT1').textContent=L[i].t1;$('iT2').textContent=L[i].t2;$('introT').classList.toggle('on',!!L[i].t1);if(i===L.length-1){$('iT1').textContent='طوكيو نيون';$('iT2').textContent='اضغط تخطّي أو استنى';$('introT').classList.add('on')}}
   const k=t/L[i].d,e=k*k*(3-2*k),[cp,lk]=L[i].f(e);cam.position.set(...cp);cam.lookAt(...lk);if(cam.fov!==48){cam.fov=48;cam.updateProjectionMatrix()}
   if(L[i].d-t<.5)$('introT').classList.remove('on')}
-$('tap').addEventListener('click',()=>{initAudio();try{AC&&AC.resume()}catch(e){}startIntro()});
+$('tap').addEventListener('click',()=>{initAudio();initVoice();try{if(!VOICE.android&&window.speechSynthesis){const u=new SpeechSynthesisUtterance(' ');u.volume=0;speechSynthesis.speak(u)}}catch(e){}try{AC&&AC.resume()}catch(e){}startIntro()});
 $('skip').addEventListener('click',()=>{if(INTRO)endIntro()});
 // ---------- switch character button
 function cycleChar(){if(P.car||P.board||P.unb||P.seat)return msg('انزل الأول','',1.2);const ks=Object.keys(PCH).filter(k=>S.story>=PCH[k].unlock);if(ks.length<2)return msg('مفيش شخصيات تانية لسه','بتتفتح مع القصة',1.8);
@@ -2423,7 +2498,7 @@ function phoneCall(k){closeAll();const nm=PCH[k]?PCH[k].name:k;blip(660);
   if(k==='garage'){const o=S.owned.filter(v=>VCFG[v].type!=='plane');return spawnModel(o[o.length-1]||'kiri')}
   if(k==='police'){if(S.stars>0){S.stars=Math.max(0,S.stars-1);return msg('الشرطة','هنراجع الموضوع… نجمة أقل',2)}return msg('الشرطة','كل حاجة تمام',1.6)}}
 function dialCode(c){closeAll();
-  if(c==='01'){S.story=STORY.length;for(const k of['ken','hassan','yuki'])S.cs[k]=CST[k].length;for(const k of['kaze','raijin','plane'])if(!S.owned.includes(k))S.owned.push(k);S.money+=50000;S.love=100;if(M){clrItems();M=null;mk.visible=false;skyRing.visible=false}save();updKeys();updGPS();blip(990);setTimeout(()=>blip(1320),180);return msg('اللعبة خلصت! 🏁'.replace(' 🏁',''),'كل القصص اتختمت، كل الشخصيات اتفتحت، والعربيات في الجراج',4)}
+  if(c==='01'){S.story=STORY.length;for(const k of['ken','hassan','yuki','tanaka','karim'])S.cs[k]=CST[k].length;for(const k of['kaze','raijin','plane'])if(!S.owned.includes(k))S.owned.push(k);S.money+=50000;S.love=100;if(M){clrItems();M=null;mk.visible=false;skyRing.visible=false}save();updKeys();updGPS();blip(990);setTimeout(()=>blip(1320),180);return msg('اللعبة خلصت! 🏁'.replace(' 🏁',''),'كل القصص اتختمت، كل الشخصيات اتفتحت، والعربيات في الجراج',4)}
   if(c==='02'){S.money+=100000;return msg('+¥100,000','',2)}
   if(c==='03'){S.stars=0;while(cops.length)removeCop(cops[0]);return msg('الشرطة نسيتك','',2)}
   if(c==='04'){for(const k in VCFG)if(VCFG[k].price>0&&!S.owned.includes(k))S.owned.push(k);save();updKeys();return msg('كل العربيات في جراجك','',2)}
@@ -2496,6 +2571,8 @@ function applyLang(){const li=LANGS.indexOf(SET.lang||'ar')+1;const walk=n=>{if(
 $('sL').querySelectorAll('button').forEach(b=>b.onclick=()=>{SET.lang=b.dataset.v;saveSet();applyLang();syncSet()});
 $('sD').querySelectorAll('button').forEach(b=>{b.setAttribute('aria-pressed',String(b.dataset.v===DEV));b.onclick=()=>{if(b.dataset.v===DEV)return;SET.dev=b.dataset.v;SET.q=b.dataset.v==='high'?(TOUCH?'high':'ultra'):'med';saveSet();location.reload()}});
 $('sF').querySelectorAll('button').forEach(b=>{b.setAttribute('aria-pressed',String(+b.dataset.v===(SET.fps?1:0)));b.onclick=()=>{SET.fps=+b.dataset.v;saveSet();$('fpsC').textContent='';$('sF').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',String(x===b)))}});
+$('credLink').onclick=()=>openPanel('pCred');
+$('sV').querySelectorAll('button').forEach(b=>{b.setAttribute('aria-pressed',String(+b.dataset.v===(SET.voice===0?0:1)));b.onclick=()=>{SET.voice=+b.dataset.v;saveSet();$('sV').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));if(SET.voice)say('تمام، الأصوات شغالة','p')}});
 $('sM').querySelectorAll('button').forEach(b=>b.onclick=()=>{SET.mus=+b.dataset.v;saveSet();syncSet()});
 // ---------- boot: loading screen then menu
 $('ltip').textContent=rpick(TIPS);$('dist').addEventListener('click',()=>{hud.objT=tm+10});

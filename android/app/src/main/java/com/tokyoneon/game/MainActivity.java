@@ -6,6 +6,9 @@ import android.os.Build;
 import android.os.Bundle;
 import android.view.View;
 import android.view.WindowManager;
+import android.speech.tts.TextToSpeech;
+import android.webkit.JavascriptInterface;
+import java.util.Locale;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebResourceResponse;
 import android.webkit.WebSettings;
@@ -15,6 +18,18 @@ import androidx.webkit.WebViewClientCompat;
 
 public class MainActivity extends Activity {
     private WebView web;
+    private TextToSpeech tts;
+    private boolean ttsOk = false;
+
+    public class TTSBridge {
+        @JavascriptInterface public void speak(String text, float pitch, float rate) {
+            if (tts == null || !ttsOk) return;
+            tts.setPitch(pitch); tts.setSpeechRate(rate);
+            tts.speak(text, TextToSpeech.QUEUE_FLUSH, null, "tn" + System.nanoTime());
+        }
+        @JavascriptInterface public void stop() { if (tts != null) tts.stop(); }
+        @JavascriptInterface public boolean ready() { return ttsOk; }
+    }
 
     @Override
     protected void onCreate(Bundle state) {
@@ -40,6 +55,14 @@ public class MainActivity extends Activity {
                 return loader.shouldInterceptRequest(r.getUrl());
             }
         });
+        tts = new TextToSpeech(this, st -> {
+            if (st == TextToSpeech.SUCCESS) {
+                int r = tts.setLanguage(new Locale("ar", "EG"));
+                if (r < 0) r = tts.setLanguage(new Locale("ar"));
+                ttsOk = r >= 0;
+            }
+        });
+        web.addJavascriptInterface(new TTSBridge(), "AndroidTTS");
         setContentView(web);
         hideBars();
         if (state != null) web.restoreState(state);
@@ -55,6 +78,7 @@ public class MainActivity extends Activity {
     @Override public void onWindowFocusChanged(boolean f) { super.onWindowFocusChanged(f); if (f) hideBars(); }
     @Override protected void onPause() { super.onPause(); web.onPause(); web.pauseTimers(); }
     @Override protected void onResume() { super.onResume(); web.onResume(); web.resumeTimers(); }
+    @Override protected void onDestroy() { if (tts != null) { tts.stop(); tts.shutdown(); } super.onDestroy(); }
     @Override protected void onSaveInstanceState(Bundle o) { super.onSaveInstanceState(o); web.saveState(o); }
     @Override public void onBackPressed() {
         web.evaluateJavascript("['keydown','keyup'].forEach(t=>dispatchEvent(new KeyboardEvent(t,{code:'Escape',key:'Escape'})))", null);
