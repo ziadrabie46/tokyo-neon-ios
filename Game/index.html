@@ -843,7 +843,7 @@ const IX0=3300,IZ0=3300;
   const pg=new THREE.BoxGeometry(.24,.3,.2),pm=new THREE.InstancedMesh(pg,new THREE.MeshStandardMaterial({roughness:.5}),360);let n=0;const cols=[0xff4a4a,0x40a0ff,0xffd040,0x50d070,0xffffff,0xff8a20,0xd060ff,0x8a5a3a].map(C);
   for(const z of[oz-1.8,oz+1.2])for(const s of[-1,1])for(const y of[.35,.85,1.35])for(let x=ox-5.3;x<ox+2.4&&n<360;x+=.3){dummy.position.set(x,y+.15,z+s*.32);dummy.rotation.set(0,0,0);dummy.updateMatrix();pm.setMatrixAt(n,dummy.matrix);pm.setColorAt(n,cols[n*7%cols.length]);n++}
   pm.count=n;scene.add(pm);
-  ibox('fridge',0xc8ccd2,ox-7.4,ox+1,oz-5.5,oz-4.6,0,2.6,{metalness:.5,roughness:.3});const gl=new THREE.Mesh(new THREE.PlaneGeometry(8.2,2.2),new THREE.MeshBasicMaterial({color:HDR(0xe8f4ff,1.6)}));gl.position.set(ox-3.2,1.3,oz-4.58);scene.add(gl);R.ob(ox-7.5,ox+1.1,oz-5.5,oz-4.5);
+  ibox('fridge',0xc8ccd2,ox-7.4,ox+1,oz-5.5,oz-4.6,0,2.6,{metalness:.5,roughness:.3});const gl=new THREE.Mesh(new THREE.PlaneGeometry(8.2,2.2),new THREE.MeshBasicMaterial({color:HDR(0xe8f4ff,.75)}));gl.position.set(ox-3.2,1.3,oz-4.58);scene.add(gl);R.ob(ox-7.5,ox+1.1,oz-5.5,oz-4.5);
   ibox('counter',0x6a7a8a,ox+4.2,ox+7.5,oz-.2,oz+2.4,0,1.05);ibox('reg',0x222428,ox+4.6,ox+5.4,oz+.6,oz+1.2,1.05,1.45);R.ob(ox+4.1,ox+7.5,oz-.3,oz+2.5);
   R.spots.push({x:ox+3.5,z:oz+1.1,txt:'اشتري من الكاشير',fn:()=>shopMenu('konbini')})}
 { // ramen
@@ -853,7 +853,7 @@ const IX0=3300,IZ0=3300;
   R.stools=[];for(let k=0;k<6;k++){const x=ox-4+k*1.6,z=oz-.05;const st=new THREE.Mesh(new THREE.CylinderGeometry(.24,.2,.75,12),new THREE.MeshStandardMaterial({color:C(0x2a2a2a),roughness:.5}));st.position.set(x,.375,z);scene.add(st);
     const bowl=new THREE.Mesh(new THREE.SphereGeometry(.2,14,8,0,Math.PI*2,Math.PI/2,Math.PI/2),new THREE.MeshStandardMaterial({color:C(0xf4f0e8),roughness:.3,side:THREE.DoubleSide}));bowl.position.set(x,1.32,oz-1.05);bowl.rotation.x=Math.PI;bowl.visible=false;scene.add(bowl);
     const S1={x,z,h:Math.PI,y:.76,ex:x,ez:oz+1.2,bowl};R.stools.push(S1);R.spots.push({x,z:oz+.75,txt:'اقعد واطلب رامن (¥900)',fn:()=>sitEat(S1)})}
-  for(let k=0;k<5;k++){const l=new THREE.Mesh(new THREE.SphereGeometry(.28,12,8).scale(1,1.3,1),new THREE.MeshBasicMaterial({color:HDR(0xff3a20,2.2)}));l.position.set(ox-4+k*2,2.6,oz-.4);scene.add(l)}
+  for(let k=0;k<5;k++){const l=new THREE.Mesh(new THREE.SphereGeometry(.18,12,8).scale(1,1.3,1),new THREE.MeshBasicMaterial({color:HDR(0xff3a20,1.1)}));l.position.set(ox-4+k*2,2.75,oz-.6);scene.add(l)}
   R.tables=[{a:[ox-1.6,oz+2.6,Math.PI/2],b:[ox+1.6,oz+2.6,-Math.PI/2],y:.5}];ibox('wood',0x8a5a32,ox-.7,ox+.7,oz+2.1,oz+3.1,0,.78);R.ob(ox-.8,ox+.8,oz+2,oz+3.2)}
 { // flower shop
   const R=mkRoom('flower',IX0+120,IZ0,11,9,3.2,{wall:0xc8c0b4,floor:(x,w,h)=>{x.fillStyle='#8a847a';x.fillRect(0,0,w,h);for(let i=0;i<2000;i++){x.fillStyle=`rgba(0,0,0,${rnd()*.08})`;x.fillRect(rnd()*w,rnd()*h,3,3)}}});
@@ -1445,7 +1445,7 @@ function fadeDo(fn){const F=$('fade');F.classList.add('on');setTimeout(()=>{try{
 function enterInt(kind,f,cb){const R=INTS[kind];if(!R)return;if(S.stars>0)return msg('الشرطة وراك!','مينفعش تدخل دلوقتي',1.8);
   fadeDo(()=>{P.out={x:f.x,z:f.z,h:P.h};P.inside=R;P.x=R.ox;P.z=R.oz+R.d/2-3.6;P.h=Math.PI;P.y=0;P.seat=null;CS.yaw=0;CS.pitch=.16;CS.last=tm;document.body.classList.add('inside');CS.snapNext=true;
     INL[0].position.set(R.ox-R.w/4,R.h-.5,R.oz);INL[1].position.set(R.ox+R.w/4,R.h-.5,R.oz);INL.forEach(l=>{l.intensity=R.li;l.distance=Math.max(R.w,R.d)*1.5});$('tn').textContent=R.name;$('toast').classList.add('show');toastT=2.4;if(cb)cb()})}
-function exitInt(cb){const o=P.out;if(!P.inside||!o)return;fadeDo(()=>{if(P.seat&&P.seat.bowl)P.seat.bowl.visible=false;P.inside=null;P.seat=null;P.x=o.x;P.z=o.z;P.h=o.h+Math.PI;CS.yaw=o.h;CS.last=tm;document.body.classList.remove('inside');INL.forEach(l=>l.intensity=0);curD='';CS.snapNext=true;if(cb)cb()})}
+function exitInt(cb){const o=P.out;if(!P.inside||!o)return;fadeDo(()=>{if(P.seat&&P.seat.bowl)P.seat.bowl.visible=false;P.inside=null;P.seat=null;P.x=o.x;P.z=o.z;P.h=o.h+Math.PI;CS.yaw=o.h+Math.PI;CS.pitch=.12;CS.last=tm;document.body.classList.remove('inside');INL.forEach(l=>l.intensity=0);curD='';CS.snapNext=true;if(cb)cb()})}
 function efTxt(ef){return[ef.h?'+'+ef.h+' أكل':'',ef.e?'+'+ef.e+' طاقة':'',ef.g?'هدية لـ'+PCH[FR.key].name:''].filter(Boolean).join(' · ')}
 function shopMenu(kind){openPanel('shopP');const draw=()=>{$('shop').innerHTML=`<h2>${esc(SHOPN[kind])}</h2><p class="sub">رصيدك: <b style="color:#6fbf57">¥${S.money.toLocaleString('en')}</b></p>`+
   ITEMS[kind].map(([id,n,pr,ef])=>`<div class="car"><div><b>${esc(n)}</b><small>${esc(efTxt(ef))}${ef.g&&S.inv[ef.g]?' · معاك '+S.inv[ef.g]:''}</small></div><span class="pr">¥${pr.toLocaleString('en')}</span><button class="btn pk" type="button" data-it="${id}" ${S.money<pr?'disabled':''}>اشتري</button></div>`).join('')+`<button class="x" type="button" data-close>خلاص</button>`;
