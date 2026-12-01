@@ -5,8 +5,10 @@ Copy the sections below into the itch.io "Edit game" form.
 ## Title
 Tokyo Neon · طوكيو نيون
 
-## Short description / tagline
-An open-world life in Tokyo: drive, fly, fall in love and live your own story. · عيش حياتك في طوكيو: سوق، طير، حب، واعمل قصتك.
+## Short description (itch.io limit: 120 characters)
+Open-world life in Tokyo: drive, fly, fall in love and write your own story.
+
+Page: https://ziadgg.itch.io/tokyoneon
 
 ## Classification
 - Kind of project: HTML (playable in the browser) + downloadable files

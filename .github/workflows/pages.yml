@@ -9,7 +9,7 @@ jobs:
   publish:
     env:
       BUTLER_API_KEY: ${{ secrets.BUTLER_API_KEY }}
-      ITCH_TARGET: ${{ vars.ITCH_TARGET }}
+      ITCH_TARGET: ${{ vars.ITCH_TARGET || 'ziadgg/tokyoneon' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
