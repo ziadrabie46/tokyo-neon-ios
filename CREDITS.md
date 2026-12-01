@@ -39,6 +39,17 @@
 - "LCT 3000 '07- Low poly model" by Daniel Zhabotinsky — CC BY 4.0 — https://sketchfab.com/3d-models/lct-3000-07-low-poly-model-3be03b6a43aa41898c9ca806b8787052
 - "Canyon '75 Taxi - Low poly model" by Daniel Zhabotinsky — CC BY 4.0 — https://sketchfab.com/3d-models/canyon-75-taxi-low-poly-model-9e8f92a215784f3d8aaaaeab1bef54c4
 - "MD '84 Armored - Low poly model" by Daniel Zhabotinsky — CC BY 4.0 — https://sketchfab.com/3d-models/md-84-armored-low-poly-model-26e809cce40e4359a3199649f12ef295
+- "Japanese Shop" by Christian Camelo — CC BY 4.0 — https://sketchfab.com/3d-models/japanese-shop-5f82ffdd51954c68a7c40b24e8e6a8e0
+- "Japanese Shop 2" by Christian Camelo — CC BY 4.0 — https://sketchfab.com/3d-models/japanese-shop-2-f8548acffc8747718037ad5ae5f724f8
+- "Japanese Shop 3" by Christian Camelo — CC BY 4.0 — https://sketchfab.com/3d-models/japanese-shop-3-b8c9864f973a491fbfdc6dc0c96ed58e
+- "Old Japanese Store" by Frid.blend — CC BY 4.0 — https://sketchfab.com/3d-models/old-japanese-store-d3442a89f7ff43ed9867d305b8951be0
+- "Japanese Store" by Nick.Stark — CC BY 4.0 — https://sketchfab.com/3d-models/japanese-store-78396a70304b412d9bc8e3955891f6cd
+- "Japanese Residential Home 01" by Morrissey Alexander — CC BY 4.0 — https://sketchfab.com/3d-models/japanese-residential-home-01-d690f83d8e8d48e6a532bebe84901595
+- "Japanese Residential Home 03" by Morrissey Alexander — CC BY 4.0 — https://sketchfab.com/3d-models/japanese-residential-home-03-1c53f4f37fc44c32a8874464025aea48
+- "Japan Vending Machine Soft Drink" by ditovirnantio — CC BY 4.0 — https://sketchfab.com/3d-models/japan-vending-machine-soft-drink-431394ee886141349e187fb8dcc2307a
+- "Japanese Cherry Tree (low-Poly)" by Sereib — CC BY 4.0 — https://sketchfab.com/3d-models/japanese-cherry-tree-low-poly-7c9e7c4e971f4953b06faf300cbb1209
+- "Palm Tree Realistic" by 00amza — CC BY 4.0 — https://sketchfab.com/3d-models/palm-tree-realistic-ced3b31f14f940d0b7480a83e6f8c9c0
+- "Oak tree" by massive-graphisme — CC BY 4.0 — https://sketchfab.com/3d-models/oak-tree-3dc59560f2d24345bdbe65c44636453b
 
 Font: Cairo (SIL Open Font License 1.1), via Fontsource.
 Engine: three.js r128 (MIT).
