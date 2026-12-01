@@ -20,10 +20,19 @@
 - "Sophia Animated 003 - Animated 3D Woman" by Renderpeople — CC BY 4.0 — https://sketchfab.com/3d-models/sophia-animated-003-animated-3d-woman-dc448c3be0e74f96a55fb475a13433cf
 - "Pigeon" by kenchoo — CC BY 4.0 — https://sketchfab.com/3d-models/pigeon-ddd5ef4a94eb4159937a9de25c45697c
 - "Indian Old man walking" by anandmohan662 — CC BY 4.0 — https://sketchfab.com/3d-models/indian-old-man-walking-e70a140ad4334c2e8648ac78d61545b3
-- "Human 3D model scanned with iPhone X" by in3D — CC BY 4.0 — https://sketchfab.com/3d-models/human-3d-model-scanned-with-iphone-x-73e467dfc8a04914bb314a9410077858
 - "Golden Retriever Dog" by TriSams — CC BY 4.0 — https://sketchfab.com/3d-models/golden-retriever-dog-996d7f56b3e64a4cbeca0434b5811632
 - "Crow" by Alexei Ostapenko — CC BY 4.0 — https://sketchfab.com/3d-models/crow-d5a9b0df4da3493688b63ce42c8a83e2
 - "Realistic Animated Doe 3D Model" by WildMesh 3D — CC BY 4.0 — https://sketchfab.com/3d-models/realistic-animated-doe-3d-model-b6172618aa304473a4cf7b9246c0a218
+- "Hazer Turbo '81 - Low poly model" by Daniel Zhabotinsky — CC BY 4.0 — https://sketchfab.com/3d-models/hazer-turbo-81-low-poly-model-ef6411864cd24046aad6ae75dbdb7ea7
+- "Milano '95 - Low poly model" by Daniel Zhabotinsky — CC BY 4.0 — https://sketchfab.com/3d-models/milano-95-low-poly-model-122a22d210234596ad23623588d0d166
+- "Carter '98 - Low Poly Model" by Daniel Zhabotinsky — CC BY 4.0 — https://sketchfab.com/3d-models/carter-98-low-poly-model-3af773617c7f481da2ba5d307412ce35
+- "Lightbody Lifted '85 - Low poly model" by Daniel Zhabotinsky — CC BY 4.0 — https://sketchfab.com/3d-models/lightbody-lifted-85-low-poly-model-67beae18c3d24be68f9c8f0ec382d8e3
+- "Fairheaven SW '84 - Low poly model" by Daniel Zhabotinsky — CC BY 4.0 — https://sketchfab.com/3d-models/fairheaven-sw-84-low-poly-model-aa0becb6e854422596cac6b21bf79787
+- "Doutrive '78 - Low poly model" by Daniel Zhabotinsky — CC BY 4.0 — https://sketchfab.com/3d-models/doutrive-78-low-poly-model-30700a84311c4bea9ef722f0773ce92a
+- "Walk-japanese-man" by endonoriko — CC BY 4.0 — https://sketchfab.com/3d-models/walk-japanese-man-76b94edd6770459b8ae144ba11135775
+- "Free 018 Kana Walk" by endonoriko — CC BY 4.0 — https://sketchfab.com/3d-models/free-018-kana-walk-f465652729944a66aed790cd88fa0b0f
+- "Mr Man Walking" by Instinto Ideal Studio — CC BY 4.0 — https://sketchfab.com/3d-models/mr-man-walking-98ccac2b0e2845789b6f789978ca06ed
+- "FATHER Walking From Mixamo" by lukuta — CC BY 4.0 — https://sketchfab.com/3d-models/father-walking-from-mixamo-560dfa0f02e44e9a84c487579a7c076c
 
 Font: Cairo (SIL Open Font License 1.1), via Fontsource.
 Engine: three.js r128 (MIT).
