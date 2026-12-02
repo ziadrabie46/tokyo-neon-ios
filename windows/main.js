@@ -1,5 +1,7 @@
 // Tokyo Neon desktop wrapper: serves the game folder over a local port (fixed, so saves persist) and opens it in a window.
 const {app,BrowserWindow,Menu}=require('electron');const http=require('http'),fs=require('fs'),path=require('path');
+// uncapped frame rate (up to the monitor / GPU: 144, 240 Hz...)
+app.commandLine.appendSwitch('disable-frame-rate-limit');app.commandLine.appendSwitch('disable-gpu-vsync');app.commandLine.appendSwitch('ignore-gpu-blocklist');app.commandLine.appendSwitch('enable-gpu-rasterization');
 const root=path.join(__dirname,'game');
 const T={'.html':'text/html; charset=utf-8','.js':'text/javascript','.glb':'model/gltf-binary','.woff2':'font/woff2','.png':'image/png','.jpg':'image/jpeg','.json':'application/json','.txt':'text/plain','.css':'text/css','.webp':'image/webp','.wav':'audio/wav','.mp3':'audio/mpeg'};
 const srv=http.createServer((q,r)=>{let u=decodeURIComponent(q.url.split('?')[0]);if(u==='/')u='/index.html';const f=path.join(root,path.normalize(u));
