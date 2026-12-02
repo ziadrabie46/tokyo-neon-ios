@@ -6,3 +6,6 @@ Game/test.html
 Game/trailer.html
 Game/wtest.html
 Game/_kit/
+windows/game/
+windows/node_modules/
+windows/dist/

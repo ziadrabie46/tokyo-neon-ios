@@ -1,0 +1,45 @@
+name: Build Windows
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: windows-latest
+    env:
+      BUTLER_API_KEY: ${{ secrets.BUTLER_API_KEY }}
+      ITCH_TARGET: ${{ vars.ITCH_TARGET || 'ziadgg/tokyoneon' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Package Windows app
+        shell: bash
+        run: |
+          cd windows
+          rm -rf game && cp -r ../Game game && rm -rf game/test.html game/trailer.html game/wtest.html game/_kit
+          npm install --no-audit --no-fund
+          npx @electron/packager . TokyoNeon --platform=win32 --arch=x64 --out dist --overwrite --icon=icon.ico --ignore="^/dist" --app-copyright="Tokyo Neon"
+          cd dist && 7z a -tzip ../../TokyoNeon-Windows.zip TokyoNeon-win32-x64 > /dev/null
+          ls -la ../../TokyoNeon-Windows.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: TokyoNeon-Windows
+          path: TokyoNeon-Windows.zip
+      - name: Publish as a GitHub release asset
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete windows-latest -y --cleanup-tag || true
+          gh release create windows-latest TokyoNeon-Windows.zip --title "Tokyo Neon for Windows" --notes "Latest Windows build (unzip and run TokyoNeon.exe)" --prerelease
+      - name: Upload to itch.io (only when BUTLER_API_KEY secret is set)
+        if: ${{ env.BUTLER_API_KEY != '' && env.ITCH_TARGET != '' }}
+        shell: bash
+        run: |
+          curl -sSL -o butler.zip https://broth.itch.zone/butler/windows-amd64/LATEST/archive/default
+          7z x -y -obutler butler.zip > /dev/null
+          ./butler/butler.exe push windows/dist/TokyoNeon-win32-x64 "$ITCH_TARGET:windows" --userversion "${{ github.run_number }}"

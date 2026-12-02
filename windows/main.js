@@ -1,0 +1,11 @@
+// Tokyo Neon desktop wrapper: serves the game folder over a local port (fixed, so saves persist) and opens it in a window.
+const {app,BrowserWindow,Menu}=require('electron');const http=require('http'),fs=require('fs'),path=require('path');
+const root=path.join(__dirname,'game');
+const T={'.html':'text/html; charset=utf-8','.js':'text/javascript','.glb':'model/gltf-binary','.woff2':'font/woff2','.png':'image/png','.jpg':'image/jpeg','.json':'application/json','.txt':'text/plain','.css':'text/css','.webp':'image/webp','.wav':'audio/wav','.mp3':'audio/mpeg'};
+const srv=http.createServer((q,r)=>{let u=decodeURIComponent(q.url.split('?')[0]);if(u==='/')u='/index.html';const f=path.join(root,path.normalize(u));
+  if(!f.startsWith(root)){r.writeHead(403);return r.end()}fs.readFile(f,(e,d)=>{if(e){r.writeHead(404);return r.end()}r.writeHead(200,{'Content-Type':T[path.extname(f).toLowerCase()]||'application/octet-stream'});r.end(d)})});
+function open(port){const w=new BrowserWindow({width:1280,height:720,minWidth:800,minHeight:450,backgroundColor:'#07050f',autoHideMenuBar:true,title:'Tokyo Neon · طوكيو نيون',icon:path.join(__dirname,'icon.ico'),webPreferences:{contextIsolation:true,backgroundThrottling:false}});
+  Menu.setApplicationMenu(null);w.loadURL('http://127.0.0.1:'+port+'/index.html');
+  w.webContents.on('before-input-event',(e,i)=>{if(i.type==='keyDown'&&(i.key==='F11'||(i.alt&&i.key==='Enter'))){w.setFullScreen(!w.isFullScreen());e.preventDefault()}})}
+app.whenReady().then(()=>{srv.once('error',()=>srv.listen(0,'127.0.0.1',()=>open(srv.address().port)));srv.listen(47831,'127.0.0.1',()=>open(47831))});
+app.on('window-all-closed',()=>app.quit());
