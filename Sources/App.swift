@@ -48,7 +48,7 @@ final class BundleSchemeHandler: NSObject, WKURLSchemeHandler {
     func webView(_ webView: WKWebView, stop task: WKURLSchemeTask) {}
 }
 
-final class GameViewController: UIViewController {
+final class GameViewController: UIViewController, WKNavigationDelegate {
     private var webView: WKWebView!
 
     override func loadView() {
@@ -63,12 +63,18 @@ final class GameViewController: UIViewController {
         webView.scrollView.isScrollEnabled = false
         webView.scrollView.bounces = false
         webView.scrollView.contentInsetAdjustmentBehavior = .never
+        webView.navigationDelegate = self
         view = webView
     }
 
     override func viewDidLoad() {
         super.viewDidLoad()
         webView.load(URLRequest(url: URL(string: "tokyoneon://app/index.html")!))
+    }
+
+    /// iOS kills the web content process when memory runs out; reload instead of leaving a black screen.
+    func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
+        webView.load(URLRequest(url: URL(string: "tokyoneon://app/index.html?recovered=1")!))
     }
 
     override var prefersStatusBarHidden: Bool { true }

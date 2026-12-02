@@ -1,0 +1,13 @@
+window.__d={PROPQ,TJ,scene,cam,ren,CHUNKS,THREE,P,cars,peds,S:()=>S,setS:o=>Object.assign(S,o),press,CS,act,enter,giveNear,closeAll,TORII,CHT,makeChar,setAnim,animChar,setupPlayer,TB,IN,FR,talk,cutscene,CUT:()=>CUT,enterInt,exitInt,INTS,FOOD,sitEat,setWeather,W,PF,frame,SN,rc,bc,FERRISP,SKYP,HOME,AF,E2,STADP,SHRP,MUSP,regenEnv,startGame,dayF:()=>dayF};
+window.__d.renderMusic=async(sec,cuts,drop)=>{const sr=44100,off=new OfflineAudioContext(2,Math.ceil(sr*sec),sr);const sAC=AC,sAU=AU,sMg=MUS.g,sDl=MUS.dl;AC=off;
+  const mg=off.createGain();mg.gain.setValueAtTime(.0001,0);mg.gain.exponentialRampToValueAtTime(.85,1.2);mg.gain.setValueAtTime(.85,sec-2.2);mg.gain.linearRampToValueAtTime(0,sec-.05);mg.connect(off.destination);
+  const nb=off.createBuffer(1,sr*2,sr),dd=nb.getChannelData(0);for(let i=0;i<dd.length;i++)dd[i]=Math.random()*2-1;AU={master:mg,nb};MUS.g=null;musInit();MUS.g.gain.value=.95;
+  let t=.05,st=0;const sp=60/MUS.bpm/4;while(t<sec-1.2){musStep(st,t);t+=sp;st=(st+1)%256}
+  for(const c of cuts){const s2=off.createBufferSource();s2.buffer=nb;const f=off.createBiquadFilter();f.type='bandpass';f.Q.value=1.4;f.frequency.setValueAtTime(400,c-.35);f.frequency.exponentialRampToValueAtTime(5000,c);const g=off.createGain();g.gain.setValueAtTime(.0001,c-.35);g.gain.exponentialRampToValueAtTime(.35,c-.02);g.gain.exponentialRampToValueAtTime(.0001,c+.15);s2.connect(f);f.connect(g);g.connect(mg);s2.start(c-.36);s2.stop(c+.2)}
+  if(drop){const o=off.createOscillator();o.type='sine';o.frequency.setValueAtTime(110,drop);o.frequency.exponentialRampToValueAtTime(32,drop+.8);const g=off.createGain();g.gain.setValueAtTime(.9,drop);g.gain.exponentialRampToValueAtTime(.0001,drop+1.1);o.connect(g);g.connect(mg);o.start(drop);o.stop(drop+1.2)}
+  const buf=await off.startRendering();AC=sAC;AU=sAU;MUS.g=sMg;MUS.dl=sDl;
+  const L=buf.getChannelData(0),Rr=buf.getChannelData(1),n=L.length,ab=new ArrayBuffer(44+n*4),v=new DataView(ab);const ws=(o,s)=>{for(let i=0;i<s.length;i++)v.setUint8(o+i,s.charCodeAt(i))};
+  ws(0,'RIFF');v.setUint32(4,36+n*4,true);ws(8,'WAVE');ws(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,2,true);v.setUint32(24,sr,true);v.setUint32(28,sr*4,true);v.setUint16(32,4,true);v.setUint16(34,16,true);ws(36,'data');v.setUint32(40,n*4,true);
+  let o=44;for(let i=0;i<n;i++){v.setInt16(o,Math.max(-1,Math.min(1,L[i]))*32767,true);v.setInt16(o+2,Math.max(-1,Math.min(1,Rr[i]))*32767,true);o+=4}
+  let bin='';const u8=new Uint8Array(ab);for(let i=0;i<u8.length;i+=32768)bin+=String.fromCharCode.apply(null,u8.subarray(i,i+32768));return btoa(bin)};
+// ---------- boot: loading screen then menu
