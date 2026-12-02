@@ -6,8 +6,8 @@ android {
         applicationId 'com.tokyoneon.game'
         minSdk 24
         targetSdk 34
-        versionCode 25
-        versionName '25.0'
+        versionCode 26
+        versionName '26.0'
     }
     sourceSets { main { assets.srcDirs = ['../../Game'] } }
     androidResources { noCompress += ['glb', 'woff2', 'js', 'html'] }
