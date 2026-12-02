@@ -20,6 +20,28 @@ Page: https://ziadgg.itch.io/tokyoneon
 - `android` → TokyoNeon.apk (Android)
 - `ios` → TokyoNeon.ipa (iOS, sideload)
 
+## Page look (Edit theme)
+
+Open the game page while logged in and press **Edit theme** at the top.
+
+| Setting | Value |
+|---|---|
+| Banner | `banner.png` (title already inside it, so hide the text title if it shows twice) |
+| Background image | `background.jpg`, no repeat, centered, fixed |
+| Background color (BG) | `#07050F` |
+| Second background (BG2, the content column) | `#140C26`, opacity about 92% |
+| Text | `#ECE6F8` |
+| Links | `#29E7FF` |
+| Buttons | `#FF2E88` |
+| Fonts | Header and body: Cairo if it's in the list, otherwise Lato |
+
+In **Edit game**:
+- Cover image: `cover.png` (630×500)
+- Screenshots: `screens/shot1.jpg` … `shot10.jpg` (put shot8, the firefight, first)
+- Description: press the `<>` source button, paste `description.html`, then replace the first image with `action.gif` using the image button
+- html5 upload: Kind of project = HTML, tick "This file will be played in the browser", 1280×720, Mobile friendly, Fullscreen button
+- Gameplay video: paste the YouTube link once the Short or the trailer is uploaded
+
 ## Description (paste into the description box)
 
 ### العربي
