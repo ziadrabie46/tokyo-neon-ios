@@ -326,18 +326,28 @@ body.intro #skip{display:block}
 .dial button{font:900 20px Cairo,sans-serif;background:#1e1f24;color:#fff;border:0;border-radius:50%;aspect-ratio:1;cursor:pointer}
 .dial button:active{background:#3a3b40}
 #dnum{font:900 26px Cairo,sans-serif;text-align:center;letter-spacing:.2em;min-height:36px;direction:ltr;color:#fff}
+#wpH{position:absolute;top:calc(92px + env(safe-area-inset-top,0px));right:calc(16px + env(safe-area-inset-right,0px));text-align:right;direction:rtl;text-shadow:0 2px 4px #000;pointer-events:none}
+#wpN{display:block;font-size:14px;font-weight:900;color:#fff}#wpA{display:block;font:900 22px Cairo,sans-serif;color:#ffd23f;direction:ltr}
+#wpHP{display:block;width:120px;height:6px;background:rgba(0,0,0,.55);margin:4px 0 0 auto;border:1px solid rgba(0,0,0,.6)}#wpHPb{display:block;height:100%;width:100%;background:#e0443c;transition:width .2s}
+#xh{position:fixed;left:50%;top:50%;width:34px;height:34px;margin:-17px 0 0 -17px;pointer-events:none;z-index:6;transition:transform .1s;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='34' height='34'%3E%3Cpath d='M17 4v7M17 23v7M4 17h7M23 17h7' stroke='%23000' stroke-opacity='.6' stroke-width='4.5' stroke-linecap='round'/%3E%3Cpath d='M17 4v7M17 23v7M4 17h7M23 17h7' stroke='%23fff' stroke-width='2.2' stroke-linecap='round'/%3E%3Ccircle cx='17' cy='17' r='2.2' fill='%23fff' stroke='%23000' stroke-opacity='.6'/%3E%3C/svg%3E") center/contain no-repeat}
+#xh.aim{transform:scale(.82)}#xh.hit{transform:scale(1.15) rotate(45deg);filter:drop-shadow(0 0 2px #f00) sepia(1) saturate(8) hue-rotate(-50deg)}
+#hurt{position:fixed;inset:0;pointer-events:none;opacity:0;z-index:5;background:radial-gradient(ellipse at center,rgba(0,0,0,0) 42%,rgba(190,0,0,.7))}
+body.wpn.m-foot .ab.wf,body.hasw.m-foot .ab.ws{display:flex}
+#shop .car .wb{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+@media (max-width:640px){#shop .car{grid-template-columns:minmax(0,1fr) auto}#shop .car .wb{grid-column:1/-1}}
 </style>
 </head>
 <body>
 
 <canvas id="c"></canvas>
-<div id="flash"></div>
+<div id="flash"></div><div id="xh" hidden></div><div id="hurt"></div>
 <div class="hud">
   <div id="stat"><div id="money">¥0</div><div id="stars"><i>★</i><i>★</i><i>★</i><i>★</i><i>★</i></div>
     <div id="clock">الأحد 21:00</div>
 </div>
   <div id="bars"><b id="nH" title="أكل"><i id="hunB"></i></b><b id="nE" title="طاقة"><i id="eneB"></i></b></div>
   <div id="dist"></div>
+  <div id="wpH" hidden><b id="wpN"></b><span id="wpA"></span><i id="wpHP"><u id="wpHPb"></u></i></div>
   <div id="mis"><b id="mt">جارٍ التحميل</b><span id="md"></span><span id="mtime"></span></div>
   <canvas id="map" width="340" height="340"></canvas>
   <div id="dash" hidden><div id="gaugeW"><svg id="gauge" viewBox="0 0 120 120"><defs><linearGradient id="gg" x1="0" x2="1"><stop offset="0" stop-color="#29e7ff"/><stop offset=".7" stop-color="#ff2e88"/><stop offset="1" stop-color="#ff2020"/></linearGradient></defs><circle class="g0" cx="60" cy="60" r="50"/><circle class="g1" id="garc" cx="60" cy="60" r="50"/><circle class="g2" id="grpm" cx="60" cy="60" r="42"/></svg><div class="gin"><b id="sv">0</b><small>km/h</small><span id="gear">N</span></div></div><div class="nm" id="cname"></div><div id="alt" hidden></div></div>
@@ -379,6 +389,7 @@ body.intro #skip{display:block}
   <button class="x" type="button" data-close>تمام</button></div></div>
 <div class="ov modal" id="pHelp" hidden><div class="card"><h2>طريقة اللعب</h2><p class="sub">اسحب بالماوس أو بصباعك على الشاشة عشان تلف الكاميرا.</p>
   <h3>على رجلك</h3><div class="keys"><div><kbd>WASD</kbd> مشي حسب الكاميرا</div><div><kbd>Shift</kbd> جري</div><div><kbd>Space</kbd> نط</div><div><kbd>E</kbd> كلّم / كُل / نام / اشتري</div><div><kbd>F</kbd> اركب أي عربية جنبك</div><div><kbd>1-9</kbd> هات عربية من جراجك</div></div>
+  <h3>السلاح</h3><div class="keys"><div><kbd>Q</kbd> طلّع / بدّل السلاح</div><div><kbd>كليك شمال</kbd> اضرب</div><div><kbd>كليك يمين</kbd> نشّن</div><div><kbd>R</kbd> عمّر</div></div>
   <h3>العربية والموتوسيكل</h3><div class="keys"><div><kbd>W</kbd> بنزين</div><div><kbd>S</kbd> فرامل / رجوع</div><div><kbd>A D</kbd> دريكسيون</div><div><kbd>Space</kbd> فرامل يد ودرفت</div><div><kbd>H</kbd> كلاكس</div><div><kbd>V</kbd> غيّر الكاميرا</div></div>
   <h3>الطيارة</h3><div class="keys"><div><kbd>W S</kbd> زوّد / قلّل السرعة</div><div><kbd>A D</kbd> ميل يمين وشمال</div><div><kbd>Shift</kbd> طلّع لفوق</div><div><kbd>Space</kbd> نزّل لتحت</div></div>
   <h3>عام</h3><div class="keys"><div><kbd>M</kbd> الخريطة والـ GPS</div><div><kbd>P</kbd> الموبايل</div><div><kbd>Esc</kbd> إيقاف مؤقت</div><div><kbd>B</kbd> بص ورا</div></div>
@@ -406,6 +417,8 @@ body.intro #skip{display:block}
   <div id="joy"><div id="knob"></div></div>
   <div id="acts">
     <button class="ab foot hide" id="bAct" type="button" style="right:0;bottom:178px">تفاعل</button>
+    <button class="ab m wf" type="button" data-hold="fire" style="right:112px;bottom:96px">ضرب</button>
+    <button class="ab s ws" type="button" data-k="KeyQ" style="right:196px;bottom:14px">سلاح</button>
     <button class="ab l foot" type="button" data-k="Space" style="right:0;bottom:0">نط</button>
     <button class="ab m foot" type="button" data-hold="run" style="right:108px;bottom:8px">جري</button>
     <button class="ab l car plane" type="button" data-hold="gas" style="right:0;bottom:0" id="bGas">بنزين</button>
@@ -639,10 +652,11 @@ const shopTex=(kind)=>tex(cv(512,128,(x,w,h)=>{
   else if(kind==='home'){x.fillStyle='#24203a';x.fillRect(0,0,w,h);x.strokeStyle='#7cff6b';x.lineWidth=6;x.strokeRect(6,6,w-12,h-12);x.fillStyle='#e8ffe0';x.font='900 56px Cairo,sans-serif';x.fillText('ネオン荘 · البيت',w/2,66)}
   else if(kind==='flower'){x.fillStyle='#f6eef0';x.fillRect(0,0,w,h);x.fillStyle='#3f8a4a';x.fillRect(0,0,w,14);x.fillRect(0,h-14,w,14);x.fillStyle='#c2386a';x.font=`900 52px ${JPF}`;x.fillText('フラワー · ورد',w/2,66)}
   else if(kind==='cafe'){x.fillStyle='#3a2618';x.fillRect(0,0,w,h);x.strokeStyle='#e8c89a';x.lineWidth=4;x.strokeRect(8,8,w-16,h-16);x.fillStyle='#f4e2c4';x.font='900 56px Cairo,serif';x.fillText('CAFÉ · كافيه',w/2,66)}
+  else if(kind==='guns'){x.fillStyle='#140808';x.fillRect(0,0,w,h);x.strokeStyle='#ff3b30';x.lineWidth=6;x.strokeRect(7,7,w-14,h-14);x.fillStyle='#ff4a3a';x.font='900 52px Cairo,sans-serif';x.fillText('نيون آرمز · NEON ARMS',w/2,66,w-44)}
   else if(kind==='air'){x.fillStyle='#0a0a12';x.fillRect(0,0,w,h);x.fillStyle='#b56bff';x.font='900 58px Cairo,sans-serif';x.fillText('مطار نيون · NEON AIR',w/2,66)}
   else{x.fillStyle='#0a0a12';x.fillRect(0,0,w,h);const g=x.createLinearGradient(0,0,w,0);g.addColorStop(0,'#29e7ff');g.addColorStop(1,'#ff2e88');x.fillStyle=g;x.font='900 62px Cairo,sans-serif';x.fillText('معرض نيون موتورز',w/2,66)}
 }));
-const SHOPS={flower:{B:new Batch(),t:shopTex('flower')},cafe:{B:new Batch(),t:shopTex('cafe')},konbini:{B:new Batch(),t:shopTex('konbini')},ramen:{B:new Batch(),t:shopTex('ramen')},home:{B:new Batch(),t:shopTex('home')},dealer:{B:new Batch(),t:shopTex('dealer')},air:{B:new Batch(),t:shopTex('air')}};
+const SHOPS={flower:{B:new Batch(),t:shopTex('flower')},cafe:{B:new Batch(),t:shopTex('cafe')},konbini:{B:new Batch(),t:shopTex('konbini')},ramen:{B:new Batch(),t:shopTex('ramen')},home:{B:new Batch(),t:shopTex('home')},dealer:{B:new Batch(),t:shopTex('dealer')},air:{B:new Batch(),t:shopTex('air')},guns:{B:new Batch(),t:shopTex('guns')}};
 const FOOD=[],lanterns=[],vends=[];
 const scrC=document.createElement('canvas');scrC.width=384;scrC.height=216;
 const scrT=tex(scrC);const SCRB=new Batch();
@@ -657,7 +671,7 @@ drawScreen(0);
 // ---------- city generation
 const DP={shinjuku:{h:[45,120],st:['office','office','warm'],sg:.45},akiba:{h:[16,40],st:['neon','warm','brick'],sg:1},shibuya:{h:[18,46],st:['neon','warm','office','brick'],sg:.85},ginza:{h:[20,40],st:['white','white','office'],sg:.45},roppongi:{h:[22,85],st:['office','warm','brick'],sg:.4}};
 const sideB=new Batch(),curbB=new Batch(),parkB=new Batch(),blocks=[],tall=[];
-const HOME={x:0,z:0},DEALER={x:0,z:0},AIRP={x:120,z:E2+40};
+const HOME={x:0,z:0},DEALER={x:0,z:0},GUNS={x:0,z:0,set:0},AIRP={x:120,z:E2+40};
 function deco(d,x0,x1,z0,z1,h,sx,sz){
   const xf=sx>0?x1:x0,zf=sz>0?z1:z0,zc=sz>0?z1-1.6:z0+1.6,xc=sx>0?x1-1.6:x0+1.6,wx=(x1-x0)/2,wz=(z1-z0)/2;
   const r=rnd();
@@ -833,15 +847,15 @@ for(let bx=0;bx<N;bx++)for(let bz=0;bz<N;bz++){
     const z0=oz+(sz>0?rr(1,5):rr(0,1.2)),z1=oz+q-(sz>0?rr(0,1.2):rr(1,5));
     let h=rr(P.h[0],P.h[1]);
     const scr=d==='shibuya'&&(bx===SN[0]-1||bx===SN[0])&&(bz===SN[1]-1||bz===SN[1])&&pi===(bx===SN[0]-1?1:0)&&pj===(bz===SN[1]-1?1:0);
-    const isHome=bx===SN[0]&&bz===SN[1]&&pi===1&&pj===0, isDeal=bx===7&&bz===7&&pi===0&&pj===0;
+    const isHome=bx===SN[0]&&bz===SN[1]&&pi===1&&pj===0, isDeal=bx===7&&bz===7&&pi===0&&pj===0, isGun=!GUNS.set&&!isHome&&!isDeal&&!scr&&d==='akiba'&&pi===1&&pj===1;if(isGun)GUNS.set=1;
     if(scr)h=Math.max(h,36);
-    if(USEPROPS&&!scr&&!isHome&&!isDeal&&(d==='shibuya'||d==='akiba'||d==='roppongi')&&h<46&&rnd()<.62){
+    if(USEPROPS&&!scr&&!isHome&&!isDeal&&!isGun&&(d==='shibuya'||d==='akiba'||d==='roppongi')&&h<46&&rnd()<.62){
       const xf=sx>0?x1:x0,zf=sz>0?z1:z0,xIn=sx>0?x0:x1,zIn=sz>0?z0:z1,res=d==='roppongi'&&rnd()<.6,ids=res?['res01','res03','res01','oldstore']:['shop1','shop2','shop3','oldstore','jstore','shop1','shop3'];
       const wmin=res?9.5:6.5,wmax=res?12:9;
       rowProps(ids,xf,zIn,0,sz,Math.abs(zf-zIn)-10.5,sx,0,wmin,wmax);rowProps(ids,xIn,zf,sx,0,Math.abs(xf-xIn),0,sz,wmin,wmax);
       const ix0=sx>0?x0:x0+11,ix1=sx>0?x1-11:x1,iz0=sz>0?z0:z0+11,iz1=sz>0?z1-11:z1;if(ix1-ix0>6&&iz1-iz0>6){const hh=res?rr(8,16):rr(16,Math.max(18,h));addBox(pick(P.st),ix0,ix1,iz0,iz1,0,hh);if(rnd()<.5)tanks.push([(ix0+ix1)/2,hh,(iz0+iz1)/2])}
       continue}
-    const st=isDeal?'office':isHome?'brick':pick(P.st);addBox(st,x0,x1,z0,z1,0,h);
+    const st=isDeal?'office':isHome||isGun?'brick':pick(P.st);addBox(st,x0,x1,z0,z1,0,h);
     let top=h;
     if(h>45&&rnd()<.5){const ix=(x1-x0)*.2,iz=(z1-z0)*.2;top=h+rr(8,20);addBox(st,x0+ix,x1-ix,z0+iz,z1-iz,h,top)}
     else if(rnd()<.6){const ux=(x0+x1)/2+rr(-4,4),uz=(z0+z1)/2+rr(-4,4);RB.box(ux-2.5,ux+2.5,uz-2,uz+2,h,h+rr(2,4))}
@@ -850,6 +864,7 @@ for(let bx=0;bx<N;bx++)for(let bz=0;bz<N;bz++){
     if(top>70)tall.push([(x0+x1)/2,top+1.2,(z0+z1)/2]);
     if(isHome){const cxx=(x0+x1)/2;panel(SHOPS.home.B,cxx,4.2,z0-.12,0,-1,5,1.25);HOME.x=cxx;HOME.z=z0-3}
     else if(isDeal){const czz=(z0+z1)/2;panel(SHOPS.dealer.B,x0-.12,6,czz,-1,0,8,2);DEALER.x=x0-3;DEALER.z=czz}
+    else if(isGun){const cxx=(x0+x1)/2;panel(SHOPS.guns.B,cxx,4.2,z1+.12,0,1,5,1.25);GUNS.x=cxx;GUNS.z=z1+3}
     else if(scr){const wz=(z1-z0)/2-1,wx=(x1-x0)/2-1,xf=sx>0?x1:x0,zf=sz>0?z1:z0;
       panel(SCRB,xf+sx*.2,h-wz*.56-3,(z0+z1)/2,sx,0,wz,wz*.56);panel(SCRB,(x0+x1)/2,h-wx*.56-3,zf+sz*.2,0,sz,wx,wx*.56)}
     else deco(d,x0,x1,z0,z1,h,sx,sz);
@@ -990,8 +1005,25 @@ const IX0=3300,IZ0=3300;
   ibox('kitchen',0xd8d8d8,ox+3.4,ox+6.9,oz+3.6,oz+4.9,0,.95);ibox('fridge',0xc8ccd2,ox+6.1,ox+6.9,oz+2.6,oz+3.5,0,1.9,{metalness:.5,roughness:.3});R.ob(ox+3.3,ox+7,oz+2.5,oz+5);
   R.spots.push({x:ox+5,z:oz+2.6,txt:'افتح التلاجة وكُل',fn:()=>{if(S.fridgeDay===S.day)return msg('التلاجة فاضية','بكرة تتملا تاني',1.6);S.fridgeDay=S.day;S.hunger=Math.min(100,S.hunger+30);blip(520);msg('أكل بيتي','+30 أكل',1.8)}});
   ibox('wardrobe',0x6a4a32,ox-1.2,ox+1.8,oz-4.9,oz-4.2,0,2.4);R.ob(ox-1.3,ox+1.9,oz-5,oz-4.1);R.spots.push({x:ox+.3,z:oz-3.4,txt:'الدولاب: غيّر الشخصية',fn:()=>openPanel('pChars')});
+  ibox('armory',0x2a2e34,ox-6.95,ox-6.3,oz-2.7,oz-.9,0,2.1);ibox('armoryh',0xb0b4ba,ox-6.32,ox-6.28,oz-1.9,oz-1.7,.9,1.3);R.ob(ox-7,ox-6.2,oz-2.8,oz-.8);R.spots.push({x:ox-5.5,z:oz-1.8,txt:'مخزن السلاح',fn:()=>openGunShop(true)});
   const win=new THREE.Mesh(new THREE.PlaneGeometry(3.2,1.6),new THREE.MeshBasicMaterial({map:tex(cv(256,128,(x,w,h)=>{x.fillStyle='#0c1024';x.fillRect(0,0,w,h);for(let i=0;i<40;i++){const bw=6+rnd()*16,bh=20+rnd()*90,bx=rnd()*w;x.fillStyle='#141830';x.fillRect(bx,h-bh,bw,bh);for(let k=0;k<6;k++){x.fillStyle=rnd()<.5?'#ffd23f':'#ff6ad5';x.fillRect(bx+2+rnd()*(bw-4),h-bh+4+rnd()*(bh-8),2,2)}}}))}));
   win.position.set(ox+6.98,1.7,oz);win.rotation.y=-Math.PI/2;scene.add(win);
+  for(const k in IB)if(!IB[k].done){IB[k].done=1}
+}
+SHOPN.guns='نيون آرمز · محل السلاح';
+{ // gun shop + shooting range
+  const R=mkRoom('guns',IX0+440,IZ0,16,30,3.8,{wall:0x4a4d55,ceil:0x2a2c30,lamp:0xf0f4ff,li:2.8,floor:(x,w,h)=>{x.fillStyle='#5c5f64';x.fillRect(0,0,w,h);for(let i=0;i<600;i++){x.fillStyle=rnd()<.5?'rgba(0,0,0,.05)':'rgba(255,255,255,.04)';x.fillRect(rnd()*w,rnd()*h,3,3)}x.strokeStyle='rgba(0,0,0,.25)';x.strokeRect(0,0,w,h)}});
+  const{ox,oz}=R;
+  ibox('gcounter',0x26262a,ox-6,ox+1,oz+4.4,oz+5.3,0,1.02);ibox('gglass',0x9fc4d8,ox-5.9,ox+.9,oz+4.5,oz+5.2,1.02,1.06,{metalness:.3,roughness:.1});R.ob(ox-6.1,ox+1.1,oz+4.3,oz+5.4);
+  ibox('gshelf',0x3a2a20,ox-6.5,ox+1.5,oz+2.2,oz+2.6,0,2.6);R.ob(ox-6.6,ox+1.6,oz+2.1,oz+2.7);
+  ibox('gpeg',0x6a5a48,ox-7.98,ox-7.9,oz+6,oz+11.6,.8,3.2);
+  ibox('gbench',0x6a6a70,ox-8,ox+8,oz-.4,oz+.3,0,1.0);R.ob(ox-8.1,ox+8.1,oz-.5,oz+.4);
+  for(const bx of[-4,0,4])ibox('gbooth',0x3a3c42,ox+bx-.05,ox+bx+.05,oz-.4,oz+.25,1,1.9);
+  ibox('gstripe',0xffc800,ox-8,ox+8,oz+.3,oz+.45,0,.02);ibox('gback',0x2a2418,ox-8,ox+8,oz-14.95,oz-14.5,0,3.8);
+  for(let i=0;i<4;i++)ibox('glane',0x44464c,ox-8,ox+8,oz-3-i*3,oz-2.9-i*3,0,.012);
+  {const lm=new THREE.MeshBasicMaterial({color:HDR(0xf4f8ff,1.6)});for(let i=0;i<4;i++){const l=new THREE.Mesh(new THREE.PlaneGeometry(14,.35),lm);l.rotation.x=Math.PI/2;l.position.set(ox,3.78,oz-3-i*3.2);scene.add(l)}}
+  R.spots.push({x:ox-2.5,z:oz+6.3,txt:'اتكلم مع صاحب المحل',fn:()=>openGunShop(false)});
+  R.spots.push({x:ox+6,z:oz+1.4,txt:'ميدان الرماية · تدريب حر',fn:()=>{if(!curW())return msg('طلّع سلاح الأول',TOUCH?'زر «سلاح»':'اضغط Q',2);msg('تدريب حر','الأهداف هتطلع قدامك · نشّن واضرب',2.2)}});
   for(const k in IB)if(!IB[k].done){IB[k].done=1}
 }
 for(const k in IB)IB[k].mesh(IMAT[k],true,true);
@@ -1147,7 +1179,7 @@ function updWeather(dt){
 
 // ---------- realistic models (Sketchfab, CC BY)
 const GL=THREE.GLTFLoader?new THREE.GLTFLoader():null,GLTF={};
-const MANIFEST=['andrew','paul','jessica','dude','gordon','peter','shop1','shop2','shop3','oldstore','jstore','res01','res03','vend','cherry','palm','oak','fairlt','bokaroo','lasley','lct07','canyon','armored','businessman','sophia','jpman','kana','kiri','negotiator','illinois','taxi','police','riverside','phoenix','van','ambulance','truck','bus','caferacer','scooter','plane','milano','fairsw','carter','doutrive','lightbody','hazer','mrman','father','oldman','golden','pigeon','crow','doe'];
+const MANIFEST=['w_pistol','w_deagle','w_smg','w_shotgun','w_rifle','andrew','paul','jessica','dude','gordon','peter','shop1','shop2','shop3','oldstore','jstore','res01','res03','vend','cherry','palm','oak','fairlt','bokaroo','lasley','lct07','canyon','armored','businessman','sophia','jpman','kana','kiri','negotiator','illinois','taxi','police','riverside','phoenix','van','ambulance','truck','bus','caferacer','scooter','plane','milano','fairsw','carter','doutrive','lightbody','hazer','mrman','father','oldman','golden','pigeon','crow','doe'];
 const TIPS=['اطلب عربيتك من الجراج، والسواق هيجيبهالك لحد عندك.','زور معبد أساكوسا والعجلة الكبيرة في شط أودايبا.','البنزينة فيها كونبيني تاكل منه.','اسحب بالماوس عشان تلف الكاميرا حواليك.','الطيارة بتقلع من مطار نيون جنوب المدينة.','اضغط M عشان تفتح الخريطة وتحط وجهة للـ GPS.','الغزلان بتعيش في حديقة يويوغي، روح زورها.','نام في البيت عشان تحفظ اللعب وتشحن طاقتك.','الشخصيات الجديدة بتتفتح مع مهمات القصة.','الإشارة لما تكون حمرا، العربيات بتقف. وإنت كمان!'];
 function loadModels(onP){if(!GL)return Promise.resolve();let n=0;const q=[...MANIFEST];
   const one=id=>fetch('models/'+id+'.glb').then(r=>{if(!r.ok)throw new Error(r.status);return r.arrayBuffer()}).then(buf=>new Promise(res=>{GL.parse(buf,'',g=>{GLTF[id]=g;res()},e=>{console.warn('model',id,e);res()})})).catch(e=>console.warn('model',id,e));
@@ -1395,7 +1427,7 @@ function fxApply(ch,dt,o){if(!ch||!ch.fx)return;const F=ch.fx;ch.fxT+=dt;for(con
     if(R.hL)ik2(F.armL,F.faL,F.handL,R.hL,v3().copy(lf).multiplyScalar(.6).add(v3(0,-1,0)).addScaledVector(fw,-.3));if(R.hR)ik2(F.armR,F.faR,F.handR,R.hR,v3().copy(lf).multiplyScalar(-.6).add(v3(0,-1,0)).addScaledVector(fw,-.3));
     if(R.fL)ik2(F.ul,F.ll,F.footL,R.fL,v3().copy(fw).add(v3(0,.4,0)).addScaledVector(lf,.25));if(R.fR)ik2(F.ur,F.lr,F.footR,R.fR,v3().copy(fw).add(v3(0,.4,0)).addScaledVector(lf,-.25))}
   if(o.listen){const t=ch.fxT,nod=Math.max(0,Math.sin(t*1.6))**6;bRot(F.head,rx,0,rz,nod*.07);bRot(F.spine,fx,0,fz,Math.sin(t*.4+2)*.02)}
-  if(o.eat){const t=ch.fxT,k=(Math.sin(t*2.4)+1)/2;bRot(F.armR,rx,0,rz,.7+k*.4);bRot(F.faR,rx,0,rz,1.2+k*.5);bRot(F.head,rx,0,rz,.18)}}
+  if(o.eat){const t=ch.fxT,k=(Math.sin(t*2.4)+1)/2;bRot(F.armR,rx,0,rz,.7+k*.4);bRot(F.faR,rx,0,rz,1.2+k*.5);bRot(F.head,rx,0,rz,.18)}if(o.aim)aimPose(ch,o.aim,fx,fz,rx,rz)}
 function animChar(ch,dt,o){if(!ch||!ch.mixer)return;let far=0;if(ch.g.parent===scene){const dx=ch.g.position.x-cam.position.x,dz=ch.g.position.z-cam.position.z,d2=dx*dx+dz*dz;far=d2>900?(d2>2500?2:1):0}
   if(far===2&&!o.always){ch.acc=(ch.acc||0)+dt;ch.fc=(ch.fc||0)+1;if(ch.fc%3)return;dt=ch.acc;ch.acc=0}
   fxUndo(ch);procReset(ch);ch.mixer.update(dt);if(o.procPh!=null&&ch.proc)procWalk(ch,o.h,o.procPh,o.procA);if(far&&!o.sit&&!o.talk&&!o.always){ch.fxS={};return}fxApply(ch,dt,o)}
@@ -1403,11 +1435,11 @@ function animChar(ch,dt,o){if(!ch||!ch.mixer)return;let far=0;if(ch.g.parent===s
 
 // ---------- state
 const DAYS=['الأحد','الاتنين','التلات','الأربع','الخميس','الجمعة','السبت'];
-const NEWSAVE=()=>({money:4000,done:0,owned:['kiri','scooter'],story:0,day:0,min:20*60+30,hunger:80,energy:90,char:'zigoon',love:60,inv:{},cs:{},msgDay:-1});
+const NEWSAVE=()=>({money:4000,done:0,owned:['kiri','scooter'],story:0,day:0,min:20*60+30,hunger:80,energy:90,char:'zigoon',love:60,inv:{},cs:{},msgDay:-1,wp:{own:{},sl:[null,null],cur:0},wm:0});
 let S={...NEWSAVE(),...LS.get('tn_save3',{}),stars:0};
 if(!PCH[S.char])S.char='zigoon';
 const hasSave=()=>!!LS.get('tn_save3',null);
-function save(){LS.set('tn_save3',{love:S.love,inv:S.inv,cs:S.cs,msgDay:S.msgDay,money:S.money,done:S.done,owned:S.owned,story:S.story,day:S.day,min:S.min,hunger:S.hunger,energy:S.energy,char:S.char})}
+function save(){LS.set('tn_save3',{love:S.love,inv:S.inv,cs:S.cs,msgDay:S.msgDay,money:S.money,done:S.done,owned:S.owned,story:S.story,day:S.day,min:S.min,hunger:S.hunger,energy:S.energy,char:S.char,wp:S.wp,wm:S.wm})}
 let calm=0,bustT=0,spawnCD=0,starCD=0,curD='',msgT=0,toastT=0,camLT=0,tm=0,envT=0,weatherH=-1,worldReady=false;
 function msg(a,b,t){$('m1').textContent=a;$('m2').textContent=b||'';$('msg').classList.add('show');msgT=t||2.6}
 function addStar(n){if(starCD>0&&n<2)return;if(!S.stars)setTimeout(()=>react('cops',null,true),600);S.stars=Math.min(5,S.stars+n);calm=0;starCD=2}
@@ -1491,8 +1523,194 @@ function buildProps(){if(!PROPQ.length)return;const P2={};for(const id in PROPCF
       im.frustumCulled=false;im.castShadow=DEV==='high';im.receiveShadow=true;scene.add(im);C.meshes.push(im)}}}
 function updChunks(){const vd=DEV==='high'?260:DEV==='mid'?170:130,cx=cam.position.x,cz=cam.position.z;for(const c of cars){if(c===P.car||c.m.type==='plane'){c.g.visible=true;continue}const dx=c.x-cx,dz=c.z-cz;c.g.visible=dx*dx+dz*dz<vd*vd}FRM.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse);FRU.setFromProjectionMatrix(FRM);const far=DEV==='high'?340:210,cp=cam.position;
   for(const C of CHUNKS){const d=C.box.distanceToPoint(cp);const v=d<far&&FRU.intersectsBox(C.box);if(C.vis!==v){C.vis=v;for(const m of C.meshes)m.visible=v}}}
+// ---------- weapons: guns, gun shop, armory, enemies, missions
+const WDEF={
+  pistol:{m:'w_pistol',n:'مسدس 9 ملي',pr:2500,dmg:28,rate:.24,mag:15,box:30,boxPr:300,sp:.016,rng:90,two:0,rl:1.2,snd:1},
+  deagle:{m:'w_deagle',n:'مسدس تقيل',pr:7500,dmg:62,rate:.5,mag:7,box:14,boxPr:500,sp:.012,rng:110,two:0,rl:1.5,snd:1.5},
+  smg:{m:'w_smg',n:'رشاش صغير',pr:12000,dmg:17,rate:.075,mag:30,box:60,boxPr:600,sp:.038,rng:70,two:1,auto:1,rl:1.7,snd:.85},
+  shotgun:{m:'w_shotgun',n:'شوتجن',pr:16000,dmg:16,pel:8,rate:.85,mag:6,box:12,boxPr:500,sp:.07,rng:35,two:1,rl:2.3,snd:1.9},
+  rifle:{m:'w_rifle',n:'بندقية آلية',pr:26000,dmg:31,rate:.1,mag:30,box:60,boxPr:900,sp:.02,rng:140,two:1,auto:1,rl:2,snd:1.3}};
+const GUNCFG={w_pistol:{len:.19,gz:.22,gy:.62,fz:.2,fy:.45},w_deagle:{len:.27,gz:.2,gy:.62,fz:.2,fy:.45},w_smg:{len:.56,gz:.4,gy:.45,fz:.68,fy:.55},w_shotgun:{len:.98,gz:.15,gy:.36,fz:.6,fy:.5},w_rifle:{len:.88,gz:.36,gy:.45,fz:.62,fy:.5}};
+const GUNT={},EN=[],RT=[],WS={cd:0,rl:0,rlK:null,last:-9,heat:0,hurtT:-9,dead:0,gun:null,gunK:null,trig:false,mf:0,ma:0,aimT:null,aimTT:-9,emptyT:-9};
+const _wo=v3(),_wd=v3(),_wc=v3(),_wt=v3(),UPV=v3(0,1,0),DNV=v3(0,-1,0);let GUNKEEP=null,FXR=null;
+function prepGun(id){const g=GLTF[id],cfg=GUNCFG[id];if(!g||!cfg)return null;const root=g.scene;root.updateMatrixWorld(true);const parts=[],v=v3(),bb=new THREE.Box3();
+  root.traverse(o=>{if(!o.isMesh)return;const src=o.geometry,Pa=src.attributes.position,n=Pa.count,arr=new Float32Array(n*3);if(o.isSkinnedMesh)o.skeleton.update();
+    for(let i=0;i<n;i++){v.fromBufferAttribute(Pa,i);if(o.isSkinnedMesh)o.boneTransform(i,v);v.applyMatrix4(o.matrixWorld);arr[i*3]=v.x;arr[i*3+1]=v.y;arr[i*3+2]=v.z;bb.expandByPoint(v)}
+    const ng=new THREE.BufferGeometry();ng.setAttribute('position',new THREE.BufferAttribute(arr,3));if(src.index)ng.setIndex(src.index.clone());parts.push([ng,o.material])});
+  const sz=bb.getSize(v3()),ax=['x','y','z'].sort((a,b)=>sz[b]-sz[a]),L=ax[0],U=ax[1],lo=bb.min[L],len=bb.max[L]-lo;
+  let hA=[1e9,-1e9],hB=[1e9,-1e9],sum=0,cnt=0;for(const[ng]of parts){const a=ng.attributes.position.array;for(let i=0;i<a.length;i+=3){const p={x:a[i],y:a[i+1],z:a[i+2]},t=(p[L]-lo)/len;if(t<.12){hA[0]=Math.min(hA[0],p[U]);hA[1]=Math.max(hA[1],p[U])}if(t>.88){hB[0]=Math.min(hB[0],p[U]);hB[1]=Math.max(hB[1],p[U])}sum+=p[U];cnt++}}
+  const muz=(hB[1]-hB[0])<(hA[1]-hA[0])?1:-1,cU=(bb.min[U]+bb.max[U])/2,upS=sum/cnt>cU?1:-1,fw=v3(),up=v3();fw[L]=muz;up[U]=upS;
+  const M4=new THREE.Matrix4().makeBasis(v3().crossVectors(up,fw),up,fw).invert(),s=cfg.len/len,c=bb.getCenter(v3()),tb=new THREE.Box3(),G=new THREE.Group();
+  for(const[ng]of parts){ng.translate(-c.x,-c.y,-c.z);ng.applyMatrix4(M4);ng.scale(s,s,s);ng.computeBoundingBox();tb.union(ng.boundingBox)}
+  const hy=tb.max.y-tb.min.y,lz=tb.max.z-tb.min.z,gp=v3(0,tb.min.y+hy*cfg.gy,tb.min.z+lz*cfg.gz);
+  for(const[ng,m]of parts){ng.translate(-gp.x,-gp.y,-gp.z);ng.computeVertexNormals();ng.computeBoundingSphere();if(m){m.envMapIntensity=.9}const mm=new THREE.Mesh(ng,m);mm.castShadow=true;G.add(mm)}
+  G.userData={muzzle:v3(0,tb.max.y-gp.y-hy*.25,tb.max.z-gp.z),fore:v3(0,tb.min.y+hy*cfg.fy-gp.y,tb.min.z+lz*cfg.fz-gp.z)};return G}
+function gunMesh(k){const id=WDEF[k].m;if(GUNT[id]===undefined){try{GUNT[id]=prepGun(id)}catch(e){console.warn('gun',id,e);GUNT[id]=null}}const T=GUNT[id];if(!T)return null;const g=T.clone();g.userData=T.userData;return g}
+function wpState(){if(!S.wp||!S.wp.own)S.wp={own:{},sl:[null,null],cur:0};if(S.wm==null)S.wm=0;return S.wp}
+function curW(){const w=wpState(),k=w.cur?w.sl[w.cur-1]:null;return k&&w.own[k]?k:null}
+function canHold(){return !P.car&&!P.seat&&!P.board&&!P.unb&&!CUT&&!DLG&&!WS.dead&&(!P.inside||P.inside.kind==='guns')}
+function drawn(){return !!curW()&&canHold()}
+function aimingW(){return drawn()&&(WS.ma||IN.aim>.5||IN.fire>.5||tm-WS.last<.7)}
+function cycleW(){const w=wpState(),opts=[0];w.sl.forEach((k,i)=>{if(k&&w.own[k])opts.push(i+1)});if(opts.length<2){msg('معاكش سلاح','اشتري من محل السلاح · علامة المسدس الحمرا على الخريطة',2.4);return}
+  w.cur=opts[(opts.indexOf(w.cur)+1)%opts.length];WS.rl=0;sfxW('click');const k=curW();msg(k?WDEF[k].n:'شِلت السلاح',k?(w.own[k].mg+' / '+w.own[k].am):'',1.1)}
+function reloadW(){const k=curW();if(!k||WS.rl>0)return;const st=S.wp.own[k],W=WDEF[k];if(st.mg>=W.mag||st.am<=0)return;WS.rl=W.rl;WS.rlK=k;sfxW('reload')}
+function finishReload(){const st=S.wp.own[WS.rlK];if(!st)return;const n=Math.min(WDEF[WS.rlK].mag-st.mg,st.am);st.mg+=n;st.am-=n}
+function sfxW(kind,v=1,dist=0){if(!AC||!AU.master)return;const t=AC.currentTime,vol=Math.max(0,1-dist/130);if(vol<.03)return;
+  if(kind==='shot'){const s=AC.createBufferSource();s.buffer=AU.nb;const f=AC.createBiquadFilter();f.type='lowpass';f.frequency.setValueAtTime(5600-v*1200,t);f.frequency.exponentialRampToValueAtTime(380,t+.2);const g=AC.createGain();s.connect(f);f.connect(g);g.connect(AU.master);g.gain.setValueAtTime(Math.min(.95,.5*v)*vol,t);g.gain.exponentialRampToValueAtTime(.001,t+.24+v*.1);s.start(t,Math.random()*.5);s.stop(t+.4);
+    const o=AC.createOscillator();o.type='sine';o.frequency.setValueAtTime(150,t);o.frequency.exponentialRampToValueAtTime(42,t+.13);const g2=AC.createGain();g2.gain.setValueAtTime(.55*v*vol,t);g2.gain.exponentialRampToValueAtTime(.001,t+.16);o.connect(g2);g2.connect(AU.master);o.start(t);o.stop(t+.18)}
+  else if(kind==='click'||kind==='reload'){for(let i=0;i<(kind==='reload'?2:1);i++){const o=AC.createOscillator(),g=AC.createGain(),tt=t+i*.35;o.type='square';o.frequency.setValueAtTime(1800-i*600,tt);o.connect(g);g.connect(AU.master);g.gain.setValueAtTime(.08,tt);g.gain.exponentialRampToValueAtTime(.001,tt+.04);o.start(tt);o.stop(tt+.05)}}
+  else if(kind==='hit'){const o=AC.createOscillator(),g=AC.createGain();o.type='sine';o.frequency.setValueAtTime(220,t);o.frequency.exponentialRampToValueAtTime(70,t+.08);o.connect(g);g.connect(AU.master);g.gain.setValueAtTime(.3*v*vol,t);g.gain.exponentialRampToValueAtTime(.001,t+.1);o.start(t);o.stop(t+.12)}}
+function fxInit(){if(FXR)return;FXR={fl:[],tr:[],sp:[]};const fm=new THREE.SpriteMaterial({map:glowT,color:HDR(0xffc860,6),blending:THREE.AdditiveBlending,depthWrite:false,transparent:true}),sm=new THREE.SpriteMaterial({map:glowT,color:HDR(0xfff0c0,3),blending:THREE.AdditiveBlending,depthWrite:false,transparent:true});
+  for(let i=0;i<10;i++){const s=new THREE.Sprite(fm);s.visible=false;scene.add(s);FXR.fl.push({s,t:0});const s2=new THREE.Sprite(sm);s2.visible=false;scene.add(s2);FXR.sp.push({s:s2,t:0});
+    const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(6),3));const l=new THREE.Line(g,new THREE.LineBasicMaterial({color:HDR(0xffe2a0,2.5),transparent:true,opacity:.85,depthWrite:false}));l.visible=false;l.frustumCulled=false;scene.add(l);FXR.tr.push({s:l,t:0})}}
+function fxShot(a,b,hit){fxInit();const f=FXR.fl.find(o=>o.t<=0)||FXR.fl[0],sc=.32+R()*.22;f.s.position.copy(a);f.s.scale.set(sc,sc,1);f.s.visible=true;f.t=.05;
+  const r=FXR.tr.find(o=>o.t<=0)||FXR.tr[0],p=r.s.geometry.attributes.position.array,k=.35+R()*.3;p[0]=a.x+(b.x-a.x)*k*.4;p[1]=a.y+(b.y-a.y)*k*.4;p[2]=a.z+(b.z-a.z)*k*.4;p[3]=b.x;p[4]=b.y;p[5]=b.z;r.s.geometry.attributes.position.needsUpdate=true;r.s.visible=true;r.t=.05;
+  if(hit){const s=FXR.sp.find(o=>o.t<=0)||FXR.sp[0];s.s.position.copy(b);s.s.scale.set(.24,.24,1);s.s.visible=true;s.t=.09}}
+function fxUpd(dt){if(!FXR)return;for(const L of[FXR.fl,FXR.tr,FXR.sp])for(const o of L)if(o.t>0){o.t-=dt;if(o.t<=0)o.s.visible=false}}
+function rayCap(o,d,cx,cz,y0,y1,r){const ox=o.x-cx,oz=o.z-cz,a=d.x*d.x+d.z*d.z;if(a<1e-6)return null;const b=2*(ox*d.x+oz*d.z),c=ox*ox+oz*oz-r*r,q=b*b-4*a*c;if(q<0)return null;const t=(-b-Math.sqrt(q))/(2*a);if(t<0)return null;const y=o.y+d.y*t;return y<y0||y>y1?null:{t,y}}
+function wallT(o,d,maxT){const gt=d.y<-1e-3?-o.y/d.y:1e9,lim=Math.min(maxT,gt),I=P.inside;
+  if(I){for(let t=.5;t<lim;t+=.4){const x=o.x+d.x*t,z=o.z+d.z*t,y=o.y+d.y*t;if(Math.abs(x-I.ox)>I.w/2||Math.abs(z-I.oz)>I.d/2||y>I.h)return t}}
+  else for(let t=1;t<lim;t+=.7){const y=o.y+d.y*t;if(y>14)break;if(solid(o.x+d.x*t,o.z+d.z*t,.05))return t}
+  return lim<maxT?lim:null}
+function traceW(o,d,max,t0){let best={kind:'none',t:max};const wt=wallT(o,d,max);if(wt!=null&&wt<best.t)best={kind:'wall',t:wt};
+  for(const e of EN){if(e.dead)continue;const h=rayCap(o,d,e.x,e.z,0,1.8*e.s,.36);if(h&&h.t>t0&&h.t<best.t)best={kind:'en',t:h.t,o:e,y:h.y}}
+  if(!P.inside)for(const p of peds){if(p.down||!p.ch.g.visible)continue;const g=p.ch.g.position;if(Math.abs(g.x-o.x)>max||Math.abs(g.z-o.z)>max)continue;const h=rayCap(o,d,g.x,g.z,0,1.75,.32);if(h&&h.t>t0&&h.t<best.t)best={kind:'ped',t:h.t,o:p,y:h.y}}
+  for(const r of RT){if(!r.on||Math.abs(d.z)<1e-4)continue;const t=(r.z-o.z)/d.z;if(t<t0||t>best.t)continue;const x=o.x+d.x*t,y=o.y+d.y*t;if(Math.hypot(x-r.x,y-r.y)<r.r)best={kind:'rt',t,o:r,y}}
+  return best}
+function autoAim(o,d){const lim=TOUCH?.4:.05;let best=null,bs=lim;const chk=(x,y,z)=>{_wt.set(x-o.x,y-o.y,z-o.z);const L=_wt.length();if(L>65)return;_wt.divideScalar(L);const a=Math.acos(clamp(_wt.dot(d),-1,1));if(a<bs){bs=a;best=v3(x,y,z)}};
+  for(const e of EN)if(!e.dead)chk(e.x,1.2*e.s,e.z);if(TOUCH)for(const r of RT)if(r.on)chk(r.x,r.y,r.z);return best}
+function shootW(){const k=curW();if(!k)return;const W=WDEF[k],st=S.wp.own[k];if(WS.rl>0||WS.cd>0)return;
+  if(st.mg<=0){if(st.am>0)reloadW();else if(tm-WS.emptyT>1.2){WS.emptyT=tm;sfxW('click');msg('الذخيرة خلصت','اشتري ذخيرة من محل السلاح',1.8)}WS.cd=.25;return}
+  st.mg--;WS.cd=W.rate;WS.last=tm;cam.updateMatrixWorld();_wo.copy(cam.position);cam.getWorldDirection(_wd);
+  const tg=autoAim(_wo,_wd);if(tg){_wd.copy(tg).sub(_wo).normalize();WS.aimT=tg;WS.aimTT=tm}
+  const mz=WS.gun?WS.gun.localToWorld(_wc.copy(WS.gun.userData.muzzle)):_wc.set(P.x,P.y+1.4,P.z),t0=_wo.distanceTo(_wt.set(P.x,P.y+1.3,P.z))+.45,d=v3();
+  for(let n=0;n<(W.pel||1);n++){d.copy(_wd);d.x+=(R()-.5)*W.sp*2;d.y+=(R()-.5)*W.sp*2;d.z+=(R()-.5)*W.sp*2;d.normalize();const h=traceW(_wo,d,W.rng,t0);fxShot(mz,v3().copy(_wo).addScaledVector(d,h.t),h.kind!=='none');
+    if(h.kind==='en'){dmgEn(h.o,W.dmg*(h.y>h.o.head?2:1),d);WS.hitT=tm}else if(h.kind==='ped')shootPed(h.o,d);else if(h.kind==='rt')hitTarget(h.o)}
+  sfxW('shot',W.snd);WS.kick=Math.min(.12,(WS.kick||0)+.014*W.snd);CS.shake=Math.max(CS.shake,.02*W.snd);
+  if(!P.inside&&!(M&&M.combat&&M.st)){WS.heat+=W.snd;if(nearestCop(P.x,P.z)<90||WS.heat>7){addStar(1);WS.heat=0}}
+  if(R()<.08)react('gun')}
+function shootPed(p,d){const g=p.ch.g;p.down={t:0,ry:Math.atan2(-d.x,-d.z),px:d.x,pz:d.z,f:.35};sfx('thud');try{say(rpick(RX.pedHit),pedKey(p))}catch(e){}if(!(M&&M.combat))addStar(2)}
+function dmgEn(e,dmg,d){if(e.dead)return;e.hp-=dmg;e.alert=1;e.flinch=.25;sfxW('hit');if(e.hp<=0){e.dead=1;e.dt=0;e.ry=Math.atan2(-d.x,-d.z);e.fx=d.x;e.fz=d.z;if(e.gun)e.gun.visible=false;e.cap.visible=false;if(R()<.25)react('kill')}}
+function hurtP(dm){if(WS.dead||CUT||paused)return;if(P.car)dm*=.5;P.hp=Math.max(0,(P.hp??100)-dm);WS.hurtT=tm;const f=$('hurt');if(f)f.style.opacity=Math.min(.8,.3+dm*.03);sfxW('hit');if(P.hp<=0)wasted();else if(R()<.12)react('hurt')}
+function wasted(){WS.dead=1;const fee=Math.min(S.money,Math.max(300,Math.round(S.money*.06)));if(M&&(M.combat||M.kind==='range'))endMission(false,'اتصابت');
+  msg('اتصابت!','صحيت في البيت · العلاج بـ ¥'+fee.toLocaleString('en'),3.4);
+  fadeDo(()=>{if(P.car)exitVehicle(true);if(P.inside){P.inside=null;document.body.classList.remove('inside');INL.forEach(l=>l.intensity=0)}clearEN();S.money-=fee;S.stars=0;P.x=HOME.x;P.z=HOME.z-1.5;P.h=Math.PI;CS.yaw=0;CS.snapNext=true;P.hp=100;WS.dead=0;wpState().cur=0;save()})}
+const CAPG=new THREE.SphereGeometry(.13,10,6,0,Math.PI*2,0,Math.PI/2),CAPM=new THREE.MeshStandardMaterial({color:0x8a1010,roughness:.8}),CAPMB=new THREE.MeshStandardMaterial({color:0xd4a017,roughness:.5,metalness:.4});
+function spawnThug(x,z,w,o={}){const m=rpick(['dude','gordon','peter','paul','andrew'].filter(k=>CHT[k]));if(!m)return null;const s=o.boss?1.08:.96+R()*.08,ch=makeChar(m,{walk:'rt_walk',idle:'rt_idle'},false,s);
+  ch.obj.traverse(q=>{if(q.isMesh&&q.material&&!Array.isArray(q.material)){const nm=(q.material.name+' '+q.name).toLowerCase();if(/top|jacket|shirt|hood|coat|torso|upper/.test(nm)){q.material=q.material.clone();q.material.color.setHex(o.boss?0x4a0c0c:0x1a1a1f)}else if(/bottom|pant|jean|trouser|lower/.test(nm)){q.material=q.material.clone();q.material.color.setHex(0x202026)}}});
+  const e={ch,x,z,h:R()*6,hp:o.hp||100,s,w,cd:1+R()*1.4,burst:0,alert:o.alert?1:0,dead:0,dt:0,sg:R()<.5?1:-1,sgT:2+R()*2,head:1.5*s,gun:gunMesh(w),flinch:0,boss:!!o.boss,cap:new THREE.Mesh(CAPG,o.boss?CAPMB:CAPM)};
+  if(e.gun)scene.add(e.gun);scene.add(e.cap);ch.g.position.set(x,0,z);setAnim(ch,'idle');EN.push(e);return e}
+function remEn(e){scene.remove(e.ch.g);if(e.gun)scene.remove(e.gun);scene.remove(e.cap)}
+function clearEN(alive){for(let i=EN.length-1;i>=0;i--){const e=EN[i];if(alive&&e.dead)continue;remEn(e);EN.splice(i,1)}}
+function losClear(ax,az,bx,bz,d){for(let t=1.2;t<d-.8;t+=.9){const k=t/d;if(solid(ax+(bx-ax)*k,az+(bz-az)*k,.05))return false}return true}
+function enemyShot(e,T,d){const W=WDEF[e.w],mz=e.gun?e.gun.localToWorld(v3().copy(e.gun.userData.muzzle)):v3(e.x,1.4,e.z);let p=clamp(.58-d*.011,.12,.58)*(M&&M.diff||1);
+  if(T.p&&P.car)p*=.55;if(T.p&&P.moving)p*=IN.run>.5?.55:.75;const hit=R()<p,end=v3(T.x,T.y,T.z);if(!hit){end.x+=(R()-.5)*2.6;end.y+=(R()-.3)*1.4;end.z+=(R()-.5)*2.6}
+  fxShot(mz,end,!hit);sfxW('shot',W.snd*.8,Math.hypot(e.x-P.x,e.z-P.z));
+  if(hit){const dm=e.w==='rifle'?11:e.w==='smg'?6:9;if(T.p)hurtP(dm);else if(M){M.frHp=Math.max(0,(M.frHp??100)-dm);if(M.frHp<=0)endMission(false,PCH[FR.key].name+' اتصابت')}}}
+function updEnemies(dt){if(!EN.length)return;const pc=P.car;
+  for(let i=EN.length-1;i>=0;i--){const e=EN[i],g=e.ch.g;
+    if(e.dead){e.dt+=dt;g.rotation.order='YXZ';g.rotation.y=e.ry;const k=Math.min(1,e.dt/.5);g.rotation.x=-Math.PI/2*(1-(1-k)*(1-k));if(e.dt<.5){e.x+=e.fx*dt*1.4;e.z+=e.fz*dt*1.4}g.position.set(e.x,.1*k,e.z);if(e.ch.cur)e.ch.cur.timeScale=0;if(e.dt>9){remEn(e);EN.splice(i,1)}continue}
+    if(pc&&pc.m.type!=='plane'&&Math.abs(pc.speed)>4&&Math.hypot(pc.x-e.x,pc.z-e.z)<Math.max(1.5,pc.m.L*.42)){dmgEn(e,999,v3(Math.sin(pc.h),0,Math.cos(pc.h)));sfx('thud');continue}
+    let T={x:pc?pc.x:P.x,z:pc?pc.z:P.z,y:pc?1:P.y+1.2,p:1};
+    if(M&&M.protect&&FR.vis){const df=Math.hypot(FR.x-e.x,FR.z-e.z),dp=Math.hypot(T.x-e.x,T.z-e.z);if(df<dp*.7)T={x:FR.x,z:FR.z,y:1.2,p:0}}
+    const dx=T.x-e.x,dz=T.z-e.z,d=Math.hypot(dx,dz)||1;if(!e.alert&&(d<36||(tm-WS.last<1&&d<80)))e.alert=1;
+    let sp=0;
+    if(e.alert){e.sgT-=dt;if(e.sgT<=0){e.sgT=1.5+R()*2.5;e.sg=-e.sg}let vx,vz;if(d>17){vx=dx/d;vz=dz/d;sp=3.3}else if(d<6){vx=-dx/d;vz=-dz/d;sp=1.8}else{vx=-dz/d*e.sg;vz=dx/d*e.sg;sp=1.3}
+      if(e.flinch>0){e.flinch-=dt;sp*=.3}for(const o of EN)if(o!==e&&!o.dead){const ox=e.x-o.x,oz=e.z-o.z,l=Math.hypot(ox,oz);if(l<1.3&&l>1e-3){vx+=ox/l;vz+=oz/l}}
+      const l=Math.hypot(vx,vz)||1,nx=e.x+vx/l*sp*dt,nz=e.z+vz/l*sp*dt,ox0=e.x,oz0=e.z;if(!solid(nx,e.z,.35))e.x=nx;else e.sg=-e.sg;if(!solid(e.x,nz,.35))e.z=nz;if(sp>0&&Math.hypot(e.x-ox0,e.z-oz0)<sp*dt*.2){e.x+=-vz/l*e.sg*sp*dt;e.z+=vx/l*e.sg*sp*dt;if(solid(e.x,e.z,.35)){e.x=ox0;e.z=oz0}}e.h=Math.atan2(dx,dz);
+      e.cd-=dt;if(e.cd<=0&&d<48&&!CUT){const W=WDEF[e.w];if(e.burst>0||losClear(e.x,e.z,T.x,T.z,d)){enemyShot(e,T,d);if(W.auto){e.burst=e.burst>0?e.burst-1:2;e.cd=e.burst>0?W.rate*1.5:1.3+R()*1.3}else e.cd=1+R()*1.2}else e.cd=.5}}
+    g.position.set(e.x,0,e.z);g.rotation.set(0,e.h,0);setAnim(e.ch,sp>0?'walk':'idle',sp>3?1.8:1);
+    const near=Math.hypot(e.x-cam.position.x,e.z-cam.position.z)<95;g.visible=near;if(e.gun)e.gun.visible=near;e.cap.visible=near;
+    if(near){const ad=e.alert?v3(T.x-e.x,T.y-1.35*e.s,T.z-e.z).normalize():v3(Math.sin(e.h)*.6,-.8,Math.cos(e.h)*.6).normalize();animChar(e.ch,dt,{h:e.h,moving:sp>0,always:1,aim:{dir:ad,two:WDEF[e.w].two,gun:e.gun,low:!e.alert}});
+      const hb=e.ch.fx&&e.ch.fx.head;if(hb){hb.getWorldPosition(e.cap.position);e.cap.position.y+=.07*e.s;e.cap.rotation.y=e.h;e.cap.scale.setScalar(e.s)}else e.cap.position.set(e.x,1.68*e.s,e.z)}}}
+const AP={sR:v3(),sL:v3(),mid:v3(),rg:v3(),up:v3(),G:v3(),W:v3(),fo:v3(),pl:v3(),pr:v3(),wt:v3(),gp:v3()};
+function aimPose(ch,A,fx,fz,rx,rz){const F=ch.fx;if(!F.armR||!F.faR||!F.handR)return;const d=A.dir,e=Math.asin(clamp(d.y,-1,1))*(A.low?.2:1);
+  bRot(F.spine,rx,0,rz,e*.22);bRot(F.chest,rx,0,rz,e*.3);const yw=clamp(wrap(Math.atan2(d.x,d.z)-Math.atan2(fx,fz)),-.8,.8);bRot(F.spine,0,1,0,yw*.35);bRot(F.chest,0,1,0,yw*.35);ch.g.updateMatrixWorld(true);
+  F.armR.getWorldPosition(AP.sR);(F.armL||F.armR).getWorldPosition(AP.sL);AP.mid.addVectors(AP.sR,AP.sL).multiplyScalar(.5);AP.rg.crossVectors(d,UPV).normalize();AP.up.crossVectors(AP.rg,d).normalize();
+  const G=AP.G;if(A.two)G.copy(AP.sR).addScaledVector(d,.3).addScaledVector(AP.up,-.1).addScaledVector(AP.rg,-.05);else G.copy(AP.mid).addScaledVector(d,A.low?.36:.5).addScaledVector(AP.up,-.06).addScaledVector(AP.rg,.03);
+  AP.wt.copy(G).addScaledVector(d,-.075).addScaledVector(AP.up,.015);AP.pr.copy(AP.rg).multiplyScalar(.7).add(DNV).addScaledVector(d,-.25);ik2(F.armR,F.faR,F.handR,AP.wt,AP.pr);
+  F.handR.getWorldPosition(AP.W);AP.gp.copy(AP.W).addScaledVector(d,.075).addScaledVector(AP.up,-.015);const gun=A.gun;if(!gun)return;
+  gun.position.copy(AP.gp);gun.lookAt(_wt.copy(AP.gp).add(d));gun.updateMatrixWorld(true);
+  if(F.armL&&F.faL&&F.handL){if(A.two){AP.fo.copy(gun.userData.fore);gun.localToWorld(AP.fo);AP.fo.addScaledVector(d,-.05).addScaledVector(AP.up,-.02)}else AP.fo.copy(AP.gp).addScaledVector(AP.rg,-.045).addScaledVector(d,-.06).addScaledVector(AP.up,-.03);
+    AP.pl.copy(AP.rg).multiplyScalar(-.7).add(DNV).addScaledVector(d,-.25);ik2(F.armL,F.faL,F.handL,AP.fo,AP.pl)}}
+function wpAimOpt(){const k=drawn()?curW():null;if(!k||!WS.gun)return null;const W=WDEF[k],am=aimingW();let d;
+  if(am){if(WS.aimT&&tm-WS.aimTT<.8)d=v3().copy(WS.aimT);else{cam.getWorldDirection(_wd);d=v3().copy(cam.position).addScaledVector(_wd,30)}d.sub(_wc.set(P.x,P.y+1.4,P.z)).normalize()}
+  else{const c=Math.cos(.7);d=v3(Math.sin(P.h)*c,-Math.sin(.7),Math.cos(P.h)*c)}
+  return{dir:d,two:W.two,gun:WS.gun,low:!am}}
+function wpFace(){if(!aimingW())return;const t=WS.aimT&&tm-WS.aimTT<.8?WS.aimT:null;P.h=t?Math.atan2(t.x-P.x,t.z-P.z):CS.yaw+Math.PI}
+function wpFrame(dt){WS.cd-=dt;WS.kick=(WS.kick||0)*Math.exp(-dt*9);if(WS.rl>0){WS.rl-=dt;if(WS.rl<=0)finishReload()}WS.heat=Math.max(0,WS.heat-dt*.3);
+  const k=drawn()?curW():null;if(k!==WS.gunK){if(WS.gun)scene.remove(WS.gun);WS.gun=k?gunMesh(k):null;if(WS.gun)scene.add(WS.gun);WS.gunK=k}
+  if(WS.gun)WS.gun.visible=P.g.visible;
+  if(k){const W=WDEF[k],want=IN.fire>.5;if(want&&WS.cd<=0&&(W.auto||!WS.trig))shootW();WS.trig=want;const st=S.wp.own[k];if(st.mg<=0&&st.am>0&&WS.rl<=0)reloadW()}else WS.trig=false;
+  fxUpd(dt);updEnemies(dt);updRange(dt);
+  if(tm-WS.hurtT>6&&P.hp<100)P.hp=Math.min(100,P.hp+dt*4);const hu=$('hurt');if(hu){const o=+hu.style.opacity||0;if(o>0)hu.style.opacity=Math.max(0,o-dt*1.1)}
+  if(GUNKEEP){const on=!!(P.inside&&P.inside.kind==='guns');GUNKEEP.ch.g.visible=on;if(on){GUNKEEP.h+=wrap(Math.atan2(P.x-GUNKEEP.x,P.z-GUNKEEP.z)-GUNKEEP.h)*Math.min(1,dt*2);GUNKEEP.ch.g.rotation.y=GUNKEEP.h;animChar(GUNKEEP.ch,dt,{h:GUNKEEP.h,moving:false,lx:P.x,lz:P.z,lr:80,always:1})}}}
+function wpHud(){const k=drawn()?curW():null,w=wpState(),show=!!k||(P.hp??100)<100,H=$('wpH');if(!H)return;if(H.hidden===show)H.hidden=!show;
+  if(show){const st=k&&w.own[k];$('wpN').textContent=k?WDEF[k].n:'';$('wpA').textContent=k?(WS.rl>0?'تعمير…':st.mg+' / '+st.am):'';$('wpHPb').style.width=(P.hp??100)+'%'}
+  const x=$('xh'),xs=!!k&&!P.car;if(x.hidden===xs)x.hidden=!xs;if(xs){x.classList.toggle('aim',aimingW());x.classList.toggle('hit',tm-(WS.hitT||-9)<.16)}
+  document.body.classList.toggle('wpn',!!k);document.body.classList.toggle('hasw',w.sl.some(s=>s&&w.own[s]))}
+// gun shop: shopkeeper, wall racks, shooting range targets (built once models are loaded)
+function wpInit(){wpState();P.hp=P.hp??100;const Rm=INTS.guns;if(!Rm)return;const{ox,oz}=Rm;
+  const ks=Object.keys(WDEF);ks.forEach((k,i)=>{for(const side of[0,1]){const g=gunMesh(k);if(!g)continue;const s=k==='pistol'||k==='deagle'?1.6:1.15;g.scale.setScalar(s);g.position.set(ox-7.78,1.1+i*.42,oz+7+side*3.2);g.rotation.set(0,side?0:Math.PI,0);scene.add(g)}});
+  for(const[k,x]of[['pistol',-4.8],['deagle',-3.2],['pistol',-1.4]]){const g=gunMesh(k);if(!g)continue;g.scale.setScalar(1.3);g.position.set(ox+x,1.08,oz+4.85);g.rotation.set(0,Math.PI/2,Math.PI/2);scene.add(g)}
+  const T=PEDT.find(t=>CHT[t.m]&&t.m==='gordon')||PEDT.find(t=>CHT[t.m]);if(T){const ch=makeChar(T.m,T.clips,false,1);setAnim(ch,'idle');ch.g.position.set(ox-2.5,0,oz+3.5);ch.g.visible=false;GUNKEEP={ch,x:ox-2.5,z:oz+3.5,h:0}}
+  const tt=tex(cv(128,160,(x,w,h)=>{x.fillStyle='#f2efe6';x.fillRect(0,0,w,h);x.fillStyle='#1a1a1a';x.beginPath();x.arc(64,44,22,0,7);x.fill();x.beginPath();x.moveTo(20,160);x.quadraticCurveTo(22,74,64,70);x.quadraticCurveTo(106,74,108,160);x.fill();
+    for(const[r,c]of[[34,'#f2efe6'],[26,'#1a1a1a'],[18,'#f2efe6'],[10,'#e03a2a']]){x.fillStyle=c;x.beginPath();x.arc(64,104,r,0,7);x.fill()}}));
+  const tm2=new THREE.MeshStandardMaterial({map:tt,roughness:.9,side:THREE.DoubleSide}),pm=new THREE.MeshStandardMaterial({color:0x2a2a2e,roughness:.6});
+  for(let i=0;i<8;i++){const x=ox-6+(i%4)*4+R()*1.2,z=oz-4.5-(i<4?R()*3:5+R()*4),y=1.45;const g=new THREE.Group(),pl=new THREE.Mesh(new THREE.PlaneGeometry(.72,.9),tm2);pl.position.y=y-.08;g.add(pl);const pole=new THREE.Mesh(new THREE.BoxGeometry(.05,y-.5,.05),pm);pole.position.y=(y-.5)/2;g.add(pole);
+    g.position.set(x,0,z);g.visible=false;scene.add(g);RT.push({g,x,y:y+.12,z:z+.01,r:.4,on:0,t:0,k:0})}}
+function updRange(dt){const I=P.inside&&P.inside.kind==='guns';if(I&&!M&&drawn()&&P.z<P.inside.oz+3){WS.rsp=(WS.rsp||0)-dt;if(RT.filter(r=>r.on).length<2&&WS.rsp<=0){const r=rpick(RT.filter(r=>!r.on));if(r){r.on=1;r.t=3;r.k=0;r.g.visible=true;WS.rsp=.7}}}
+  for(const r of RT){if(r.on){r.t-=dt;r.k=Math.min(1,r.k+dt*6);r.g.scale.y=Math.max(.01,r.k);if(r.t<=0)r.on=0}else if(r.g.visible){r.k-=dt*5;r.g.scale.y=Math.max(.01,r.k);if(r.k<=0)r.g.visible=false}}}
+function hitTarget(r){r.on=0;blip(880);if(M&&M.kind==='range'){M.hits++;if(M.hits>=M.need)endMission(true)}}
+// missions from the gun shop
+const WMIS=[
+  {t:'تدريب الرماية',d:'اضرب 10 أهداف في 45 ثانية في ميدان المحل',make:()=>({kind:'range',need:10,hits:0,timer:45,reward:1500})},
+  {t:'عصابة الجراج',d:'عصابة مسيطرة على جراج العربيات. نضّف المكان',make:()=>({kind:'combat',at:[PARKP[0],PARKP[1]],waves:[[4,'pistol'],[3,'smg']],reward:6000})},
+  {t:'احمي لوجيه',d:'ناس بتضايق لوجيه عند الملعب. روح احميها',make:()=>({kind:'combat',protect:1,at:[COURTP[0],COURTP[1]],waves:[[3,'pistol'],[3,'pistol'],[3,'smg']],reward:9000,love:10})},
+  {t:'العربية المصفحة',d:'حرامية هجموا على عربية فلوس في جينزا. وقّفهم قبل ما يهربوا',make:()=>{const[x,z]=crossAt('ginza');return{kind:'combat',at:[x,z],truck:1,timer:150,waves:[[5,'smg'],[3,'rifle']],reward:15000}}},
+  {t:'زعيم العصابة',d:'آخر مواجهة: الزعيم ورجالته في شينجوكو',make:()=>{const[x,z]=crossAt('shinjuku');return{kind:'combat',at:[x,z],waves:[[4,'pistol'],[4,'smg'],[3,'rifle',{boss:1}]],reward:30000,gift:'rifle'}}}];
+function crossAt(d){const bs=blocks.filter(b=>b.d===d),b=rpick(bs.length?bs:blocks);const[i,j]=nearNode(b.cx+40,b.cz+40);return[rc(i),rc(j)]}
+function startWM(i){const W=WMIS[i];if(!W)return;if(M){if(M.side){mk.visible=false;clrItems();M=null}else{msg('خلّص مهمتك الأول','',1.6);return}}
+  const m=W.make();M={title:W.t,wm:i,i:0,timer:m.timer||0,...m,combat:m.kind==='combat',frHp:100,st:0,wi:0};closeAll();
+  if(m.kind==='range'){const w=wpState();if(!Object.keys(w.own).length){w.own.pistol={mg:15,am:45};M.loan='pistol'}if(!w.sl.some(k=>k&&w.own[k])){const k=Object.keys(w.own)[0];w.sl[0]=k}if(!curW())w.cur=w.sl[0]&&w.own[w.sl[0]]?1:2;
+    const I=INTS.guns;if(P.inside!==I)return;P.x=I.ox+6;P.z=I.oz+1.3;P.h=Math.PI;CS.yaw=0;CS.pitch=.08;CS.snapNext=true;M.st=1;msg(W.t,TOUCH?'زر «ضرب» يضرب · النشان بيساعدك':'كليك شمال تضرب · كليك يمين تنشّن',2.6)}
+  else{setMk(m.at[0],m.at[1],0xff3040,true);updGPS();msg(W.t,W.d,3)}save()}
+function wave(m,i){m.wi=i;const[n,w,o]=m.waves[i];for(let k=0;k<n;k++){let x=m.at[0],z=m.at[1],ok=false;for(let t=0;t<40&&!ok;t++){const a=R()*6.28,r=(i?20:9)+R()*10;x=m.at[0]+Math.cos(a)*r;z=m.at[1]+Math.sin(a)*r;ok=!solid(x,z,.6)&&Math.hypot(x-P.x,z-P.z)>9&&losClear(m.at[0],m.at[1],x,z,Math.hypot(x-m.at[0],z-m.at[1]))}
+  spawnThug(x,z,w,{alert:i>0,...(o||{}),hp:o&&o.boss?340:100})}}
+function wmCombat(dt){const m=M,d=Math.hypot(m.at[0]-P.x,m.at[1]-P.z);
+  if(m.timer>0&&m.st){m.timer-=dt;if(m.timer<=0)return endMission(false,'الحرامية هربوا')}
+  if(!m.st){if(d<70){m.st=1;mk.visible=false;wave(m,0);if(m.truck){const c=makeVehicle('armored');c.x=m.at[0];c.z=m.at[1];c.h=R()*6;sync(c);cars.push(c);m.truckC=c}msg(m.title,m.protect?'احمي '+PCH[FR.key].name+'!':'اقضي عليهم كلهم',2.2);react('fight',null,true)}return}
+  if(d>240)return endMission(false,'سِبت المكان');
+  if(!EN.some(e=>!e.dead)){if(m.wi+1>=m.waves.length)return endMission(true);wave(m,m.wi+1);msg('موجة جديدة!','فاضل '+(m.waves.length-m.wi)+' موجة',1.8)}}
+function wmRange(dt){const m=M;if(!P.inside||P.inside.kind!=='guns')return endMission(false,'خرجت من الميدان');m.timer-=dt;if(m.timer<=0)return m.hits>=m.need?endMission(true):endMission(false,'جبت '+m.hits+' من '+m.need);
+  m.sp=(m.sp||0)-dt;if(RT.filter(r=>r.on).length<2&&m.sp<=0){const r=rpick(RT.filter(r=>!r.on));if(r){r.on=1;r.t=2.6;r.k=0;r.g.visible=true;m.sp=.45}}}
+function wmTxt(){const m=M;if(m.kind==='range')return 'اضرب الأهداف ('+m.hits+'/'+m.need+')';if(!m.st)return 'روح للمكان المعلّم بالأحمر';const a=EN.filter(e=>!e.dead).length;
+  return 'اقضي على العصابة · فاضلين '+a+(m.waves.length>1?' · موجة '+(m.wi+1)+'/'+m.waves.length:'')+(m.protect?' · '+PCH[FR.key].name+' '+Math.round(m.frHp)+'%':'')}
+function wmEnd(ok){if(!M)return;const m=M;if(m.kind==='range')for(const r of RT)r.on=0;if(m.combat)clearEN(true);
+  if(m.truckC){const c=m.truckC;setTimeout(()=>{if(c!==P.car){scene.remove(c.g);const i=cars.indexOf(c);if(i>=0)cars.splice(i,1)}},15000)}
+  if(m.wm==null)return;const w=wpState();
+  if(ok){S.wm=Math.max(S.wm||0,m.wm+1);if(m.love)S.love=Math.min(100,(S.love??60)+m.love);
+    if(m.loan)setTimeout(()=>msg('المسدس هدية!','صاحب المحل سابهولك · خلّي بالك منه',3),3300);
+    if(m.gift&&!w.own[m.gift]){w.own[m.gift]={mg:WDEF[m.gift].mag,am:WDEF[m.gift].box};if(!w.sl[1])w.sl[1]=m.gift;setTimeout(()=>msg(WDEF[m.gift].n+' هدية!','اتحطت في مخزن السلاح',3),3300)}}
+  else if(m.loan){delete w.own[m.loan];w.sl=w.sl.map(k=>k===m.loan?null:k);w.cur=0}save()}
+function wmHtml(){return '<h2 style="margin-top:14px">مهمات المحل</h2>'+WMIS.map((W,i)=>{const done=i<(S.wm||0),nx=i===(S.wm||0);return `<div class="car"><div><b>${done?'✓ ':''}${esc(W.t)}</b><small>${esc(W.d)}</small></div><span class="pr">${done?'خلصت':nx?'متاحة':'مقفولة'}</span><div class="wb"><button class="btn pk" type="button" data-wm="${i}" ${done||nx?'':'disabled'}>${done?'العب تاني':'ابدأ'}</button></div></div>`}).join('')}
+function openGunShop(arm){openPanel('shopP');const w=wpState();const draw=()=>{const own=w.own;let h=`<h2>${arm?'مخزن السلاح':'نيون آرمز · محل السلاح'}</h2><p class="sub">${arm?'اختار السلاحين اللي هتشيلهم معاك':'رصيدك: <b style="color:#6fbf57">¥'+S.money.toLocaleString('en')+'</b> · بتشيل سلاحين بس، والباقي بيستنى في مخزن البيت'}</p>`;
+  h+=`<p class="sub">معاك دلوقتي: ${w.sl.map((k,i)=>`<b>${i+1}) ${k&&own[k]?esc(WDEF[k].n):'فاضي'}</b>`).join(' · ')}</p>`;
+  for(const k in WDEF){const W=WDEF[k],o=own[k];if(arm&&!o)continue;
+    h+=`<div class="car"><div><b>${esc(W.n)}</b><small>ضرر ${W.dmg*(W.pel||1)} · ${W.auto?'أوتوماتيك':'طلقة طلقة'} · خزنة ${W.mag}${o?' · ذخيرة '+(o.mg+o.am):''}</small></div>`+
+      (o?`<span class="pr">${w.sl.includes(k)?'معاك ✓':'في المخزن'}</span><div class="wb">${[0,1].map(i=>`<button class="btn" type="button" data-sl="${k}" data-i="${i}" ${w.sl[i]===k?'disabled':''}>إيد ${i+1}</button>`).join('')}${arm?'':`<button class="btn pk" type="button" data-am="${k}" ${S.money<W.boxPr?'disabled':''}>ذخيرة <bdi>+${W.box}</bdi> · <bdi>¥${W.boxPr}</bdi></button>`}</div>`
+        :`<span class="pr">¥${W.pr.toLocaleString('en')}</span><div class="wb"><button class="btn pk" type="button" data-buy="${k}" ${S.money<W.pr?'disabled':''}>اشتري</button></div>`)+'</div>'}
+  if(arm&&!Object.keys(own).length)h+='<p class="sub">المخزن فاضي · اشتري سلاح من محل السلاح (علامة المسدس على الخريطة)</p>';
+  if(!arm)h+=wmHtml();h+='<button class="x" type="button" data-close>خلاص</button>';$('shop').innerHTML=h;const Q=s=>$('shop').querySelectorAll(s);
+  Q('[data-buy]').forEach(b=>b.addEventListener('click',()=>{const k=b.dataset.buy,W=WDEF[k];if(S.money<W.pr||own[k])return;S.money-=W.pr;own[k]={mg:W.mag,am:W.box};const e=w.sl.findIndex(s=>!s||!own[s]);if(e>=0)w.sl[e]=k;blip(700);
+    msg(W.n,e>=0?(TOUCH?'زر «سلاح» يطلّعه وزر «ضرب» يضرب':'Q يطلّعه · كليك شمال يضرب · كليك يمين ينشّن · R تعمير'):'إيديك مليانين · اتحط في المخزن، بدّل من هنا',3);save();draw()}));
+  Q('[data-am]').forEach(b=>b.addEventListener('click',()=>{const k=b.dataset.am,W=WDEF[k];if(S.money<W.boxPr)return;S.money-=W.boxPr;own[k].am+=W.box;blip(620);save();draw()}));
+  Q('[data-sl]').forEach(b=>b.addEventListener('click',()=>{const k=b.dataset.sl,i=+b.dataset.i;w.sl=w.sl.map(s=>s===k?null:s);w.sl[i]=k;blip(560);save();draw()}));
+  Q('[data-wm]').forEach(b=>b.addEventListener('click',()=>startWM(+b.dataset.wm)));bindClose($('shopP'))};draw()}
+
 function spawnWorld(){
   try{buildProps()}catch(e){console.warn('props',e)}
+  try{wpInit()}catch(e){console.warn('wp',e)}
   for(const k in VCFG)if(!VCFG[k].proc)prepVehicle(k);
   CHT.businessman=prepChar('businessman',1.8);CHT.sophia=prepChar('sophia',1.68);CHT.jpman=prepChar('jpman',1.74);CHT.kana=prepChar('kana',1.62);CHT.mrman=prepChar('mrman',1.8);CHT.father=prepChar('father',1.78);CHT.oldman=prepChar('oldman',1.72);for(const[id,h]of[['andrew',1.8],['paul',1.77],['jessica',1.66],['dude',1.82],['gordon',1.79],['peter',1.8]])CHT[id]=prepChar(id,h);buildAnims();
   CHT.golden=prepChar('golden',.8);CHT.pigeon=prepChar('pigeon',.32);CHT.crow=prepChar('crow',.45);CHT.doe=prepChar('doe',1.35);
@@ -1599,7 +1817,7 @@ function startDef(st,meta){const m=st.make();M={title:st.t,i:0,frVis:meta.story!
 function showPt(){const p=M.pts[M.i];if(p.time)M.timer=p.time==='auto'?Math.round(Math.hypot(p.p[0]-P.x,p.p[1]-P.z)/9+25):p.time;
   if(M.kind==='flight'){mk.visible=false;skyRing.visible=true;skyRing.position.set(p.p[0],p.y,p.p[1]);const n=M.pts[M.i+1]||p,prev=M.pts[M.i-1];const a=prev?Math.atan2(p.p[0]-prev.p[0],p.p[1]-prev.p[1]):Math.atan2(n.p[0]-p.p[0],n.p[1]-p.p[1]);skyRing.rotation.set(0,a,0)}
   else setMk(p.p[0],p.p[1],M.story!=null?0xffd23f:M.kind==='race'?0xff2e88:0x29e7ff,M.kind==='race');updGPS()}
-function endMission(ok,why){
+function endMission(ok,why){wmEnd(ok);
   mk.visible=false;skyRing.visible=false;clrItems();
   if(M.target){const c=M.target;c.thief=false;setTimeout(()=>{if(c!==P.car){scene.remove(c.g);const i=cars.indexOf(c);if(i>=0)cars.splice(i,1)}},5000)}
   if(ok)setTimeout(()=>react('win',null,true),400);else setTimeout(()=>react('fail',null,true),400);
@@ -1640,6 +1858,7 @@ function updMission(dt){
   else if(M.kind==='chase'){const c=M.target,d=Math.hypot(c.x-P.x,c.z-P.z);setMk(c.x,c.z,0xff2040,false);
     if(d<7)M.catchT+=dt;else M.catchT=Math.max(0,M.catchT-dt*.5);if(M.catchT>1.6){c.vx=c.vz=0;return endMission(true)}
     M.timer-=dt;if(M.timer<=0||d>320)return endMission(false,'الحرامي هرب')}
+  else if(M.kind==='combat')wmCombat(dt);else if(M.kind==='range')wmRange(dt);
   else if(M.kind==='escape'){if(S.stars===0)return endMission(true)}
 }
 
@@ -1725,7 +1944,7 @@ let sayT=0;function say(text,key,o){if(SET.voice===0||!VOICE.ok||!text)return;o=
 function shutUp(){try{if(VOICE.android)window.AndroidTTS.stop();else speechSynthesis.cancel()}catch(e){}}
 const PKEY=()=>S.char,pedKey=p=>p&&p.T?p.T.m:'businessman';
 // reactions
-const RX={crash:['يا عم حاسب!','إيه ده؟!','يا ساتر!','مش شايف ولا إيه؟!','حاسب يا أسطى!','ركّز يا عم!','يا نهار أبيض!'],hitPed:['آسف آسف!','يا خبر، إنت كويس؟','معلش يا حاج!'],pedHit:['آه!','حاسب يا أعمى!','إنت مجنون؟!','يا حرامي!'],
+const RX={gun:['خد دي!','متقربش!','يلا بينا!'],kill:['واحد كمان!','مين اللي عليه الدور؟','خلصت عليه'],hurt:['آه!','اتصبت!','حاسب!'],fight:['جهّز نفسك…','يلا، مفيش رجوع','خلّي بالك، دول كتير'],crash:['يا عم حاسب!','إيه ده؟!','يا ساتر!','مش شايف ولا إيه؟!','حاسب يا أسطى!','ركّز يا عم!','يا نهار أبيض!'],hitPed:['آسف آسف!','يا خبر، إنت كويس؟','معلش يا حاج!'],pedHit:['آه!','حاسب يا أعمى!','إنت مجنون؟!','يا حرامي!'],
   cops:['يا نهار أبيض، البوليس!','لازم أخلع من هنا!','البوليس ورايا!'],win:['تمام، خلصت!','سهلة أوي!','الحمد لله!'],fail:['يوووه!','مش مشكلة، المرة الجاية.'],honk:['وسّع يا عم!','يلا يا كابتن!']};
 let rxT=0;function react(kind,key,force){if(!force&&tm<rxT)return;rxT=tm+3.5;const L=RX[kind];if(!L)return;const t=rpick(L);say(t,key||PKEY());if(started&&!CUT){$('m1').textContent='';$('m2').textContent='«'+t+'»';$('msg').classList.add('show');msgT=Math.max(msgT,1.6)}}
 // small sound effects
@@ -1748,6 +1967,7 @@ function interactables(){const L=[];FRI=null;
   L.push({x:MUSP[0],z:MUSP[1],txt:'ادخل المتحف (¥800)',fn:()=>{if(S.money<800)return msg('فلوسك مش كفاية','التذكرة بـ ¥800',1.6);S.money-=800;enterInt('museum',{x:MUSP[0],z:MUSP[1]})}});
   L.push({x:HOME.x,z:HOME.z,txt:'ادخل البيت',fn:()=>enterInt('home',{x:HOME.x,z:HOME.z})});
   L.push({x:DEALER.x,z:DEALER.z,txt:'ادخل معرض العربيات',fn:openShop});
+  L.push({x:GUNS.x,z:GUNS.z,txt:'ادخل محل السلاح',fn:()=>enterInt('guns',GUNS)});
   for(const f of FOOD)L.push({x:f.x,z:f.z,txt:'ادخل '+SHOPN[f.kind],fn:()=>enterInt(f.kind,f)});
   return L}
 function nearInteract(){if(P.car)return null;let b=null,bd=3.6;for(const it of interactables()){const d=Math.hypot(it.x-P.x,it.z-P.z)-(it===FRI?2:0);if(d<bd){bd=d;b=it}}return b}
@@ -1811,7 +2031,7 @@ $('sW').querySelectorAll('button').forEach(b=>b.onclick=()=>{SET.wx=b.dataset.v;
 $('sT').querySelectorAll('button').forEach(b=>b.onclick=()=>{SET.ts=+b.dataset.v;saveSet();syncSet()});
 $('sC').querySelectorAll('button').forEach(b=>b.onclick=()=>{SET.cam=b.dataset.v;saveSet();syncSet()});
 $('sVol').oninput=e=>{SET.vol=+e.target.value;saveSet()};$('sSens').oninput=e=>{SET.sens=+e.target.value;saveSet()};
-const CREDITS=[["Kiri '86 - Low poly model", "Daniel Zhabotinsky", "https://sketchfab.com/3d-models/kiri-86-low-poly-model-5c17c582ef9549798f694b660feea42a"], ["Negotiator '80 - Low poly model", "Daniel Zhabotinsky", "https://sketchfab.com/3d-models/negotiator-80-low-poly-model-892b2684fb37442299bfad9222cf331c"], ["Illinois '90 - Low poly model", "Daniel Zhabotinsky", "https://sketchfab.com/3d-models/illinois-90-low-poly-model-d604871eee5b4181bb298163b0b675b7"], ["Illinois '90 Taxi #1 - Low poly model", "Daniel Zhabotinsky", "https://sketchfab.com/3d-models/illinois-90-taxi-1-low-poly-model-72d91f4bce814818b3cd1f2de60f8ef2"], ["Riverside '88 - Low poly model", "Daniel Zhabotinsky", "https://sketchfab.com/3d-models/riverside-88-low-poly-model-8509a7f82665442592627940b7a1cfab"], ["Phoenix 455 '71 - Low poly model", "Daniel Zhabotinsky", "https://sketchfab.com/3d-models/phoenix-455-71-low-poly-model-955edc733c6d44fabc0ad7c246a15896"], ["Fairheaven LT '80 Cop Cruiser - Low poly model", "Daniel Zhabotinsky", "https://sketchfab.com/3d-models/fairheaven-lt-80-cop-cruiser-low-poly-model-61766c1e6e1e4b2b803c174f33433a74"], ["Shvan '92 - Low poly model", "Daniel Zhabotinsky", "https://sketchfab.com/3d-models/shvan-92-low-poly-model-09d718c9cf72401b8534d265a06a803f"], ["Shvan '92 Ambulance - Low Poly model", "Daniel Zhabotinsky", "https://sketchfab.com/3d-models/shvan-92-ambulance-low-poly-model-2856dd3c61f940909dced9a5c0379484"], ["LCT 3000 '95 - Low poly model", "Daniel Zhabotinsky", "https://sketchfab.com/3d-models/lct-3000-95-low-poly-model-663a0953c038434a918cb85725c88ffa"], ["Generic Town Bus", "own.guest", "https://sketchfab.com/3d-models/generic-town-bus-14fe03d792914d51b6c6250b393c44fd"], ["Cafe Racer", "Andrei Milin", "https://sketchfab.com/3d-models/cafe-racer-c02dec85ac0541b8ab6dd56098706b50"], ["Old Scooter", "Nadia Ribitis", "https://sketchfab.com/3d-models/old-scooter-5e9b5072b2224ba982366490ad5f31d9"], ["plane_low_poly", "Grapic_artplay", "https://sketchfab.com/3d-models/plane-low-poly-6f41d5adee2f4c71a3dca8c943829b7f"], ["Business Man - Low Polygon game character", "manoeldarochadeoliveira", "https://sketchfab.com/3d-models/business-man-low-polygon-game-character-b6f6740f883b4749abac47af0045a9dd"], ["Sophia Animated 003 - Animated 3D Woman", "Renderpeople", "https://sketchfab.com/3d-models/sophia-animated-003-animated-3d-woman-dc448c3be0e74f96a55fb475a13433cf"], ["Indian Old man walking", "anandmohan662", "https://sketchfab.com/3d-models/indian-old-man-walking-e70a140ad4334c2e8648ac78d61545b3"], ["Golden Retriever Dog", "TriSams", "https://sketchfab.com/3d-models/golden-retriever-dog-996d7f56b3e64a4cbeca0434b5811632"], ["Pigeon", "kenchoo", "https://sketchfab.com/3d-models/pigeon-ddd5ef4a94eb4159937a9de25c45697c"], ["Crow", "Alexei Ostapenko", "https://sketchfab.com/3d-models/crow-d5a9b0df4da3493688b63ce42c8a83e2"], ["Realistic Animated Doe 3D Model", "WildMesh 3D", "https://sketchfab.com/3d-models/realistic-animated-doe-3d-model-b6172618aa304473a4cf7b9246c0a218"], ["Hazer Turbo '81 - Low poly model", "Daniel Zhabotinsky", "https://sketchfab.com/3d-models/hazer-turbo-81-low-poly-model-ef6411864cd24046aad6ae75dbdb7ea7"], ["Milano '95 - Low poly model", "Daniel Zhabotinsky", "https://sketchfab.com/3d-models/milano-95-low-poly-model-122a22d210234596ad23623588d0d166"], ["Carter '98 - Low Poly Model", "Daniel Zhabotinsky", "https://sketchfab.com/3d-models/carter-98-low-poly-model-3af773617c7f481da2ba5d307412ce35"], ["Lightbody Lifted '85 - Low poly model", "Daniel Zhabotinsky", "https://sketchfab.com/3d-models/lightbody-lifted-85-low-poly-model-67beae18c3d24be68f9c8f0ec382d8e3"], ["Fairheaven SW '84 - Low poly model", "Daniel Zhabotinsky", "https://sketchfab.com/3d-models/fairheaven-sw-84-low-poly-model-aa0becb6e854422596cac6b21bf79787"], ["Doutrive '78 - Low poly model", "Daniel Zhabotinsky", "https://sketchfab.com/3d-models/doutrive-78-low-poly-model-30700a84311c4bea9ef722f0773ce92a"], ["Walk-japanese-man", "endonoriko", "https://sketchfab.com/3d-models/walk-japanese-man-76b94edd6770459b8ae144ba11135775"], ["Free 018 Kana Walk", "endonoriko", "https://sketchfab.com/3d-models/free-018-kana-walk-f465652729944a66aed790cd88fa0b0f"], ["Mr Man Walking", "Instinto Ideal Studio", "https://sketchfab.com/3d-models/mr-man-walking-98ccac2b0e2845789b6f789978ca06ed"], ["FATHER Walking From Mixamo", "lukuta", "https://sketchfab.com/3d-models/father-walking-from-mixamo-560dfa0f02e44e9a84c487579a7c076c"], ["Fairheaven LT '80 - Low poly model", "Daniel Zhabotinsky", "https://sketchfab.com/3d-models/fairheaven-lt-80-low-poly-model-e2678da920cc4be68dbc193727919ffb"], ["Bokaroo '67 - Low poly model", "Daniel Zhabotinsky", "https://sketchfab.com/3d-models/bokaroo-67-low-poly-model-22015d1863d6455aa31cfd738b972c50"], ["Lasley '67 - Low poly model", "Daniel Zhabotinsky", "https://sketchfab.com/3d-models/lasley-67-low-poly-model-1269720ec7b84c899eac77c1d325141e"], ["LCT 3000 '07- Low poly model", "Daniel Zhabotinsky", "https://sketchfab.com/3d-models/lct-3000-07-low-poly-model-3be03b6a43aa41898c9ca806b8787052"], ["Canyon '75 Taxi - Low poly model", "Daniel Zhabotinsky", "https://sketchfab.com/3d-models/canyon-75-taxi-low-poly-model-9e8f92a215784f3d8aaaaeab1bef54c4"], ["MD '84 Armored - Low poly model", "Daniel Zhabotinsky", "https://sketchfab.com/3d-models/md-84-armored-low-poly-model-26e809cce40e4359a3199649f12ef295"], ["Japanese Shop", "Christian Camelo", "https://sketchfab.com/3d-models/japanese-shop-5f82ffdd51954c68a7c40b24e8e6a8e0"], ["Japanese Shop 2", "Christian Camelo", "https://sketchfab.com/3d-models/japanese-shop-2-f8548acffc8747718037ad5ae5f724f8"], ["Japanese Shop 3", "Christian Camelo", "https://sketchfab.com/3d-models/japanese-shop-3-b8c9864f973a491fbfdc6dc0c96ed58e"], ["Old Japanese Store", "Frid.blend", "https://sketchfab.com/3d-models/old-japanese-store-d3442a89f7ff43ed9867d305b8951be0"], ["Japanese Store", "Nick.Stark", "https://sketchfab.com/3d-models/japanese-store-78396a70304b412d9bc8e3955891f6cd"], ["Japanese Residential Home 01", "Morrissey Alexander", "https://sketchfab.com/3d-models/japanese-residential-home-01-d690f83d8e8d48e6a532bebe84901595"], ["Japanese Residential Home 03", "Morrissey Alexander", "https://sketchfab.com/3d-models/japanese-residential-home-03-1c53f4f37fc44c32a8874464025aea48"], ["Japan Vending Machine Soft Drink", "ditovirnantio", "https://sketchfab.com/3d-models/japan-vending-machine-soft-drink-431394ee886141349e187fb8dcc2307a"], ["Japanese Cherry Tree (low-Poly)", "Sereib", "https://sketchfab.com/3d-models/japanese-cherry-tree-low-poly-7c9e7c4e971f4953b06faf300cbb1209"], ["Palm Tree Realistic", "00amza", "https://sketchfab.com/3d-models/palm-tree-realistic-ced3b31f14f940d0b7480a83e6f8c9c0"], ["Oak tree", "massive-graphisme", "https://sketchfab.com/3d-models/oak-tree-3dc59560f2d24345bdbe65c44636453b"], ["Andrew - LOD Man character", "Egunoff", "https://sketchfab.com/3d-models/andrew-lod-man-character-3aaaf5c42dae43a1bd1ca447964f65b8"], ["Paul - LOD Man character", "Egunoff", "https://sketchfab.com/3d-models/paul-lod-man-character-b66e5564ced243a7813a054133f64542"], ["Jessica - LOD Lady character", "Egunoff", "https://sketchfab.com/3d-models/jessica-lod-lady-character-9a567132f9524cc7ad9d4f71b770f892"], ["Dude - LOD Man character", "Egunoff", "https://sketchfab.com/3d-models/dude-lod-man-character-4ab926f1e07b487dae52eab0e167941e"], ["Gordon - LOD Man character", "Egunoff", "https://sketchfab.com/3d-models/gordon-lod-man-character-38d97e79ef674f55834c7ceef70812a9"], ["Peter - LOD Man character", "Egunoff", "https://sketchfab.com/3d-models/peter-lod-man-character-9e0ac71481c64583be270f1c444686ee"]];
+const CREDITS=[["Low-Poly G17","TastyTony","https://sketchfab.com/3d-models/low-poly-g17-60efc54ac59e47d18bdff94b2f5144ff"],["Low-Poly Desert Eagle","TastyTony","https://sketchfab.com/3d-models/low-poly-desert-eagle-b81da261345f4462b2c4412352162287"],["Low-Poly HK MP5","TastyTony","https://sketchfab.com/3d-models/low-poly-hk-mp5-80980f757c2c463ebc73460a31611652"],["Low-Poly Remington 870","TastyTony","https://sketchfab.com/3d-models/low-poly-remington-870-8766498ce778479aa03c3b6078937510"],["Low-Poly AKM","TastyTony","https://sketchfab.com/3d-models/low-poly-akm-849b7cdf8622487485febc40db89e734"],["Kiri '86 - Low poly model", "Daniel Zhabotinsky", "https://sketchfab.com/3d-models/kiri-86-low-poly-model-5c17c582ef9549798f694b660feea42a"], ["Negotiator '80 - Low poly model", "Daniel Zhabotinsky", "https://sketchfab.com/3d-models/negotiator-80-low-poly-model-892b2684fb37442299bfad9222cf331c"], ["Illinois '90 - Low poly model", "Daniel Zhabotinsky", "https://sketchfab.com/3d-models/illinois-90-low-poly-model-d604871eee5b4181bb298163b0b675b7"], ["Illinois '90 Taxi #1 - Low poly model", "Daniel Zhabotinsky", "https://sketchfab.com/3d-models/illinois-90-taxi-1-low-poly-model-72d91f4bce814818b3cd1f2de60f8ef2"], ["Riverside '88 - Low poly model", "Daniel Zhabotinsky", "https://sketchfab.com/3d-models/riverside-88-low-poly-model-8509a7f82665442592627940b7a1cfab"], ["Phoenix 455 '71 - Low poly model", "Daniel Zhabotinsky", "https://sketchfab.com/3d-models/phoenix-455-71-low-poly-model-955edc733c6d44fabc0ad7c246a15896"], ["Fairheaven LT '80 Cop Cruiser - Low poly model", "Daniel Zhabotinsky", "https://sketchfab.com/3d-models/fairheaven-lt-80-cop-cruiser-low-poly-model-61766c1e6e1e4b2b803c174f33433a74"], ["Shvan '92 - Low poly model", "Daniel Zhabotinsky", "https://sketchfab.com/3d-models/shvan-92-low-poly-model-09d718c9cf72401b8534d265a06a803f"], ["Shvan '92 Ambulance - Low Poly model", "Daniel Zhabotinsky", "https://sketchfab.com/3d-models/shvan-92-ambulance-low-poly-model-2856dd3c61f940909dced9a5c0379484"], ["LCT 3000 '95 - Low poly model", "Daniel Zhabotinsky", "https://sketchfab.com/3d-models/lct-3000-95-low-poly-model-663a0953c038434a918cb85725c88ffa"], ["Generic Town Bus", "own.guest", "https://sketchfab.com/3d-models/generic-town-bus-14fe03d792914d51b6c6250b393c44fd"], ["Cafe Racer", "Andrei Milin", "https://sketchfab.com/3d-models/cafe-racer-c02dec85ac0541b8ab6dd56098706b50"], ["Old Scooter", "Nadia Ribitis", "https://sketchfab.com/3d-models/old-scooter-5e9b5072b2224ba982366490ad5f31d9"], ["plane_low_poly", "Grapic_artplay", "https://sketchfab.com/3d-models/plane-low-poly-6f41d5adee2f4c71a3dca8c943829b7f"], ["Business Man - Low Polygon game character", "manoeldarochadeoliveira", "https://sketchfab.com/3d-models/business-man-low-polygon-game-character-b6f6740f883b4749abac47af0045a9dd"], ["Sophia Animated 003 - Animated 3D Woman", "Renderpeople", "https://sketchfab.com/3d-models/sophia-animated-003-animated-3d-woman-dc448c3be0e74f96a55fb475a13433cf"], ["Indian Old man walking", "anandmohan662", "https://sketchfab.com/3d-models/indian-old-man-walking-e70a140ad4334c2e8648ac78d61545b3"], ["Golden Retriever Dog", "TriSams", "https://sketchfab.com/3d-models/golden-retriever-dog-996d7f56b3e64a4cbeca0434b5811632"], ["Pigeon", "kenchoo", "https://sketchfab.com/3d-models/pigeon-ddd5ef4a94eb4159937a9de25c45697c"], ["Crow", "Alexei Ostapenko", "https://sketchfab.com/3d-models/crow-d5a9b0df4da3493688b63ce42c8a83e2"], ["Realistic Animated Doe 3D Model", "WildMesh 3D", "https://sketchfab.com/3d-models/realistic-animated-doe-3d-model-b6172618aa304473a4cf7b9246c0a218"], ["Hazer Turbo '81 - Low poly model", "Daniel Zhabotinsky", "https://sketchfab.com/3d-models/hazer-turbo-81-low-poly-model-ef6411864cd24046aad6ae75dbdb7ea7"], ["Milano '95 - Low poly model", "Daniel Zhabotinsky", "https://sketchfab.com/3d-models/milano-95-low-poly-model-122a22d210234596ad23623588d0d166"], ["Carter '98 - Low Poly Model", "Daniel Zhabotinsky", "https://sketchfab.com/3d-models/carter-98-low-poly-model-3af773617c7f481da2ba5d307412ce35"], ["Lightbody Lifted '85 - Low poly model", "Daniel Zhabotinsky", "https://sketchfab.com/3d-models/lightbody-lifted-85-low-poly-model-67beae18c3d24be68f9c8f0ec382d8e3"], ["Fairheaven SW '84 - Low poly model", "Daniel Zhabotinsky", "https://sketchfab.com/3d-models/fairheaven-sw-84-low-poly-model-aa0becb6e854422596cac6b21bf79787"], ["Doutrive '78 - Low poly model", "Daniel Zhabotinsky", "https://sketchfab.com/3d-models/doutrive-78-low-poly-model-30700a84311c4bea9ef722f0773ce92a"], ["Walk-japanese-man", "endonoriko", "https://sketchfab.com/3d-models/walk-japanese-man-76b94edd6770459b8ae144ba11135775"], ["Free 018 Kana Walk", "endonoriko", "https://sketchfab.com/3d-models/free-018-kana-walk-f465652729944a66aed790cd88fa0b0f"], ["Mr Man Walking", "Instinto Ideal Studio", "https://sketchfab.com/3d-models/mr-man-walking-98ccac2b0e2845789b6f789978ca06ed"], ["FATHER Walking From Mixamo", "lukuta", "https://sketchfab.com/3d-models/father-walking-from-mixamo-560dfa0f02e44e9a84c487579a7c076c"], ["Fairheaven LT '80 - Low poly model", "Daniel Zhabotinsky", "https://sketchfab.com/3d-models/fairheaven-lt-80-low-poly-model-e2678da920cc4be68dbc193727919ffb"], ["Bokaroo '67 - Low poly model", "Daniel Zhabotinsky", "https://sketchfab.com/3d-models/bokaroo-67-low-poly-model-22015d1863d6455aa31cfd738b972c50"], ["Lasley '67 - Low poly model", "Daniel Zhabotinsky", "https://sketchfab.com/3d-models/lasley-67-low-poly-model-1269720ec7b84c899eac77c1d325141e"], ["LCT 3000 '07- Low poly model", "Daniel Zhabotinsky", "https://sketchfab.com/3d-models/lct-3000-07-low-poly-model-3be03b6a43aa41898c9ca806b8787052"], ["Canyon '75 Taxi - Low poly model", "Daniel Zhabotinsky", "https://sketchfab.com/3d-models/canyon-75-taxi-low-poly-model-9e8f92a215784f3d8aaaaeab1bef54c4"], ["MD '84 Armored - Low poly model", "Daniel Zhabotinsky", "https://sketchfab.com/3d-models/md-84-armored-low-poly-model-26e809cce40e4359a3199649f12ef295"], ["Japanese Shop", "Christian Camelo", "https://sketchfab.com/3d-models/japanese-shop-5f82ffdd51954c68a7c40b24e8e6a8e0"], ["Japanese Shop 2", "Christian Camelo", "https://sketchfab.com/3d-models/japanese-shop-2-f8548acffc8747718037ad5ae5f724f8"], ["Japanese Shop 3", "Christian Camelo", "https://sketchfab.com/3d-models/japanese-shop-3-b8c9864f973a491fbfdc6dc0c96ed58e"], ["Old Japanese Store", "Frid.blend", "https://sketchfab.com/3d-models/old-japanese-store-d3442a89f7ff43ed9867d305b8951be0"], ["Japanese Store", "Nick.Stark", "https://sketchfab.com/3d-models/japanese-store-78396a70304b412d9bc8e3955891f6cd"], ["Japanese Residential Home 01", "Morrissey Alexander", "https://sketchfab.com/3d-models/japanese-residential-home-01-d690f83d8e8d48e6a532bebe84901595"], ["Japanese Residential Home 03", "Morrissey Alexander", "https://sketchfab.com/3d-models/japanese-residential-home-03-1c53f4f37fc44c32a8874464025aea48"], ["Japan Vending Machine Soft Drink", "ditovirnantio", "https://sketchfab.com/3d-models/japan-vending-machine-soft-drink-431394ee886141349e187fb8dcc2307a"], ["Japanese Cherry Tree (low-Poly)", "Sereib", "https://sketchfab.com/3d-models/japanese-cherry-tree-low-poly-7c9e7c4e971f4953b06faf300cbb1209"], ["Palm Tree Realistic", "00amza", "https://sketchfab.com/3d-models/palm-tree-realistic-ced3b31f14f940d0b7480a83e6f8c9c0"], ["Oak tree", "massive-graphisme", "https://sketchfab.com/3d-models/oak-tree-3dc59560f2d24345bdbe65c44636453b"], ["Andrew - LOD Man character", "Egunoff", "https://sketchfab.com/3d-models/andrew-lod-man-character-3aaaf5c42dae43a1bd1ca447964f65b8"], ["Paul - LOD Man character", "Egunoff", "https://sketchfab.com/3d-models/paul-lod-man-character-b66e5564ced243a7813a054133f64542"], ["Jessica - LOD Lady character", "Egunoff", "https://sketchfab.com/3d-models/jessica-lod-lady-character-9a567132f9524cc7ad9d4f71b770f892"], ["Dude - LOD Man character", "Egunoff", "https://sketchfab.com/3d-models/dude-lod-man-character-4ab926f1e07b487dae52eab0e167941e"], ["Gordon - LOD Man character", "Egunoff", "https://sketchfab.com/3d-models/gordon-lod-man-character-38d97e79ef674f55834c7ceef70812a9"], ["Peter - LOD Man character", "Egunoff", "https://sketchfab.com/3d-models/peter-lod-man-character-9e0ac71481c64583be270f1c444686ee"]];
 $('credL').innerHTML=CREDITS.map(([n,a,u])=>`<div class="cred">“${esc(n)}” by <b>${esc(a)}</b> · CC BY 4.0 · <a href="${esc(u)}" target="_blank" rel="noopener">Sketchfab</a></div>`).join('')+'<div class="cred">City, hypercars, sky, UI and code: original. three.js (MIT).</div>';
 function updMenu(){const hs=hasSave();$('mPlayT').textContent=started?'كمّل':hs?'كمّل اللعب':'لعبة جديدة';$('mPlayS').textContent=started?'ارجع للعبة':hs?(DAYS[S.day%7]+' · ¥'+S.money.toLocaleString('en')):'ابدأ القصة';$('mNew').hidden=!hs&&!started;
   const un=Object.keys(PCH).filter(k=>S.story>=PCH[k].unlock).length;$('mCharS').textContent=un+' من '+Object.keys(PCH).length}
@@ -1843,7 +2063,7 @@ for(let k=0;k<16;k++){const m=new THREE.Mesh(coinG,coinM);m.rotation.x=Math.PI/2
 
 // ---------- input
 const keys=new Set();
-const USE=['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space','ShiftLeft','ShiftRight','KeyF','KeyE','KeyV','KeyB','KeyM','KeyG','KeyP','KeyH','Escape','Tab','Digit1','Digit2','Digit3','Digit4','Digit5','Digit6','Digit7','Digit8','Digit9'];
+const USE=['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space','ShiftLeft','ShiftRight','KeyF','KeyE','KeyV','KeyB','KeyM','KeyG','KeyP','KeyH','Escape','Tab','Digit1','Digit2','Digit3','Digit4','Digit5','Digit6','Digit7','Digit8','Digit9','KeyQ','KeyR','KeyX','KeyC'];
 let garI=0;
 function press(code){
   if(inMenu){if(code==='Escape'&&anyPanel())closeAll();return}
@@ -1853,7 +2073,7 @@ function press(code){
   if(code==='Escape')openPanel('pause');
   else if(code==='KeyF')act();else if(code==='KeyE'){const it=nearInteract();if(it)it.fn()}
   else if(code==='KeyP')openPhone();else if(code==='KeyM'||code==='Tab')openPanel('mapP');
-  else if(code==='KeyV')cycleCam();else if(code==='KeyH'&&P.car){horn();if(R()<.3)react('honk')}
+  else if(code==='KeyQ')cycleW();else if(code==='KeyR')reloadW();else if(code==='KeyV')cycleCam();else if(code==='KeyH'&&P.car){horn();if(R()<.3)react('honk')}
   else if(code==='Space'&&!P.car&&P.y<=0.01){P.vy=4.6;setAnim(P.ch,'jump',1.2)}
   else if(code==='KeyG'){spawnModel(S.owned[garI%S.owned.length]);garI++}
   else if(code.startsWith('Digit')){const k=S.owned[+code.slice(5)-1];if(k)spawnModel(k)}}
@@ -1876,19 +2096,20 @@ const GP={prev:[]};
 function readIn(dt){
   const z=v=>Math.abs(v)<.18?0:v;let gx=0,gy=0,rx=0,ry=0,gt=0,gb=0,ga=0,gl=0;const pads=navigator.getGamepads?navigator.getGamepads():[];let gp=null;for(const p of pads)if(p){gp=p;break}
   if(gp){gx=z(gp.axes[0]||0);gy=-z(gp.axes[1]||0);rx=z(gp.axes[2]||0);ry=z(gp.axes[3]||0);const B=i=>gp.buttons[i]?(gp.buttons[i].value||(gp.buttons[i].pressed?1:0)):0;gt=B(7);gb=B(6);ga=B(0);gl=B(4);
-    const map={0:'Space',1:'KeyF',2:'KeyE',3:'KeyF',5:'KeyV',8:'KeyM',9:'Escape',12:'KeyP'};for(const i in map){const on=B(+i)>.5;if(on&&!GP.prev[i]&&!(+i===0&&P.car))press(map[i]);GP.prev[i]=on}
+    const map={0:'Space',1:'KeyF',2:'KeyE',3:P.car?'KeyF':'KeyQ',5:'KeyV',8:'KeyM',9:'Escape',12:'KeyP'};for(const i in map){const on=B(+i)>.5;if(on&&!GP.prev[i]&&!(+i===0&&P.car))press(map[i]);GP.prev[i]=on}
     if(!paused&&(rx||ry)){CS.yaw-=rx*dt*2.6*SET.sens/100;CS.pitch=clamp(CS.pitch+ry*dt*1.6,-.2,1.2);CS.last=tm}}
   if(paused){for(const k in IN)IN[k]=0;return}
   IN.mx=clamp(K('KeyD','ArrowRight')-K('KeyA','ArrowLeft')+TJ.x+gx,-1,1);
   IN.my=clamp(K('KeyW','ArrowUp')-K('KeyS','ArrowDown')+TJ.y+gy,-1,1);IN.sy=clamp(TJ.y+gy,-1,1);
   IN.gas=Math.max(K('KeyW','ArrowUp'),TB.gas,gt);IN.brake=Math.max(K('KeyS','ArrowDown'),TB.brake,gb);
   IN.hb=Math.max(K('Space'),TB.hb,P.car?ga:0);IN.run=Math.max(K('ShiftLeft','ShiftRight'),TB.run,gl,(TOUCH&&Math.hypot(TJ.x,TJ.y)>.96)?1:0);
-  IN.pitch=clamp(K('ShiftLeft','ShiftRight')-K('Space')+IN.sy,-1,1)}
+  IN.pitch=clamp(K('ShiftLeft','ShiftRight')-K('Space')+IN.sy,-1,1);IN.fire=Math.max(WS.mf,TB.fire||0,K('KeyX'),P.car?0:gt);IN.aim=Math.max(WS.ma,K('KeyC'),P.car?0:gb)}
 const CS={mode:0,yaw:0,pitch:.12,drag:null,last:-9,zoom:1,shake:0,shot:0,shotT:0,fix:v3()};
 const CAMN=['كاميرا المطاردة','كاميرا بعيدة','كاميرا السواق','كاميرا سينمائية'];
 function cycleCam(){CS.mode=(CS.mode+1)%4;CS.shotT=0;$('camLbl').textContent=CAMN[CS.mode];$('camLbl').classList.add('show');camLT=1.6}
 const cvs=$('c');
-cvs.addEventListener('pointerdown',e=>{if(CUT){advDlg();return}CS.drag={x:e.clientX,y:e.clientY,id:e.pointerId};cvs.setPointerCapture(e.pointerId)});
+cvs.addEventListener('pointerdown',e=>{if(CUT){advDlg();return}if(e.pointerType==='mouse'&&drawn()){if(e.button===0){WS.mf=1;return}if(e.button===2)WS.ma=1}CS.drag={x:e.clientX,y:e.clientY,id:e.pointerId};cvs.setPointerCapture(e.pointerId)});
+addEventListener('pointerup',e=>{if(e.button===0)WS.mf=0;if(e.button===2)WS.ma=0});cvs.addEventListener('contextmenu',e=>e.preventDefault());
 cvs.addEventListener('pointermove',e=>{if(!CS.drag||CS.drag.id!==e.pointerId)return;const k=SET.sens/100;CS.yaw-=(e.clientX-CS.drag.x)*.006*k;CS.pitch=clamp(CS.pitch+(e.clientY-CS.drag.y)*.004*k,-.2,1.2);CS.drag.x=e.clientX;CS.drag.y=e.clientY;CS.last=tm});
 const endDrag=()=>{CS.drag=null};cvs.addEventListener('pointerup',endDrag);cvs.addEventListener('pointercancel',endDrag);
 cvs.addEventListener('click',()=>{if(!TOUCH&&started&&!inMenu&&!paused&&document.pointerLockElement!==cvs){try{const r=cvs.requestPointerLock();if(r&&r.catch)r.catch(()=>{})}catch(e){}}});
@@ -2137,7 +2358,7 @@ function updGPS(){const t=gpsTarget();GPS=[];if(!t)return;const sx=P.car?P.car.x
   if(t.z>E2)GPS.push([t.x<0?-120:120,E2+5]);GPS.push([t.x,t.z])}
 
 // ---------- map icons
-const ICON={home:['#3a9a4a',x=>{x.beginPath();x.moveTo(-6,0);x.lineTo(0,-6);x.lineTo(6,0);x.stroke();x.fillRect(-4,0,8,6)}],
+const ICON={guns:['#b8322a',x=>{x.fillRect(-6.5,-4.5,12,3.4);x.fillRect(-6.5,-1.5,4.2,6.5);x.fillRect(3.5,-6,2,1.6)}],home:['#3a9a4a',x=>{x.beginPath();x.moveTo(-6,0);x.lineTo(0,-6);x.lineTo(6,0);x.stroke();x.fillRect(-4,0,8,6)}],
   konbini:['#2a7ad0',x=>{x.fillRect(-5,-2,10,8);x.beginPath();x.arc(0,-2,3,Math.PI,0);x.stroke()}],
   ramen:['#d0482a',x=>{x.beginPath();x.arc(0,0,6,0,Math.PI);x.fill();x.beginPath();x.moveTo(-2,-7);x.lineTo(1,-1);x.moveTo(2,-7);x.lineTo(4,-1);x.stroke()}],
   flower:['#d04a8a',x=>{for(let i=0;i<5;i++){const a=i/5*6.28;x.beginPath();x.arc(Math.cos(a)*3.4,Math.sin(a)*3.4-1,2.4,0,7);x.fill()}x.fillStyle='#f0c419';x.beginPath();x.arc(0,-1,1.8,0,7);x.fill()}],
@@ -2160,7 +2381,7 @@ const ICON={home:['#3a9a4a',x=>{x.beginPath();x.moveTo(-6,0);x.lineTo(0,-6);x.li
   race:['#d0306a',x=>{x.fillRect(-5,-6,1.6,13);for(let i=0;i<3;i++)for(let j=0;j<2;j++)if((i+j)%2===0)x.fillRect(-3.4+i*3,-6+j*3,3,3)}],
   pin:['#d0306a',x=>{x.beginPath();x.arc(0,-1,3,0,7);x.fill()}]};
 function icon(x,cx,cy,t,s,col){const I=ICON[t]||ICON.job;x.save();x.translate(cx,cy);x.fillStyle=col||I[0];x.strokeStyle='rgba(0,0,0,.75)';x.lineWidth=2;x.beginPath();x.arc(0,0,s,0,7);x.fill();x.stroke();x.fillStyle='#fff';x.strokeStyle='#fff';x.lineCap='round';x.lineJoin='round';const k=s/10;x.scale(k,k);x.lineWidth=1.8;I[1](x);x.restore()}
-function pois(){const L=[];for(const f of FOOD)L.push([f.x,f.z,f.kind]);L.push([HOME.x,HOME.z,'home'],[DEALER.x,DEALER.z,'dealer'],[AIRP.x,AIRP.z,'air'],[MUSP[0],MUSP[1],'museum'],[SHRP[0],SHRP[1],'shrine'],[STADP[0],STADP[1],'stadium'],[GASP[0],GASP[1],'gas'],[PARKP[0],PARKP[1],'parking'],[COURTP[0],COURTP[1],'court'],[FERRISP[0],FERRISP[1],'ferris'],[TOWERP[0],TOWERP[1],'tower'],[SKYP[0],SKYP[1],'skytree'],[TORII[0],TORII[1]+20,'park']);return L}
+function pois(){const L=[];for(const f of FOOD)L.push([f.x,f.z,f.kind]);L.push([GUNS.x,GUNS.z,'guns'],[HOME.x,HOME.z,'home'],[DEALER.x,DEALER.z,'dealer'],[AIRP.x,AIRP.z,'air'],[MUSP[0],MUSP[1],'museum'],[SHRP[0],SHRP[1],'shrine'],[STADP[0],STADP[1],'stadium'],[GASP[0],GASP[1],'gas'],[PARKP[0],PARKP[1],'parking'],[COURTP[0],COURTP[1],'court'],[FERRISP[0],FERRISP[1],'ferris'],[TOWERP[0],TOWERP[1],'tower'],[SKYP[0],SKYP[1],'skytree'],[TORII[0],TORII[1]+20,'park']);return L}
 let POIS=null;
 const mapC=$('map'),mx=mapC.getContext('2d'),MW=mapC.width,MAPV=280,OFF=1700,MSZ=2*(HALF+320),KM=OFF/MSZ,m2=v=>(v+HALF+320)*KM;
 const off=cv(OFF,OFF,x=>{x.fillStyle='#0b1d3f';x.fillRect(0,0,OFF,OFF);x.fillStyle='#55546a';x.fillRect(m2(-E2),m2(-E2),2*E2*KM,2*E2*KM);x.fillRect(m2(AF.x0),m2(AF.z0),(AF.x1-AF.x0)*KM,(AF.z1-AF.z0)*KM);
@@ -2199,6 +2420,7 @@ function drawMap(px,pz,ph){
   edge(HOME.x,HOME.z,null,9,'home');
   for(const k in CFN)if(cfAvail(k))edge(CFN[k].x||CFA[k]()[0],CFN[k].z||CFA[k]()[1],PCH[k].col,8,'story');
   for(const c of cops)dot(c.x,c.z,7,Math.floor(tm*6)%2?'#ff2040':'#3070ff');
+  for(const e of EN)if(!e.dead)edge(e.x,e.z,e.boss?'#ffb020':'#e8262a',e.boss?7:5);
   if(FR.on)edge(FR.x,FR.z,null,10,'story');else if(M&&M.date&&M.i===0)edge(FR.x,FR.z,null,10,'heart');
   if(M&&M.items)for(const it of M.items)if(!it.got)edge(it.x,it.z,'#ffd23f',7);
   for(const v of valets)if(v.st!=='walk')edge(v.car.x,v.car.z,'#29e7ff',7);
@@ -2273,6 +2495,9 @@ function updCam(dt){
     camPos.set(qx,Math.max(.6,ty+ht+dist*sp+(hit?1:0)),qz);if(P.inside)camPos.y=Math.min(camPos.y,P.inside.h-.35);
     if(plane)look.set(tgt.x+fx*8,ty+1.5,tgt.z+fz*8);else look.set(tgt.x+(c?fx*2:0),ty+(c?Math.min(1.1,c.m.H*.7):1.45),tgt.z+(c?fz*2:0));
     fov=(c?60:55)+Math.min(26,v*.28);
+    if(!c&&drawn()){const am=aimingW(),ds=(am?1.7:2.6)*Math.min(1.2,CS.zoom),rxx=Math.cos(a),rzz=-Math.sin(a),shd=am?.58:.66;const[qx2,qz2]=camCollide(P.x,P.z,P.x+Math.sin(a)*ds*cp+rxx*shd,P.z+Math.cos(a)*ds*cp+rzz*shd);
+      const el=-(CS.pitch-.12)*1.05+(WS.kick||0),ce=Math.cos(el);camPos.set(qx2,Math.max(.6,P.y+1.62+Math.max(-.4,CS.pitch-.12)*ds*.55),qz2);if(P.inside)camPos.y=Math.min(camPos.y,P.inside.h-.3);
+      look.set(camPos.x-Math.sin(a)*20*ce,camPos.y+Math.sin(el)*20,camPos.z-Math.cos(a)*20*ce);fov=am?47:55}
   }
   if(CS.snapNext){snap=true;CS.snapNext=false;lookS.copy(look)}
   if(snap)cam.position.copy(camPos);else cam.position.lerp(camPos,1-Math.exp(-dt*(c?10:12)));
@@ -2326,7 +2551,7 @@ const SKN=900,skid=new THREE.InstancedMesh(new THREE.PlaneGeometry(.28,.8).rotat
 skid.instanceMatrix.setUsage(THREE.DynamicDrawUsage);dummy.position.set(0,-50,0);dummy.rotation.set(0,0,0);dummy.updateMatrix();for(let i=0;i<SKN;i++)skid.setMatrixAt(i,dummy.matrix);skid.frustumCulled=false;scene.add(skid);
 let skI=0;
 function addSkid(x,z,h){dummy.position.set(x,.075,z);dummy.rotation.set(0,h,0);dummy.updateMatrix();skid.setMatrixAt(skI,dummy.matrix);skI=(skI+1)%SKN;skid.instanceMatrix.needsUpdate=true}
-function hud(){
+function hud(){wpHud();
   $('money').textContent='¥'+S.money.toLocaleString('en');
   starEls.forEach((e,i)=>e.classList.toggle('on',i<S.stars));$('stars').classList.toggle('flash',S.stars>0&&calm<1);
   $('clock').textContent=DAYS[S.day%7]+' '+hhmm(S.min%1440)+' · '+WX[W.key].name;
@@ -2340,8 +2565,8 @@ function hud(){
    if(mode==='foot'){const it=nearInteract(),cc=it?null:nearCar(),b=$('bAct');b.classList.toggle('hide',!it&&!cc);const t=it?it.txt.split(' (')[0]:cc?'اركب '+cc.m.name:'';if(b.textContent!==t)b.textContent=t}}
   $('mis').classList.toggle('story',(!!M&&M.story!=null)||(!M&&FR.on));
   const gt=gpsTarget(),px=P.car?P.car.x:P.x,pz=P.car?P.car.z:P.z,gd=gt?Math.round(Math.hypot(gt.x-px,gt.z-pz)):0;
-  if(M){$('mt').textContent=M.title+(M.story!=null?' · قصة':M.side?' · شغلانة':M.cs?' · '+PCH[M.cs].name:M.date?' · ♥':'');
-    $('md').textContent=M.kind==='chase'?'الحق الحرامي وقرّب منه لحد ما يقف':M.kind==='escape'?'ابعد عن الشرطة لحد ما النجوم تختفي':M.kind==='land'?'انزل على الممر بالراحة وهدّي السرعة':M.kind==='collect'?`لمّ الحاجات الدهبي (${M.items.filter(i=>i.got).length}/${M.items.length})`:M.kind==='flight'?(P.car&&P.car.m.type==='plane'?`عدّي من الحلقة الدهبي (${M.i+1}/${M.pts.length})`:'اركب الطيارة على الممر في المطار'):fill(M.pts[M.i].t)+(M.kind==='race'?` (${M.i+1}/${M.pts.length})`:'')+(M.pts[M.i].hold&&M.ht>0?` · ${Math.ceil(M.pts[M.i].hold-M.ht)}…`:'')+(M.nodmg?` · حالة العربية ${Math.max(0,M.hp)}%`:'');
+  if(M){$('mt').textContent=M.title+(M.wm!=null?' · نيون آرمز':M.story!=null?' · قصة':M.side?' · شغلانة':M.cs?' · '+PCH[M.cs].name:M.date?' · ♥':'');
+    $('md').textContent=M.combat||M.kind==='range'?wmTxt():M.kind==='chase'?'الحق الحرامي وقرّب منه لحد ما يقف':M.kind==='escape'?'ابعد عن الشرطة لحد ما النجوم تختفي':M.kind==='land'?'انزل على الممر بالراحة وهدّي السرعة':M.kind==='collect'?`لمّ الحاجات الدهبي (${M.items.filter(i=>i.got).length}/${M.items.length})`:M.kind==='flight'?(P.car&&P.car.m.type==='plane'?`عدّي من الحلقة الدهبي (${M.i+1}/${M.pts.length})`:'اركب الطيارة على الممر في المطار'):fill(M.pts[M.i].t)+(M.kind==='race'?` (${M.i+1}/${M.pts.length})`:'')+(M.pts[M.i].hold&&M.ht>0?` · ${Math.ceil(M.pts[M.i].hold-M.ht)}…`:'')+(M.nodmg?` · حالة العربية ${Math.max(0,M.hp)}%`:'');
     const tt=M.timer>0?Math.max(0,Math.ceil(M.timer)):0;hud.tt=tt;$('mtime').textContent=(tt?Math.floor(tt/60)+':'+String(tt%60).padStart(2,'0')+'  ·  ':'')+(gd?gd+' م':'');$('mtime').classList.toggle('low',tt>0&&tt<15)}
   else if(FR.on){$('mt').textContent='القصة: '+STORY[S.story].t;$('md').textContent='روح لـ'+PCH[FR.key].name+' (العلامة الدهبي) واضغط E';$('mtime').textContent=gd+' م'}
   else{$('mt').textContent='مهمات منجزة: '+S.done;$('md').textContent='إنت حر · افتح الموبايل لو عايز شغلانة';$('mtime').textContent=WPT?gd+' م للوجهة':''}
@@ -2387,7 +2612,7 @@ function frame(now){
         P.g.visible=c.m.type!=='plane'&&CS.mode!==2}}
     else if(P.board||P.unb||P.seat)updPose(dt);
     else{
-      const f=IN.my,r=IN.mx,run=IN.run>.5;
+      const f=IN.my,r=IN.mx,run=IN.run>.5&&!aimingW();
       let moving=false;
       if(Math.abs(f)+Math.abs(r)>.1){const yaw=CS.yaw+Math.PI,fx=Math.sin(yaw),fz=Math.cos(yaw),rx=-Math.cos(yaw),rz=Math.sin(yaw);let mvx=fx*f+rx*r,mvz=fz*f+rz*r;const l=Math.hypot(mvx,mvz),mag=Math.min(1,l);mvx/=l;mvz/=l;
         const th=Math.atan2(mvx,mvz);P.h+=wrap(th-P.h)*Math.min(1,dt*8);const spd=run?(S.energy<15?4.5:perk('ken')?7.2:6.2):1.85;
@@ -2395,10 +2620,10 @@ function frame(now){
       if(P.y>0||P.vy>0){P.vy-=12*dt;P.y=Math.max(0,P.y+P.vy*dt);if(P.y===0)P.vy=0}
       const an=run?'run':'walk';if(P.y>0.05&&P.ch.acts.jump)setAnim(P.ch,'jump',1);else if(moving)setAnim(P.ch,an,P.ch.acts[an]?1:run?1.7:1.05);else setAnim(P.ch,'idle',1);
       for(const cc of cars)if(cc.m.type!=='plane'&&Math.abs(cc.x-P.x)<6&&Math.abs(cc.z-P.z)<6){const[ax,az]=axisPt(cc,P.x,P.z),dx=P.x-ax,dz=P.z-az,d=Math.hypot(dx,dz),th=cc.m.W/2+.35;if(d<th&&d>1e-3&&P.y<cc.m.H){const nx=P.x+dx/d*(th-d),nz=P.z+dz/d*(th-d);if(!solid(nx,nz,.3)){P.x=nx;P.z=nz}}}
-      P.g.position.set(P.x,P.y,P.z);P.g.rotation.set(0,P.h,0);
+      wpFace();P.g.position.set(P.x,P.y,P.z);P.g.rotation.set(0,P.h,0);
       P.moving=moving;if(moving&&P.y<=0){P.stepA=(P.stepA||0)+dt*(run?3.2:1.9);if(P.stepA>1){P.stepA=0;sfx('step',run)}}
     }
-    if(P.ch&&P.ch.mixer){const yaw=CS.yaw+Math.PI,walkp=!P.car&&P.moving;animChar(P.ch,dt,{always:1,run:!P.car&&IN.run>.5&&P.moving,ride:P.car&&P.car.m.type!=='plane'&&P.g.parent===P.car.body&&CS.mode!==2?ridePts(P.car):null,sit:P.car&&P.car.m.type==='bike'?(P.ch.acts.sit?0:.8):P.sitA||0,drive:!!(P.car&&P.car.m.type!=='plane'),steer:P.car?P.car.steerA||0:0,eat:P.seat&&P.seat.eat!=null,h:P.h,moving:walkp||!!P.car,ph:walkp?P.ph*.5:null,procPh:walkp?P.ph:null,procA:IN.run>.5?.65:.45,lx:P.car?null:P.x+Math.sin(yaw)*8,lz:P.z+Math.cos(yaw)*8,lr:400})}
+    if(P.ch&&P.ch.mixer){const yaw=CS.yaw+Math.PI,walkp=!P.car&&P.moving;animChar(P.ch,dt,{always:1,aim:wpAimOpt(),run:!P.car&&IN.run>.5&&P.moving,ride:P.car&&P.car.m.type!=='plane'&&P.g.parent===P.car.body&&CS.mode!==2?ridePts(P.car):null,sit:P.car&&P.car.m.type==='bike'?(P.ch.acts.sit?0:.8):P.sitA||0,drive:!!(P.car&&P.car.m.type!=='plane'),steer:P.car?P.car.steerA||0:0,eat:P.seat&&P.seat.eat!=null,h:P.h,moving:walkp||!!P.car,ph:walkp?P.ph*.5:null,procPh:walkp?P.ph:null,procA:IN.run>.5?.65:.45,lx:P.car?null:P.x+Math.sin(yaw)*8,lz:P.z+Math.cos(yaw)*8,lr:400})}
     ambient(dt);
     const dc=nearestCop(P.x,P.z),hold=perk('hassan')?7:11;
     if(S.stars>0){if(dc>80)calm+=dt;else calm=0;if(calm>hold){S.stars--;calm=0;if(!S.stars)msg('الدنيا هديت','الشرطة بطّلت تدور عليك',2)}
@@ -2410,7 +2635,7 @@ function frame(now){
     if(bustT>1.6){bustT=0;const f=Math.max(500,Math.round(S.money*.08));S.money=Math.max(0,S.money-f);S.stars=0;while(cops.length)removeCop(cops[0]);if(P.car)exitVehicle(true);if(M&&M.kind!=='escape')endMission(false,'الشرطة وقفتك');msg('الشرطة وقفتك','مخالفة ¥'+f.toLocaleString('en'),3)}
     for(const cn of coins){cn.rotation.z+=dt*3;if(Math.hypot(cn.position.x-P.x,cn.position.z-P.z)<2.6&&(!P.car||!(P.car.y>2))){const g=money(500);blip(990);msg('+¥'+g,'ين ذهبي',1.2);const[x,z]=coinSpot();cn.position.set(x,1.4,z)}}
     FR.on=S.story<STORY.length&&(!M||!!M.side);
-    if(FR.on){const[fx,fz]=STORY[S.story].at();FR.x=fx;FR.z=fz;FR.vis=true}else if(M&&M.story!=null)FR.vis=!!M.frVis;else if(M&&M.date){FR.vis=M.i===0;if(FR.vis){FR.x=HOME.x+7;FR.z=HOME.z-1}}else FR.vis=!!DLG;
+    if(FR.on){const[fx,fz]=STORY[S.story].at();FR.x=fx;FR.z=fz;FR.vis=true}else if(M&&M.story!=null)FR.vis=!!M.frVis;else if(M&&M.protect){FR.vis=!!M.st;FR.x=M.at[0];FR.z=M.at[1]}else if(M&&M.date){FR.vis=M.i===0;if(FR.vis){FR.x=HOME.x+7;FR.z=HOME.z-1}}else FR.vis=!!DLG;
     if(P.inside)FR.vis=false;
     const ride=!!(M&&M.pts&&M.pts[0]&&M.pts[0].hideF&&M.i>=1&&!M.frVis&&P.car&&P.car.m.type==='car');if(ride)FR.vis=true;
     for(const k in CFN){const c=CFN[k],av=cfAvail(k)&&!P.inside;if(av){const[x,z]=CFA[k]();c.x=x;c.z=z;const near=Math.hypot(x-cam.position.x,z-cam.position.z)<130;c.ch.g.visible=near;if(near){c.ch.g.position.set(x,0,z);const a=Math.atan2(P.x-x,P.z-z);c.h+=wrap(a-c.h)*Math.min(1,dt*3);c.ch.g.rotation.y=c.h;animChar(c.ch,dt,{h:c.h,moving:false,lx:P.x,lz:P.z,lr:400})}}else c.ch.g.visible=false}
@@ -2418,7 +2643,7 @@ function frame(now){
     if(ride&&FR.ch){const c=P.car;c.g.updateMatrixWorld(true);const v=v3(-c.m.W*.21,c.m.H*.34,-c.m.L*.05);c.body.localToWorld(v);if(FR.ch.cur!==FR.ch.acts.sit)sitAnim(FR.ch);FR.ch.g.position.set(v.x-Math.sin(c.h)*seatZ(FR.ch),v.y-seatOff(FR.ch),v.z-Math.cos(c.h)*seatZ(FR.ch));FR.ch.g.rotation.set(0,c.h,0);animChar(FR.ch,0,{h:c.h,sit:1,moving:false})}
     else if(FR.ch&&FR.ch.acts.sit&&FR.ch.cur===FR.ch.acts.sit&&!CUT)setAnim(FR.ch,'idle');
     bang.visible=FR.on&&FR.vis;if(bang.visible){bang.position.set(FR.x,2.55+Math.sin(tm*3)*.1,FR.z);bang.rotation.y=tm*2}
-    updMission(dt);
+    wpFrame(dt);updMission(dt);
     mkRing.rotation.z+=dt*2;mkRing.position.y=.4+Math.sin(tm*3)*.2;
     gpsT-=dt;if(gpsT<=0){gpsT=.5;updGPS()}
     const d=P.inside?curD:distOf(P.x,P.z);if(d!==curD){curD=d;$('tn').textContent=DN[d];$('toast').style.setProperty('--dc',DC[d]);$('toast').classList.add('show');toastT=2.4}

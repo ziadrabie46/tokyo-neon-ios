@@ -56,6 +56,11 @@
 - "Dude - LOD Man character" by Egunoff — CC BY 4.0 — https://sketchfab.com/3d-models/dude-lod-man-character-4ab926f1e07b487dae52eab0e167941e
 - "Gordon - LOD Man character" by Egunoff — CC BY 4.0 — https://sketchfab.com/3d-models/gordon-lod-man-character-38d97e79ef674f55834c7ceef70812a9
 - "Peter - LOD Man character" by Egunoff — CC BY 4.0 — https://sketchfab.com/3d-models/peter-lod-man-character-9e0ac71481c64583be270f1c444686ee
+- "Low-Poly G17" by TastyTony — CC BY 4.0 — https://sketchfab.com/3d-models/low-poly-g17-60efc54ac59e47d18bdff94b2f5144ff
+- "Low-Poly Desert Eagle" by TastyTony — CC BY 4.0 — https://sketchfab.com/3d-models/low-poly-desert-eagle-b81da261345f4462b2c4412352162287
+- "Low-Poly HK MP5" by TastyTony — CC BY 4.0 — https://sketchfab.com/3d-models/low-poly-hk-mp5-80980f757c2c463ebc73460a31611652
+- "Low-Poly Remington 870" by TastyTony — CC BY 4.0 — https://sketchfab.com/3d-models/low-poly-remington-870-8766498ce778479aa03c3b6078937510
+- "Low-Poly AKM" by TastyTony — CC BY 4.0 — https://sketchfab.com/3d-models/low-poly-akm-849b7cdf8622487485febc40db89e734
 
 Font: Cairo (SIL Open Font License 1.1), via Fontsource.
 Engine: three.js r128 (MIT).
