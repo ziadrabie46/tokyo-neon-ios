@@ -1205,8 +1205,14 @@ function updWeather(dt){
 const GL=THREE.GLTFLoader?new THREE.GLTFLoader():null,GLTF={};
 const MANIFEST=['w_pistol','w_deagle','w_smg','w_shotgun','w_rifle','andrew','paul','jessica','dude','gordon','peter','shop1','shop2','shop3','oldstore','jstore','res01','res03','vend','cherry','palm','oak','fairlt','bokaroo','lasley','lct07','canyon','armored','businessman','sophia','jpman','kana','kiri','negotiator','illinois','taxi','police','riverside','phoenix','van','ambulance','truck','bus','caferacer','scooter','plane','milano','fairsw','carter','doutrive','lightbody','hazer','mrman','father','oldman','golden','pigeon','crow','doe'];
 const TIPS=['اطلب عربيتك من الجراج، والسواق هيجيبهالك لحد عندك.','زور معبد أساكوسا والعجلة الكبيرة في شط أودايبا.','البنزينة فيها كونبيني تاكل منه.','اسحب بالماوس عشان تلف الكاميرا حواليك.','الطيارة بتقلع من مطار نيون جنوب المدينة.','اضغط M عشان تفتح الخريطة وتحط وجهة للـ GPS.','الغزلان بتعيش في حديقة يويوغي، روح زورها.','نام في البيت عشان تحفظ اللعب وتشحن طاقتك.','الشخصيات الجديدة بتتفتح مع مهمات القصة.','الإشارة لما تكون حمرا، العربيات بتقف. وإنت كمان!'];
+// phones: smaller copies of the model textures (playable characters 512/256, everything else 256/128) so the game stays far below the memory limit
+const TXL=(TOUCH||DEV!=='high')?(DEV==='low'?[256,128]:[512,256]):null;
+function shrinkTex(g,id){if(!TXL||!g.scene)return;const seen=new Set(),hero=Object.values(PCH).some(c=>c.model===id),dv=TOUCH&&!hero?2:1;g.scene.traverse(o=>{if(!o.material)return;for(const m of(Array.isArray(o.material)?o.material:[o.material]))for(const k of['map','normalMap','aoMap','roughnessMap','metalnessMap','emissiveMap','alphaMap','bumpMap']){const t=m[k];if(!t||seen.has(t))continue;seen.add(t);
+  const im=t.image,L=((k==='map'||k==='emissiveMap'||k==='alphaMap')?TXL[0]:TXL[1])/dv;if(!im||!im.width||Math.max(im.width,im.height)<=L)continue;
+  const key=im,cl=shrinkTex.c||(shrinkTex.c=new WeakMap()),old=cl.get(key);if(old&&old.width<=L){t.image=old;t.needsUpdate=true;continue}
+  const f=L/Math.max(im.width,im.height),c=document.createElement('canvas');c.width=Math.max(1,Math.round(im.width*f));c.height=Math.max(1,Math.round(im.height*f));c.getContext('2d').drawImage(im,0,0,c.width,c.height);cl.set(key,c);t.image=c;t.needsUpdate=true}})}
 function loadModels(onP){if(!GL)return Promise.resolve();let n=0;const q=[...MANIFEST];
-  const one=id=>fetch('models/'+id+'.glb').then(r=>{if(!r.ok)throw new Error(r.status);return r.arrayBuffer()}).then(buf=>new Promise(res=>{GL.parse(buf,'',g=>{GLTF[id]=g;res()},e=>{console.warn('model',id,e);res()})})).catch(e=>console.warn('model',id,e));
+  const one=id=>fetch('models/'+id+'.glb').then(r=>{if(!r.ok)throw new Error(r.status);return r.arrayBuffer()}).then(buf=>new Promise(res=>{GL.parse(buf,'',g=>{GLTF[id]=g;try{shrinkTex(g,id)}catch(e){console.warn('shrink',id,e)}res()},e=>{console.warn('model',id,e);res()})})).catch(e=>console.warn('model',id,e));
   const worker=async()=>{while(q.length){const id=q.shift();await one(id);n++;onP(n/MANIFEST.length,id)}};
   return Promise.all([worker(),worker(),worker(),worker()])}
 
@@ -2103,7 +2109,7 @@ const updMB=n=>n<1048576?Math.max(1,Math.round(n/1024))+' ك.ب':(n/1048576).toF
 function updShow(t,s,cls){const B=$('mUpd');B.hidden=false;$('mUpdT').textContent=t;$('mUpdS').textContent=s||'';B.classList.toggle('busy',cls==='busy')}
 window.__upd=m=>{if(!m)return;
   if(m.t==='info'){UPD.info=m;if(m.build>m.cur&&m.store){updShow('في نسخة جديدة '+m.name,'نزّلها من itch.io (التحديث ده محتاج تثبيت جديد)');UPD.st='store'}
-    else if(m.avail){updShow('حدّث اللعبة','نسخة '+m.name+' · '+updMB(m.size||0));if(started&&!UPD.told){UPD.told=true;setTimeout(()=>msg('في تحديث جديد للعبة!','حدّثه من القايمة الرئيسية',3.5),2500)}}}
+    else if(m.avail){updShow('حدّث اللعبة','نسخة '+m.name+' · '+updMB(m.size||0));}}
   else if(m.t==='prog'){updShow('بيتحمّل التحديث…',Math.round(m.p*100)+'% · متقفلش اللعبة','busy')}
   else if(m.t==='done'){UPD.st='done';try{if(started)save()}catch(e){}updShow('التحديث خلص!','بنعيد تشغيل اللعبة…','busy');setTimeout(()=>UPD.b.send('apply'),1200)}
   else if(m.t==='err'){if(UPD.st==='dl'){UPD.st='idle';updShow('حدّث اللعبة','حصلت مشكلة في التحميل · دوس تاني')}}};
@@ -2458,7 +2464,7 @@ function updMenu(){const hs=hasSave();$('mPlayT').textContent=started?'كمّل'
   const un=Object.keys(PCH).filter(k=>S.story>=PCH[k].unlock).length;$('mCharS').textContent=un+' من '+Object.keys(PCH).length}
 function showMenu(){if(AC&&!INTRO)musPlay(.42);inMenu=true;paused=true;closeAll();$('menu').hidden=false;document.body.classList.remove('playing');updMenu();$('mPlay').focus({preventScroll:true})}
 function startGame(){if(!worldReady)return;musPlay(0);$('menu').hidden=true;inMenu=false;paused=false;initAudio();try{AC&&AC.resume()}catch(e){}
-  if(!started){started=true;setupPlayer();curD='';updKeys();if(SET.wx!=='auto')setWeather(SET.wx);CS.yaw=P.h+Math.PI;if(CRASHED)setTimeout(()=>msg('قللنا الجودة شوية','عشان اللعبة متقفلش تاني · تقدر تغيرها من الإعدادات',4),4500);if(S.story===0&&!S.pro&&!S.done)startPro();else if(S.story===0)msg('أهلاً يا '+PCH[S.char].name,PCH[FR.key].name+' مستنيك جنب البيت (العلامة الدهبي)',4)}
+  if(!started){started=true;setupPlayer();curD='';updKeys();if(SET.wx!=='auto')setWeather(SET.wx);CS.yaw=P.h+Math.PI;if(S.story===0&&!S.pro&&!S.done)startPro();else if(S.story===0)msg('أهلاً يا '+PCH[S.char].name,PCH[FR.key].name+' مستنيك جنب البيت (العلامة الدهبي)',4)}
   document.body.classList.add('playing')}
 let confirmNew=false;
 $('mPlay').onclick=startGame;
