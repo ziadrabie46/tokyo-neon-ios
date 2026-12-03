@@ -72,14 +72,38 @@ final class Updater: NSObject, WKScriptMessageHandler {
         guard let d = try? Data(contentsOf: url) else { return nil }
         return (try? JSONSerialization.jsonObject(with: d)) as? [String: Any]
     }
-    private var bundled: [String: Any] { Updater.json(Bundle.main.resourceURL!.appendingPathComponent("Game/manifest.json")) ?? [:] }
-    private var current: [String: Any] { Updater.json(Updater.gameDir.appendingPathComponent("manifest.json")) ?? bundled }
+    private var bundled: [String: Any] {
+        let u: URL = Bundle.main.resourceURL!.appendingPathComponent("Game/manifest.json")
+        return Updater.json(u) ?? [:]
+    }
+    private var current: [String: Any] {
+        let u: URL = Updater.gameDir.appendingPathComponent("manifest.json")
+        if let j = Updater.json(u) { return j }
+        return bundled
+    }
+    private static func int(_ o: [String: Any], _ k: String, _ d: Int) -> Int {
+        if let v = o[k] as? Int { return v }
+        return d
+    }
+    private static func files(_ o: [String: Any]) -> [String: [String: Any]] {
+        if let f = o["files"] as? [String: [String: Any]] { return f }
+        return [:]
+    }
+    private static func hash(_ f: [String: [String: Any]], _ k: String) -> String? {
+        guard let e = f[k] else { return nil }
+        return e["h"] as? String
+    }
+    private static func size(_ f: [String: [String: Any]], _ k: String) -> Int {
+        guard let e = f[k] else { return 0 }
+        return Updater.int(e, "s", 0)
+    }
 
     /// Called once per launch, before the page loads.
     func boot() {
         guard fm.fileExists(atPath: Updater.gameDir.path) else { return }
-        let ob = (Updater.json(Updater.gameDir.appendingPathComponent("manifest.json"))?["build"] as? Int) ?? 0
-        let bb = (bundled["build"] as? Int) ?? 0
+        let om: [String: Any] = Updater.json(Updater.gameDir.appendingPathComponent("manifest.json")) ?? [:]
+        let ob: Int = Updater.int(om, "build", 0)
+        let bb: Int = Updater.int(bundled, "build", 0)
         let fails = ud.integer(forKey: "updFails")
         if ob <= bb || fails >= 2 { try? fm.removeItem(at: Updater.gameDir); ud.set(0, forKey: "updFails") }
         else { ud.set(fails + 1, forKey: "updFails") }
@@ -111,15 +135,18 @@ final class Updater: NSObject, WKScriptMessageHandler {
 
     /// (files to download, files to keep from the current update); files equal to the bundled ones are skipped.
     private func plan(_ r: [String: Any]) -> ([String], [String]) {
-        let rf = r["files"] as? [String: [String: Any]] ?? [:]
-        let bf = bundled["files"] as? [String: [String: Any]] ?? [:]
-        let isUpd = fm.fileExists(atPath: Updater.gameDir.appendingPathComponent("manifest.json").path)
-        let cf = isUpd ? (current["files"] as? [String: [String: Any]] ?? [:]) : [:]
-        var dl: [String] = [], keep: [String] = []
-        for (k, v) in rf {
-            let h = v["h"] as? String ?? ""
-            if (bf[k]?["h"] as? String) == h { continue }
-            if (cf[k]?["h"] as? String) == h, fm.fileExists(atPath: Updater.gameDir.appendingPathComponent(k).path) { keep.append(k); continue }
+        let rf: [String: [String: Any]] = Updater.files(r)
+        let bf: [String: [String: Any]] = Updater.files(bundled)
+        let isUpd: Bool = fm.fileExists(atPath: Updater.gameDir.appendingPathComponent("manifest.json").path)
+        var cf: [String: [String: Any]] = [:]
+        if isUpd { cf = Updater.files(current) }
+        var dl: [String] = []
+        var keep: [String] = []
+        for k in rf.keys {
+            guard let h = Updater.hash(rf, k) else { continue }
+            if Updater.hash(bf, k) == h { continue }
+            let local: String = Updater.gameDir.appendingPathComponent(k).path
+            if Updater.hash(cf, k) == h && fm.fileExists(atPath: local) { keep.append(k); continue }
             dl.append(k)
         }
         return (dl, keep)
@@ -131,20 +158,30 @@ final class Updater: NSObject, WKScriptMessageHandler {
             let d = try await fetch("manifest.json?t=\(Int(Date().timeIntervalSince1970))")
             guard let r = (try JSONSerialization.jsonObject(with: d)) as? [String: Any] else { throw URLError(.cannotParseResponse) }
             remote = r
-            let rb = r["build"] as? Int ?? 0, cb = current["build"] as? Int ?? 0
-            let rf = r["files"] as? [String: [String: Any]] ?? [:]
-            let size = plan(r).0.reduce(0) { $0 + ((rf[$1]?["s"] as? Int) ?? 0) }
-            send(["t": "info", "cur": cb, "build": rb, "name": r["name"] as? String ?? "", "store": (r["minNative"] as? Int ?? 1) > Updater.native, "avail": rb > cb, "size": size])
+            let rb: Int = Updater.int(r, "build", 0)
+            let cb: Int = Updater.int(current, "build", 0)
+            let rf: [String: [String: Any]] = Updater.files(r)
+            var size: Int = 0
+            for k in plan(r).0 { size += Updater.size(rf, k) }
+            let store: Bool = Updater.int(r, "minNative", 1) > Updater.native
+            let avail: Bool = rb > cb
+            let name: String = (r["name"] as? String) ?? ""
+            var o: [String: Any] = [:]
+            o["t"] = "info"; o["cur"] = cb; o["build"] = rb; o["name"] = name; o["store"] = store; o["avail"] = avail; o["size"] = size
+            send(o)
         } catch { send(["t": "err", "e": "\(error)"]) }
     }
 
     private func start() async {
-        guard !busy, let r = remote, (r["minNative"] as? Int ?? 1) <= Updater.native else { return }
+        guard !busy, let r = remote else { return }
+        if Updater.int(r, "minNative", 1) > Updater.native { return }
         busy = true
         defer { busy = false }
         do {
-            let (dl, keep) = plan(r)
-            let rf = r["files"] as? [String: [String: Any]] ?? [:]
+            let p = plan(r)
+            let dl: [String] = p.0
+            let keep: [String] = p.1
+            let rf: [String: [String: Any]] = Updater.files(r)
             try? fm.removeItem(at: Updater.stageDir)
             try fm.createDirectory(at: Updater.stageDir, withIntermediateDirectories: true)
             for k in keep {
@@ -152,25 +189,34 @@ final class Updater: NSObject, WKScriptMessageHandler {
                 try fm.createDirectory(at: to.deletingLastPathComponent(), withIntermediateDirectories: true)
                 try fm.copyItem(at: Updater.gameDir.appendingPathComponent(k), to: to)
             }
-            let total = max(1, dl.reduce(0) { $0 + ((rf[$1]?["s"] as? Int) ?? 0) })
-            var done = 0
+            var total: Int = 1
+            for k in dl { total += Updater.size(rf, k) }
+            var done: Int = 0
             for k in dl {
-                let h = rf[k]?["h"] as? String ?? ""
-                let enc = k.split(separator: "/").map { String($0).addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? String($0) }.joined(separator: "/")
-                let d = try await fetch(enc + "?v=" + h)
-                let got = Insecure.SHA1.hash(data: d).map { String(format: "%02x", $0) }.joined()
+                let h: String = Updater.hash(rf, k) ?? ""
+                var parts: [String] = []
+                for seg in k.split(separator: "/") {
+                    let s0: String = String(seg)
+                    parts.append(s0.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? s0)
+                }
+                let enc: String = parts.joined(separator: "/")
+                let d: Data = try await fetch(enc + "?v=" + h)
+                var got: String = ""
+                for byte in Insecure.SHA1.hash(data: d) { got += String(format: "%02x", byte) }
                 guard got == h else { throw URLError(.cannotDecodeContentData) }
                 let to = Updater.stageDir.appendingPathComponent(k)
                 try fm.createDirectory(at: to.deletingLastPathComponent(), withIntermediateDirectories: true)
                 try d.write(to: to)
                 done += d.count
-                send(["t": "prog", "p": min(1.0, Double(done) / Double(total))])
+                let frac: Double = min(1.0, Double(done) / Double(total))
+                send(["t": "prog", "p": frac])
             }
             try JSONSerialization.data(withJSONObject: r).write(to: Updater.stageDir.appendingPathComponent("manifest.json"))
             try? fm.removeItem(at: Updater.gameDir)
             try fm.moveItem(at: Updater.stageDir, to: Updater.gameDir)
             ud.set(0, forKey: "updFails")
-            send(["t": "done", "build": r["build"] as? Int ?? 0])
+            let nb: Int = Updater.int(r, "build", 0)
+            send(["t": "done", "build": nb])
         } catch {
             try? fm.removeItem(at: Updater.stageDir)
             send(["t": "err", "e": "\(error)"])
