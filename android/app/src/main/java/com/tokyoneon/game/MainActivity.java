@@ -19,6 +19,7 @@ import androidx.webkit.WebViewClientCompat;
 
 public class MainActivity extends Activity {
     private WebView web;
+    private Updater upd;
     private TextToSpeech tts;
     private boolean ttsOk = false;
 
@@ -40,10 +41,14 @@ public class MainActivity extends Activity {
             getWindow().getAttributes().layoutInDisplayCutoutMode =
                 WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
         }
+        web = new WebView(this);
+        upd = new Updater(this, web);
+        upd.boot();
+        // downloaded update files first, then the files bundled in the APK
         final WebViewAssetLoader loader = new WebViewAssetLoader.Builder()
+            .addPathHandler("/", path -> upd.serve(path))
             .addPathHandler("/", new WebViewAssetLoader.AssetsPathHandler(this))
             .build();
-        web = new WebView(this);
         web.setBackgroundColor(Color.BLACK);
         WebSettings s = web.getSettings();
         s.setJavaScriptEnabled(true);
@@ -70,6 +75,7 @@ public class MainActivity extends Activity {
             }
         });
         web.addJavascriptInterface(new TTSBridge(), "AndroidTTS");
+        web.addJavascriptInterface(upd, "AndroidUpd");
         setContentView(web);
         hideBars();
         if (state != null) web.restoreState(state);

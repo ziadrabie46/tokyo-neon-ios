@@ -48,3 +48,17 @@ python3 -c "import re;s=open('Game/index.html').read();open('/tmp/m.js','w').wri
 2. Commit, then `git push origin HEAD`.
 3. Wait for the "Build IPA", "Build APK", "Build Windows" and "Web version" workflows (`gh run list`) to succeed.
 4. Report the version number and the list of changes to the owner.
+
+## In-game updates (since v28)
+
+The installed apps (iOS, Android, Windows) update themselves from inside the game. This is how it works:
+
+- **What CI publishes:** `dev/mkmanifest.py` writes `Game/manifest.json`, which holds the build number (`versionCode`) plus the size and sha1 of every game file. CI runs it in every workflow, and the "Web version" workflow publishes `Game/` with the manifest to the `gh-pages` branch.
+- **What the apps do:** each app compares its own manifest with `https://raw.githubusercontent.com/ziadrabie46/tokyo-neon-ios/gh-pages/manifest.json`. When the build number is higher, an "حدّث اللعبة" button appears in the main menu, and only the changed files are downloaded.
+  - Native code: `android/.../Updater.java`, `Sources/App.swift` (class `Updater`) and `windows/updater.js`.
+- **So every release MUST bump `versionCode`.** Without it, no player gets the update.
+- **Native changes:** changing the wrappers themselves (Java/Swift/Electron) cannot be delivered in-game. When a game change needs new native code:
+  1. Raise `NATIVE` in the three updater files.
+  2. Raise `dev/NATIVE_MIN`.
+  3. Older apps will then tell players to download the new version from itch.io.
+- **Safety:** a broken update rolls itself back. The game calls `ok` once the world has loaded; after 2 launches without reaching it, the downloaded files are deleted.

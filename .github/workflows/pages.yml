@@ -13,6 +13,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Game manifest (used by in-game updates)
+        run: python3 dev/mkmanifest.py
       - name: Publish Game folder to gh-pages branch
         run: |
           mkdir site && cp -r Game/. site/ && touch site/.nojekyll

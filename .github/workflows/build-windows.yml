@@ -13,6 +13,9 @@ jobs:
       ITCH_TARGET: ${{ vars.ITCH_TARGET || 'ziadgg/tokyoneon' }}
     steps:
       - uses: actions/checkout@v4
+      - name: Game manifest (used by in-game updates)
+        shell: bash
+        run: python dev/mkmanifest.py
       - uses: actions/setup-node@v4
         with:
           node-version: '20'

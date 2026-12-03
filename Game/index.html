@@ -99,6 +99,7 @@ body.playing .hud{opacity:1}
 #menu .jp{text-align:right}
 .mb{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:54px;padding:0 20px;border-radius:14px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.07);color:#fff;font-weight:900;font-size:19px;cursor:pointer;text-align:right;transition:background .15s,transform .15s,border-color .15s}
 .mb small{font-weight:700;font-size:13px;color:#b8b0d4}
+#menu .mb.upd{background:rgba(111,191,87,.3)!important;border:1px solid #6fbf57!important;border-radius:12px;padding:8px 14px;color:#fff}#menu .mb.upd small{color:#e3ffd6!important;opacity:1!important}.mb.upd.busy{opacity:.85;cursor:progress}#mVer{font:700 12px Cairo,sans-serif;color:#8a84a6;text-align:right;margin-top:4px;min-height:1em}
 .mb:hover,.mb:focus-visible{background:rgba(41,231,255,.16);border-color:#29e7ff;transform:translateX(-4px);outline:none}
 .mb.pri{background:#ff2e88;border-color:#ff2e88;box-shadow:0 0 26px rgba(255,46,136,.5)}
 .mb.pri small{color:#ffe0ef}
@@ -375,6 +376,8 @@ body.photo .hud,body.photo #touch,body.photo #xh{display:none!important}
   <button class="mb" id="mChars" type="button"><span>الشخصيات</span><small id="mCharS">2 من 4</small></button>
   <button class="mb" id="mSet" type="button"><span>الإعدادات</span><small>الجودة، الصوت، الطقس</small></button>
   <button class="mb" id="mHelp" type="button"><span>طريقة اللعب</span><small>الأزرار</small></button>
+  <button class="mb upd" id="mUpd" type="button" hidden><span id="mUpdT">حدّث اللعبة</span><small id="mUpdS"></small></button>
+  <div id="mVer"></div>
 </div></div>
 
 <div class="ov modal" id="pChars" hidden><div class="card"><h2>الشخصيات</h2><p class="sub">اختار مين تلعب بيه. الشخصيات المقفولة بتتفتح لما تخلّص مهمات القصة.</p><div class="chg" id="chg"></div><button class="x" type="button" data-close>تمام</button></div></div>
@@ -2090,6 +2093,25 @@ function endPro(){const Q=PRO;if(!Q)return;PRO=null;shutUp();const F=$('fade');F
     msg('أهلاً يا '+PCH[S.char].name,'كلّم '+PCH[FR.key].name+' (العلامة الدهبي) واضغط E',4.5)},500)}
 $('skip').addEventListener('click',()=>{if(PRO)endPro()});
 
+// ========== in-game updates (phone/PC apps): new game files are downloaded from inside the game and installed from the menu
+const UPD=(()=>{let b=null;try{
+  if(window.AndroidUpd)b={send:c=>{try{c==='ok'?AndroidUpd.bootOk():AndroidUpd[c]()}catch(e){}}};
+  else if(window.webkit&&webkit.messageHandlers&&webkit.messageHandlers.upd)b={send:c=>{try{webkit.messageHandlers.upd.postMessage(c)}catch(e){}}};
+  else if(window.tnUpd){b={send:c=>tnUpd.send(c)};tnUpd.on(m=>window.__upd(m))}}catch(e){}
+  return{b,st:'idle',info:null,told:false}})();
+const updMB=n=>n<1048576?Math.max(1,Math.round(n/1024))+' ك.ب':(n/1048576).toFixed(1)+' ميجا';
+function updShow(t,s,cls){const B=$('mUpd');B.hidden=false;$('mUpdT').textContent=t;$('mUpdS').textContent=s||'';B.classList.toggle('busy',cls==='busy')}
+window.__upd=m=>{if(!m)return;
+  if(m.t==='info'){UPD.info=m;if(m.build>m.cur&&m.store){updShow('في نسخة جديدة '+m.name,'نزّلها من itch.io (التحديث ده محتاج تثبيت جديد)');UPD.st='store'}
+    else if(m.avail){updShow('حدّث اللعبة','نسخة '+m.name+' · '+updMB(m.size||0));if(started&&!UPD.told){UPD.told=true;setTimeout(()=>msg('في تحديث جديد للعبة!','حدّثه من القايمة الرئيسية',3.5),2500)}}}
+  else if(m.t==='prog'){updShow('بيتحمّل التحديث…',Math.round(m.p*100)+'% · متقفلش اللعبة','busy')}
+  else if(m.t==='done'){UPD.st='done';try{if(started)save()}catch(e){}updShow('التحديث خلص!','بنعيد تشغيل اللعبة…','busy');setTimeout(()=>UPD.b.send('apply'),1200)}
+  else if(m.t==='err'){if(UPD.st==='dl'){UPD.st='idle';updShow('حدّث اللعبة','حصلت مشكلة في التحميل · دوس تاني')}}};
+$('mUpd').onclick=()=>{if(!UPD.b||!UPD.info)return;if(UPD.st==='store')return msg('التحديث ده محتاج تنزيل','نزّل النسخة الجديدة من صفحة اللعبة على itch.io',4);
+  if(UPD.st!=='idle')return;UPD.st='dl';updShow('بيتحمّل التحديث…','0%','busy');UPD.b.send('start')};
+function updBoot(){fetch('manifest.json',{cache:'no-store'}).then(r=>r.json()).then(j=>{$('mVer').textContent='نسخة '+j.name}).catch(()=>{});
+  if(!UPD.b)return;UPD.b.send('ok');if(navigator.onLine!==false)setTimeout(()=>UPD.b.send('check'),1500)}
+
 function spawnWorld(){
   try{buildProps()}catch(e){console.warn('props',e)}
   setTimeout(()=>{
@@ -2123,7 +2145,7 @@ function spawnWorld(){
   for(let k=0;k<6;k++){if(!CHT.doe)break;const ch=makeChar('doe',{walk:'Walk',eat:'Stand_Eating_01',idle:'Stand_Idle_02'});const d={ch,x:rrR(PARK.x0,PARK.x1),z:rrR(PARK.z0,PARK.z1),h:R()*6,tx:0,tz:0,st:'idle',t:R()*4};d.tx=d.x;d.tz=d.z;setAnim(ch,'idle');deers.push(d)}
   for(let k=0;k<2;k++){const c=makeVehicle('plane');c.ang=R()*6;c.rad=420+k*180;c.alt=170+k*60;c.spdA=.05+k*.012;skyPlanes.push(c)}
   airPlane=makeVehicle('plane');airPlane.x=AIRP.x;airPlane.z=AIRP.z;airPlane.h=Math.PI/2;sync(airPlane);cars.push(airPlane);
-  worldReady=true;
+  worldReady=true;setTimeout(()=>{try{updBoot()}catch(e){}},0);
 }
 function spotBird(bd){const L=bd.ch.g;if(bd.crow){const p=rpick(TLP);L.position.set(p[0],p[1],p[2])}else{if(R()<.5){L.position.set(rrR(PARK.x0,PARK.x1),.15,rrR(PARK.z0,PARK.z1))}else{const b=rpick(blocks);const[x,z]=pedPos(b,R()*264,R()*2);L.position.set(x,.2,z)}}L.rotation.set(0,R()*6,0);bd.fly=0}
 

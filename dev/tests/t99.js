@@ -1,0 +1,11 @@
+const {chromium}=require('playwright');(async()=>{const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+const p=await (await b.newContext({viewport:{width:800,height:450}})).newPage();const errs=[];p.on('pageerror',e=>errs.push(e.message));
+await p.addInitScript(()=>{window.__sent=[];let cb=null;window.tnUpd={send:c=>{__sent.push(c);setTimeout(()=>{if(c==='check')cb({t:'info',cur:27,build:28,name:'28.0',store:false,avail:true,size:2400000});
+  if(c==='start'){let k=0;const iv=setInterval(()=>{k+=.25;cb({t:'prog',p:Math.min(1,k)});if(k>=1){clearInterval(iv);cb({t:'done',build:28})}},300)}},200)},on:f=>cb=f}});
+await p.goto('http://localhost:8791/index.html');await p.evaluate(()=>{localStorage.setItem('tn_set',JSON.stringify({dev:'mid',q:'med',wx:'clear',mus:0,voice:0,vol:0}))});await p.reload();
+await p.waitForFunction(()=>!document.getElementById('tap').hidden,null,{timeout:550000});await p.click('#tap');await p.waitForTimeout(800);await p.click('#skip');await p.waitForTimeout(3500);
+console.log('sent',await p.evaluate(()=>__sent.join(',')),'btn',await p.evaluate(()=>[document.getElementById('mUpd').hidden,document.getElementById('mUpdT').textContent,document.getElementById('mUpdS').textContent,document.getElementById('mVer').textContent].join(' | ')));
+await p.screenshot({path:'upd1.png'});
+await p.click('#mUpd');await p.waitForTimeout(700);console.log('prog',await p.evaluate(()=>document.getElementById('mUpdT').textContent+' '+document.getElementById('mUpdS').textContent));await p.screenshot({path:'upd2.png'});
+await p.waitForTimeout(3000);console.log('end',await p.evaluate(()=>document.getElementById('mUpdT').textContent+' '+document.getElementById('mUpdS').textContent+' sent='+__sent.join(',')));
+console.log(errs.join('\n')||'no errors');await b.close()})();
