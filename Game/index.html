@@ -1469,7 +1469,7 @@ const SAVEK='tn_save3',NEWSAVE=()=>({money:4000,done:0,owned:['kiri','scooter'],
 let S={...NEWSAVE(),...LS.get(SAVEK,{}),stars:0};
 if(!PCH[S.char])S.char='zigoon';
 const hasSave=()=>!!LS.get(SAVEK,null);
-function save(){LS.set(SAVEK,{love:S.love,inv:S.inv,cs:S.cs,msgDay:S.msgDay,money:S.money,done:S.done,owned:S.owned,story:S.story,day:S.day,min:S.min,hunger:S.hunger,energy:S.energy,char:S.char,wp:S.wp,wm:S.wm,arm:S.arm||0,med:S.med||0,outfit:S.outfit||{},mods:S.mods||{},houses:S.houses||[],biz:S.biz||[],bizDay:S.bizDay,st:S.st||{},ach:S.ach||[],fit:S.fit||0,ch2:S.ch2||0,pro:S.pro||0})}
+function save(){LS.set(SAVEK,{love:S.love,inv:S.inv,cs:S.cs,msgDay:S.msgDay,money:S.money,done:S.done,owned:S.owned,story:S.story,day:S.day,min:S.min,hunger:S.hunger,energy:S.energy,char:S.char,wp:S.wp,wm:S.wm,arm:S.arm||0,med:S.med||0,outfit:S.outfit||{},mods:S.mods||{},houses:S.houses||[],biz:S.biz||[],bizDay:S.bizDay,st:S.st||{},ach:S.ach||[],fit:S.fit||0,ch2:S.ch2||0,pro:S.pro||0,dg:S.dg||'',dgs:S.dgs||0})}
 let calm=0,bustT=0,spawnCD=0,starCD=0,curD='',msgT=0,toastT=0,camLT=0,tm=0,envT=0,weatherH=-1,worldReady=false;
 function msg(a,b,t){$('m1').textContent=a;$('m2').textContent=b||'';$('msg').classList.add('show');msgT=t||2.6}
 function addStar(n){if(starCD>0&&n<2)return;if(!S.stars)setTimeout(()=>react('cops',null,true),600);S.stars=Math.min(5,S.stars+n);calm=0;starCD=2}
@@ -2018,14 +2018,19 @@ const CH2=[
  {t:'المصوّر المجهول',l:[['f','فيه واحد بيصوّرنا من ساعة ما خرجنا!'],['p','استني… هو ده اللي في العربية الرمادي. هلحقه.']],make:()=>{const c=makeVehicle('milano'),[i,j]=nearNode(P.x,P.z),d=dirsAt(i,j,-1)[0]??0;c.x=rc(i)+DV[d][0]*40;c.z=rc(j)+DV[d][1]*40;c.h=Math.atan2(...DV[d]);c.thief=true;c.stuck=0;c.rev=0;sync(c);cars.push(c);return{kind:'chase',target:c,catchT:0,timer:120,reward:8000}},e:[['f','طلع صحفي… مسح الصور. أحسن.']]},
  {t:'دين قديم',l:[['f','العصابة اللي في روبونجي بتقول إن صاحب الكافيه عليه دين ليهم.'],['p','مفيش حد هيتهدد في المنطقة دي تاني.']],make:()=>{const[x,z]=crossAt('roppongi');return{kind:'combat',combat:true,at:[x,z],waves:[[4,'pistol'],[4,'smg']],reward:14000,st:0,wi:0,frHp:100,diff:1.25}},e:[['f','إنت مجنون… بس شكراً.']]},
  {t:'سباق على الحب',l:[['f','واحد من سواقين الشارع اتحدّاك قدامي.'],['p','خليه يحصّلني لو يقدر.']],race:1,e:[['f','كسبت! كنت عارفة.']]},
- {t:'الخاتم',l:[['p','عايز أقولك حاجة مهمة… بس مش هنا. تعالي معايا للمعبد.'],['f','ماشي… قلقتني!']],make:()=>({kind:'seq',pts:[{p:[SHRP[0],SHRP[1]+6],t:'روح للمعبد في أساكوسا'}],reward:20000}),e:[['p','لوجيه… تتجوزيني؟'],['f','أيوه! ألف مرة أيوه!'],['p','طوكيو كلها بقت بتاعتنا.']],fin:1}];
+ {t:'الخاتم',l:[['p','عايز أقولك حاجة مهمة… بس مش هنا. تعالي معايا للمعبد.'],['f','ماشي… قلقتني!']],make:()=>({kind:'seq',pts:[{p:[SHRP[0],SHRP[1]+6],t:'روح للمعبد في أساكوسا'}],reward:20000}),e:[['p','لوجيه… تتجوزيني؟'],['f','أيوه! ألف مرة أيوه!'],['p','طوكيو كلها بقت بتاعتنا.']],fin:1},
+ {t:'دعوات الفرح',l:[['f','لازم نوزّع دعوات الفرح على صحابنا قبل آخر الأسبوع!'],['p','هاتي الدعوات، هلفّ بيها المدينة كلها.']],make:()=>({kind:'collect',pts:Array.from({length:5},(_, i)=>({p:spot(['shinjuku','akiba','shibuya','ginza','roppongi'][i])})),timer:220,after:{p:[HOME.x+7,HOME.z-1],t:'ارجع البيت'},reward:9000}),e:[['f','كله وصل؟ كين قال إنه جاي بعربيته الجديدة!'],['p','وحسن قال هيعمل أحلى صينية بسبوسة.']]},
+ {t:'بدلة الفرح',l:[['f','الترزي في غينزا خلّص البدلة. روح قيسها!'],['p','وأنا راجع هعدّي أجيب الورد من شيبويا.']],make:()=>({kind:'seq',pts:[{p:spot('ginza'),t:'قيس البدلة عند الترزي في غينزا (اقف 3 ثواني)',hold:3},{p:spot('shibuya'),t:'خد ورد الفرح من شيبويا',time:120},{p:[HOME.x+7,HOME.z-1],t:'رجّع البدلة والورد للبيت',time:140}],timer:0,reward:11000}),e:[['f','الورد تحفة… وإنت هتبقى أشيك عريس في طوكيو.']]},
+ {t:'بابا كريم',l:[['p','بابا كريم جاي من القاهرة النهارده عشان الفرح!'],['f','روح استقبله في المطار، وأنا هجهّز البيت.']],make:()=>({kind:'seq',pts:[{p:[AIRP.x-8,AIRP.z],t:'استقبل بابا كريم في مطار نيون (استناه 3 ثواني)',hold:3},{p:[HOME.x+7,HOME.z-1],t:'وصّل بابا كريم للبيت',time:170}],timer:0,reward:13000}),e:[['f','أهلاً يا عمو! طوكيو نوّرت.'],['p','بابا قالي إنه فخور بيا… أول مرة يقولها.']]},
+ {t:'حماية الفرح',l:[['f','العصابة اللي ضربناها في روبونجي ناويين يخرّبوا الفرح!'],['p','مش هيقرّبوا. استنيني هنا، أنا رايحلهم.']],make:()=>{const[x,z]=crossAt('shibuya');return{kind:'combat',combat:true,at:[x,z],waves:[[4,'pistol'],[5,'smg']],reward:18000,st:0,wi:0,frHp:100,diff:1.3}},e:[['f','خلاص؟ محدش هيضايقنا تاني؟'],['p','خلاص. الفرح بكرة، ومحدش هيوقفه.']]},
+ {t:'ليلة الفرح',l:[['f','النهارده اليوم… أنا متوترة أوي!'],['p','وأنا كمان. يلا على المعبد، كل الناس مستنيانا.']],make:()=>({kind:'seq',pts:[{p:[SHRP[0],SHRP[1]+6],t:'روح للمعبد في أساكوسا، الفرح هناك',time:200},{p:[SHRP[0]+2,SHRP[1]+6],t:'اقف قدام المعبد مع العروسة (4 ثواني)',hold:4}],timer:0,reward:50000}),fw:1,e:[['f','مبروك علينا!'],['p','من أول يوم في طوكيو وأنا عارف إنها هتبقى إنتي.'],['f','بص فوق… الألعاب النارية دي عشانّا!']],fin:2}];
 function ch2Avail(){return S.story>=STORY.length&&(S.ch2||0)<CH2.length&&!M}
 function startCh2(){const i=S.ch2||0,C=CH2[i];if(!C)return;FR.x=HOME.x+7;FR.z=HOME.z-1;
   talk(C.l,()=>{if(C.race){if(!P.car){const c=giveNear('hazer');msg('اركب العربية','واقف جنبك',1.6);M={title:C.t,kind:'seq',pts:[{p:[rc(SN[0]),rc(SN[1])],t:'روح لتقاطع شيبويا بعربية وابدأ السباق (E)'}],i:0,timer:0,reward:0,ch2:i};showPt();return}startRace();if(M){M.title=C.t;M.ch2=i}return}
-    const m=C.make();M={title:C.t,i:0,timer:m.timer||0,...m,ch2:i};if(m.kind==='seq')showPt();else if(m.kind==='combat'){setMk(m.at[0],m.at[1],0xff3040,true);updGPS()}else updGPS();say(C.t,'narr')})}
-function ch2End(ok,m){if(m.ch2==null)return;const C=CH2[m.ch2];if(ok&&C.race&&m.kind==='seq'){setTimeout(()=>{M=null;startRace();if(M){M.title=C.t;M.ch2=m.ch2}},1600);return}if(ok&&!(C.race&&m.kind==='seq')){S.ch2=Math.max(S.ch2||0,m.ch2+1);if(C.e)setTimeout(()=>{FR.x=P.x+1.5;FR.z=P.z+1.5;talk(C.e,()=>{if(C.fin)msg('الفصل التاني خلص!','مبروك يا عريس 💍',4)})},1800);save()}}
+    const m=C.make();M={title:C.t,i:0,timer:m.timer||0,...m,ch2:i};if(m.kind==='collect'){mkItems();mk.visible=false;updGPS()}else if(m.kind==='seq')showPt();else if(m.kind==='combat'){setMk(m.at[0],m.at[1],0xff3040,true);updGPS()}else updGPS();say(C.t,'narr')})}
+function ch2End(ok,m){if(m.ch2==null)return;const C=CH2[m.ch2];if(ok&&C.race&&m.kind==='seq'){setTimeout(()=>{M=null;startRace();if(M){M.title=C.t;M.ch2=m.ch2}},1600);return}if(ok&&!(C.race&&m.kind==='seq')){S.ch2=Math.max(S.ch2||0,m.ch2+1);if(C.e)setTimeout(()=>{FR.x=P.x+1.5;FR.z=P.z+1.5;if(C.fw)fwShow(P.x+30,P.z-40,45);talk(C.e,()=>{if(C.fin===1)msg('الفصل التاني خلص!','الفصل التالت مستنيك في البيت: الفرح!',4);if(C.fin===2)msg('الفصل التالت خلص!','ألف مبروك! كمّل حياتك في طوكيو',4)})},1800);save()}}
 // ---- frame hook
-function v24Frame(dt){updTrain(dt);updSwat();statsTick(dt);
+function v24Frame(dt){updFW(dt);updTrain(dt);updSwat();statsTick(dt);
   if(S.day!==S.bizDay){if(S.bizDay!=null&&(S.biz||[]).length){const inc=(S.biz||[]).reduce((a,i)=>a+BIZ[i][2],0);S.money+=inc;msg('دخل البزنس','+¥'+inc.toLocaleString('en'),2.6);blip(880)}S.bizDay=S.day}
   const c=P.car;if(c&&c.m.type!=='plane'){c.fuel=c.fuel??100;c.fuel=Math.max(0,c.fuel-Math.abs(c.speed||0)*dt*.0045);if(c.fuel<=0&&!c.noFuelMsg){c.noFuelMsg=1;msg('البنزين خلص!','زق العربية لأقرب بنزينة أو هات عربية تانية',2.6)}
     if(GASP&&Math.hypot(c.x-GASP[0],c.z-GASP[1])<14&&Math.abs(c.speed||0)<1.5&&c.fuel<98){const fee=Math.round((100-c.fuel)*12);if(S.money>=fee){S.money-=fee;c.fuel=100;c.noFuelMsg=0;msg('فوّلت البنزين','¥'+fee.toLocaleString('en'),1.8)}}}
@@ -2117,6 +2122,32 @@ $('mUpd').onclick=()=>{if(!UPD.b||!UPD.info)return;if(UPD.st==='store')return ms
   if(UPD.st!=='idle')return;UPD.st='dl';updShow('بيتحمّل التحديث…','0%','busy');UPD.b.send('start')};
 function updBoot(){fetch('manifest.json',{cache:'no-store'}).then(r=>r.json()).then(j=>{$('mVer').textContent='نسخة '+j.name}).catch(()=>{});
   if(!UPD.b)return;UPD.b.send('ok');if(navigator.onLine!==false)setTimeout(()=>UPD.b.send('check'),1500)}
+
+// ---- v30: fireworks (wedding + Saturday-night festival over Odaiba) and the daily gift
+const FW={list:[],show:null,fest:false},FWN=140,FWC=[0xff2e88,0x29e7ff,0xffd23f,0x8dff6a,0xb56bff,0xffffff,0xff7a2e];
+function FWT(){if(!FWT.t){FWT.t=new THREE.CanvasTexture(cv(64,64,(x,w,h)=>{const g=x.createRadialGradient(32,32,0,32,32,32);g.addColorStop(0,'rgba(255,255,255,1)');g.addColorStop(.25,'rgba(255,255,255,.85)');g.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=g;x.fillRect(0,0,w,h)}))}return FWT.t}
+function fwMake(){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(FWN*3),3));g.setAttribute('color',new THREE.BufferAttribute(new Float32Array(FWN*3),3));
+  const p=new THREE.Points(g,new THREE.PointsMaterial({map:FWT(),alphaTest:.01,size:5.5,vertexColors:true,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,fog:false}));p.frustumCulled=false;p.visible=false;scene.add(p);return{p,v:new Float32Array(FWN*3),t:0,on:false}}
+function fwBoom(d){if(!AC||!AU.master||!AU.nb||d>900)return;const t=AC.currentTime+Math.min(2,d/340),v=Math.max(.05,.45-d/2000),s2=AC.createBufferSource();s2.buffer=AU.nb;const f=AC.createBiquadFilter();f.type='lowpass';f.frequency.value=600;const g=AC.createGain();
+  s2.connect(f);f.connect(g);g.connect(AU.master);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v,t+.02);g.gain.exponentialRampToValueAtTime(.0001,t+1.2);s2.start(t,Math.random());s2.stop(t+1.3)}
+function fwBurst(x,y,z){let b=FW.list.find(b=>!b.on);if(!b){if(FW.list.length>=8)return;b=fwMake();FW.list.push(b)}
+  const ga=b.p.geometry.attributes,pos=ga.position.array,col=ga.color.array,c1=new THREE.Color(rpick(FWC)),c2=new THREE.Color(rpick(FWC)),sp=24+R()*14;
+  for(let i=0;i<FWN;i++){const u=R()*2-1,a=R()*Math.PI*2,r=Math.sqrt(1-u*u),s=sp*(.85+R()*.3),c=i%2?c1:c2;b.v[i*3]=r*Math.cos(a)*s;b.v[i*3+1]=u*s;b.v[i*3+2]=r*Math.sin(a)*s;pos[i*3]=x;pos[i*3+1]=y;pos[i*3+2]=z;col[i*3]=c.r;col[i*3+1]=c.g;col[i*3+2]=c.b}
+  ga.position.needsUpdate=true;ga.color.needsUpdate=true;b.t=0;b.on=true;b.p.visible=true;b.p.material.opacity=1;fwBoom(Math.hypot(x-cam.position.x,z-cam.position.z))}
+function fwShow(x,z,dur){FW.show={x,y:70,z,r:70,t:dur,cd:.2}}
+function updFW(dt){
+  for(const b of FW.list){if(!b.on)continue;b.t+=dt;const ga=b.p.geometry.attributes.position,pos=ga.array,dr=Math.pow(.35,dt);
+    for(let i=0;i<FWN*3;i+=3){b.v[i]*=dr;b.v[i+1]=b.v[i+1]*dr-6*dt;b.v[i+2]*=dr;pos[i]+=b.v[i]*dt;pos[i+1]+=b.v[i+1]*dt;pos[i+2]+=b.v[i+2]*dt}
+    ga.needsUpdate=true;b.p.material.opacity=Math.max(0,1-b.t/2.4);if(b.t>2.4){b.on=false;b.p.visible=false}}
+  const sh=FW.show;if(sh){sh.t-=dt;sh.cd-=dt;if(sh.cd<=0){sh.cd=.35+R()*.7;const n=R()<.3?2:1;for(let k=0;k<n;k++)fwBurst(sh.x+(R()-.5)*sh.r,sh.y+R()*30,sh.z+(R()-.5)*sh.r)}if(sh.t<=0)FW.show=null}
+  const hm=S.min%1440,fest=S.day%7===6&&hm>=1230&&hm<1320&&!P.inside;
+  if(fest&&!FW.show)FW.show={x:FERRISP[0]+40,y:95,z:FERRISP[1]+60,r:120,t:1e9,cd:1,fest:1};
+  if(!fest&&FW.show&&FW.show.fest)FW.show=null;
+  if(fest&&!FW.fest&&started&&!M&&!DLG)msg('مهرجان الألعاب النارية!','كل سبت بالليل فوق أودايبا · روح اتفرّج',4);FW.fest=fest}
+// a small gift every real day you play; more for each day in a row (up to 7)
+function dkey(d){return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()}
+function dailyGift(){try{const d=new Date(),k=dkey(d);if(S.dg===k)return;S.dgs=S.dg===dkey(new Date(d-864e5))?Math.min(7,(S.dgs||0)+1):1;S.dg=k;
+  const g=S.dgs*1000+(S.dgs===7?5000:0);S.money+=g;save();blip(880);msg('هدية النهارده','+¥'+g.toLocaleString('en')+' · يوم '+S.dgs+' من 7 ورا بعض',4)}catch(e){}}
 
 function spawnWorld(){
   try{buildProps()}catch(e){console.warn('props',e)}
@@ -2392,7 +2423,7 @@ function interactables(){const L=[];FRI=null;
   L.push({x:rc(SN[0])+8,z:rc(SN[1])+8,txt:'سباق شارع (¥2,000)',fn:startRace});
   if(HOUSES)HOUSES.forEach((h,i)=>L.push({x:h.x,z:h.z,txt:ownedH(i)?'ادخل '+h.n:'اشتري '+h.n+' (¥'+h.pr.toLocaleString('en')+')',fn:()=>{if(ownedH(i))return enterInt('home',{x:h.x,z:h.z});if(S.money<h.pr)return msg('فلوسك مش كفاية','',1.6);S.money-=h.pr;S.houses=[...(S.houses||[]),i];h.tag.material.color.set(0x9a9a9a);blip(880);msg('مبروك البيت الجديد!',h.n+' · بقى نقطة حفظ ورجوع',2.6);save()}}));
   L.push({x:TORII[0]-8,z:TORII[1]+4,txt:'جيم في الهوا: اتمرن (¥300)',fn:()=>{if(S.money<300)return msg('فلوسك مش كفاية','',1.4);if(S.energy<20)return msg('إنت تعبان','نام الأول',1.6);S.money-=300;fadeDo(()=>{S.fit=Math.min(30,(S.fit||0)+3);S.energy=Math.max(0,S.energy-18);S.min+=60;msg('تمرين حلو!','لياقة '+S.fit+'/30 · بتجري أسرع',2.4)})}});
-  if(ch2Avail())L.push({x:HOME.x+7,z:HOME.z-1,txt:'الفصل التاني: اتكلم مع '+PCH[FR.key].name,fn:startCh2});
+  if(ch2Avail())L.push({x:HOME.x+7,z:HOME.z-1,txt:((S.ch2||0)>=5?'الفصل التالت (الفرح): اتكلم مع ':'الفصل التاني: اتكلم مع ')+PCH[FR.key].name,fn:startCh2});
   if(BANK.set){L.push({x:BANK.x,z:BANK.z,txt:'ادخل البنك',fn:()=>enterInt('bank',BANK)});L.push({x:BANK.x-6,z:BANK.z,txt:'استثمر في بزنس',fn:openBiz});if(CREW.ch&&CREW.ch.g.visible)L.push({x:CREW.x,z:CREW.z,txt:S.hd?'اتكلم مع سامي (شغلانة عربية الفلوس)':'اتكلم مع سامي (سرقة البنك)',fn:()=>S.hd?startTruck():startHeist()})}
   for(const f of FOOD)L.push({x:f.x,z:f.z,txt:'ادخل '+SHOPN[f.kind],fn:()=>enterInt(f.kind,f)});
   return L}
@@ -2464,7 +2495,7 @@ function updMenu(){const hs=hasSave();$('mPlayT').textContent=started?'كمّل'
   const un=Object.keys(PCH).filter(k=>S.story>=PCH[k].unlock).length;$('mCharS').textContent=un+' من '+Object.keys(PCH).length}
 function showMenu(){if(AC&&!INTRO)musPlay(.42);inMenu=true;paused=true;closeAll();$('menu').hidden=false;document.body.classList.remove('playing');updMenu();$('mPlay').focus({preventScroll:true})}
 function startGame(){if(!worldReady)return;musPlay(0);$('menu').hidden=true;inMenu=false;paused=false;initAudio();try{AC&&AC.resume()}catch(e){}
-  if(!started){started=true;setupPlayer();curD='';updKeys();if(SET.wx!=='auto')setWeather(SET.wx);CS.yaw=P.h+Math.PI;if(S.story===0&&!S.pro&&!S.done)startPro();else if(S.story===0)msg('أهلاً يا '+PCH[S.char].name,PCH[FR.key].name+' مستنيك جنب البيت (العلامة الدهبي)',4)}
+  if(!started){started=true;setupPlayer();curD='';updKeys();if(SET.wx!=='auto')setWeather(SET.wx);CS.yaw=P.h+Math.PI;setTimeout(function dg(){if(PRO||DLG||CUT)return setTimeout(dg,6000);dailyGift()},7000);if(S.story===0&&!S.pro&&!S.done)startPro();else if(S.story===0)msg('أهلاً يا '+PCH[S.char].name,PCH[FR.key].name+' مستنيك جنب البيت (العلامة الدهبي)',4)}
   document.body.classList.add('playing')}
 let confirmNew=false;
 $('mPlay').onclick=startGame;

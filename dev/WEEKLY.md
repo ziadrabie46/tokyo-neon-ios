@@ -30,6 +30,7 @@ node t90.js                                    # carjack / drivers / doors
 node t98.js                                    # opening cinematic
 node t91.js                                    # skip intro -> menu -> play
 node t93.js                                    # character close-ups (c_*.png) to check poses
+node t30.js                                    # chapter 3 (wedding), fireworks, Saturday festival, daily gift
 ```
 
 - **Browser:** Chromium and Playwright are pre-installed. Tests use SwiftShader, so they are slow: 2–10 minutes each.
