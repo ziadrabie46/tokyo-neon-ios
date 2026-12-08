@@ -102,6 +102,7 @@ jobs:
       - name: Build unsigned IPA
         working-directory: godot/build/ios
         run: |
+          X=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -1); [ -n "$X" ] && sudo xcode-select -s "$X"; xcodebuild -version
           xcodebuild -project TokyoNeon.xcodeproj -scheme TokyoNeon -sdk iphoneos -configuration Release \
             -derivedDataPath dd CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" DEVELOPMENT_TEAM="" build
           mkdir -p Payload && cp -R dd/Build/Products/Release-iphoneos/*.app Payload/
