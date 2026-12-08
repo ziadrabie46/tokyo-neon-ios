@@ -1,0 +1,253 @@
+class_name Vehicle extends Node3D
+# A car / bike: model, wheels, the same arcade driving model as the web version, and lane-following AI for traffic.
+
+const CFG:={
+	"kiri":{"name":"كيري 86","d":"هاتشباك يابانية خفيفة","price":9000,"type":"car","max":50,"acc":17,"brk":42,"grip":12},
+	"negotiator":{"name":"نيجوشييتور 80","d":"سيدان كلاسيك مريحة","price":16000,"type":"car","max":54,"acc":15,"brk":40,"grip":11.5},
+	"illinois":{"name":"إلينوي 90","d":"سيدان قوية للمشاوير","price":22000,"type":"car","max":58,"acc":17,"brk":42,"grip":12},
+	"riverside":{"name":"ريفرسايد 88","d":"كوبيه أنيقة","price":26000,"type":"car","max":60,"acc":18,"brk":42,"grip":12},
+	"phoenix":{"name":"فينكس 455","d":"عربية عضلات بموتور جامد","price":55000,"type":"car","max":72,"acc":24,"brk":44,"grip":12.5},
+	"milano":{"name":"ميلانو 95","d":"هاتشباك صغيرة اقتصادية","price":7000,"type":"car","max":46,"acc":15,"brk":40,"grip":12},
+	"fairsw":{"name":"فيرهيفن ستيشن","d":"ستيشن واجن واسعة للعيلة","price":12000,"type":"car","max":50,"acc":13,"brk":38,"grip":11},
+	"carter":{"name":"كارتر 98","d":"سيدان حديثة ومريحة","price":20000,"type":"car","max":56,"acc":16,"brk":42,"grip":12},
+	"doutrive":{"name":"دوتريف 78","d":"كوبيه كلاسيك طويلة","price":24000,"type":"car","max":60,"acc":17,"brk":40,"grip":11.5},
+	"lightbody":{"name":"لايتبودي 4×4","d":"بيك أب مرفوعة وقوية","price":34000,"type":"car","max":52,"acc":16,"brk":38,"grip":11},
+	"hazer":{"name":"هيزر تيربو","d":"رياضية يابانية بتيربو","price":42000,"type":"car","max":70,"acc":23,"brk":46,"grip":13},
+	"lasley":{"name":"لاسلي 67","d":"عربية صغيرة كلاسيك للمدينة","price":6000,"type":"car","max":44,"acc":14,"brk":38,"grip":12},
+	"fairlt":{"name":"فيرهيفن LT","d":"سيدان أمريكي كبير","price":15000,"type":"car","max":55,"acc":14,"brk":38,"grip":11},
+	"bokaroo":{"name":"بوكارو 67","d":"جيب كلاسيك للطرق الصعبة","price":28000,"type":"car","max":48,"acc":15,"brk":38,"grip":11},
+	"canyon":{"name":"تاكسي كانيون","d":"تاكسي واسع للشغل","price":18000,"type":"car","max":52,"acc":14,"brk":40,"grip":11},
+	"lct07":{"name":"شاحنة LCT 07","d":"شاحنة نقل حديثة","price":36000,"type":"car","max":42,"acc":10,"brk":32,"grip":10},
+	"armored":{"name":"عربية مصفّحة","d":"عربية نقل أموال تقيلة","price":60000,"type":"car","max":46,"acc":11,"brk":34,"grip":10.5},
+	"van":{"name":"شفان فان","d":"فان واسعة للتوصيل","price":14000,"type":"car","max":44,"acc":12,"brk":36,"grip":10.5},
+	"truck":{"name":"شاحنة LCT","d":"شاحنة نقل تقيلة","price":30000,"type":"car","max":38,"acc":9,"brk":30,"grip":9.5},
+	"taxi":{"name":"تاكسي طوكيو","d":"","price":0,"type":"car","max":54,"acc":15,"brk":40,"grip":11.5},
+	"police":{"name":"عربية شرطة","d":"","price":0,"type":"car","max":70,"acc":22,"brk":44,"grip":12.5,"police":1},
+	"ambulance":{"name":"إسعاف","d":"","price":0,"type":"car","max":52,"acc":14,"brk":38,"grip":10.5},
+	"bus":{"name":"أتوبيس المدينة","d":"","price":0,"type":"car","max":30,"acc":7,"brk":26,"grip":9,"len":11.5,"bus":1},
+	"caferacer":{"name":"كافيه ريسر","d":"موتوسيكل رياضي كلاسيك","price":32000,"type":"bike","max":64,"acc":26,"brk":46,"grip":14,"len":2.25},
+	"plane":{"name":"طيارة خفيفة","d":"طيارة بمروحة، بتقلع من مطار نيون","price":120000,"type":"plane","len":8.6,"rot":0.0,"max":80,"acc":10,"brk":20,"grip":10},
+	"scooter":{"name":"سكوتر","d":"سكوتر عملي للمدينة","price":5000,"type":"bike","max":30,"acc":12,"brk":36,"grip":13,"len":1.85,"rot":0.0},
+}
+const TRAF:=["kiri","taxi","negotiator","illinois","taxi","van","riverside","kiri","phoenix","truck","bus","taxi","negotiator","ambulance","illinois","kiri","van","bus","taxi","riverside","negotiator","truck","milano","carter","hazer","lightbody","fairsw","doutrive","milano","carter","taxi","fairsw","police","lasley","fairlt","bokaroo","canyon","lct07","armored","canyon","lasley"]
+
+static var TPL:={}   # key -> {scene, L, W, H}
+
+var key:String
+var m:Dictionary
+var body:Node3D
+var wheels:=[]
+var h:=0.0          # heading (radians), forward = (sin h, cos h)
+var vx:=0.0
+var vz:=0.0
+var speed:=0.0
+var steer_a:=0.0
+var st_in:=0.0
+var slip:=0.0
+var yawv:=0.0
+var rp:=0.0
+var rr_:=0.0
+var vp:=0.0
+var vr:=0.0
+var L:=4.4
+var W:=1.8
+var wb:=1.3
+var wr:=.32
+var spin:=0.0
+var ai:Dictionary={}
+var parked:=false
+var wreck:=false
+var hp:=100.0
+var city:City
+var lights:Array=[]
+var brake_mat:StandardMaterial3D
+var player_driven:=false
+
+static func prep(k:String)->Dictionary:
+	if TPL.has(k): return TPL[k]
+	var cfg:Dictionary=CFG[k]
+	var ps:PackedScene=load("res://models/%s.glb"%k)
+	var tmp:Node3D=ps.instantiate()
+	var aabb:=Chars._aabb(tmp);tmp.free()
+	var rot:float=cfg.get("rot",-PI/2)
+	# model length is along x for most cars (rot -90 turns it to z)
+	var lenm:=maxf(aabb.size.x,aabb.size.z)
+	var s:float=float(cfg.len)/lenm if cfg.has("len") else 1.0
+	var t:={"scene":ps,"rot":rot,"s":s,"mirror":cfg.type=="car"}
+	TPL[k]=t;return t
+
+func setup(k:String,c:City):
+	key=k;m=CFG[k];city=c;name=k
+	var t:=prep(k)
+	body=Node3D.new();add_child(body)
+	var holder:=Node3D.new();body.add_child(holder)
+	var inst:Node3D=t.scene.instantiate();holder.add_child(inst)
+	inst.rotation.y=t.rot;inst.scale=Vector3.ONE*t.s
+	if t.mirror: holder.scale.x=-1
+	# centre the model and put the wheels on the ground
+	var bb:=Chars._aabb(body)
+	holder.position=Vector3(-bb.get_center().x,-bb.position.y,-bb.get_center().z)
+	bb=Chars._aabb(body);L=bb.size.z;W=bb.size.x
+	for mi in inst.find_children("*","MeshInstance3D",true,false):
+		(mi as MeshInstance3D).cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	var re:=RegEx.create_from_string("(?i)wh(ee|el)l(stock|stamp|hubcaps?)?_(fl|fr|rl|rr)\\d*$")
+	for n in inst.find_children("*","Node3D",true,false):
+		if re.search(n.name):
+			var wn:Node3D=n;var wbb:=Chars._aabb(wn)
+			if wbb.size.y<=0: continue
+			var ax:=Vector3.RIGHT
+			var ws:=wbb.size
+			if ws.y<ws.x and ws.y<ws.z: ax=Vector3.UP
+			elif ws.z<ws.x: ax=Vector3.BACK
+			wheels.append({"n":wn,"r":wbb.size.y/2,"front":(Chars._xf_to(body,wn).origin.z>0),"rest":wn.basis,"axle":ax})
+			wb=maxf(wb,absf(Chars._xf_to(body,wn).origin.z))
+	if wheels.size(): wr=float(wheels[0].r)*float(t.s)
+	if wb<=1.3: wb=L*.3
+	_add_lights()
+
+func _add_lights():
+	# head/tail light glow quads at the car's nose and back
+	var hm:=StandardMaterial3D.new();hm.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED;hm.albedo_color=Color(2.4,2.3,2.0)
+	brake_mat=StandardMaterial3D.new();brake_mat.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED;brake_mat.albedo_color=Color(1.6,.05,.05)
+	var bike:bool=m.type=="bike"
+	for s in ([0.0] if bike else [-1.0,1.0]):
+		var q:=MeshInstance3D.new();var qm:=BoxMesh.new();qm.size=Vector3(.32,.12,.04);q.mesh=qm;q.material_override=hm;q.position=Vector3(s*W*.34,.72 if not bike else .9,L/2-.02);body.add_child(q);lights.append(q)
+		var b:=MeshInstance3D.new();var bm:=BoxMesh.new();bm.size=Vector3(.32,.1,.04);b.mesh=bm;b.material_override=brake_mat;b.position=Vector3(s*W*.36,.8 if not bike else .8,-L/2+.02);body.add_child(b)
+
+func set_pose():
+	position=Vector3(position.x,city.ground_y(position.x,position.z)*0.0,position.z)
+	rotation.y=h
+
+# ---------------- driving (port of the web version) ----------------
+func drive(thr:float,steer:float,hb:bool,dt:float,wet:float)->float:
+	var bike:bool=m.type=="bike"
+	var fx:=sin(h);var fz:=cos(h);var lx:=fz;var lz:=-fx
+	var fwd:=vx*fx+vz*fz;var lat:=vx*lx+vz*lz;var pf:=fwd
+	var mx:float=m.max;var ac:float=m.acc;var br:float=m.brk
+	if thr>0:
+		if fwd<-.5: fwd+=br*.25*dt
+		else: fwd+=ac*.45*thr*dt*maxf(0,1-pow(fwd/mx,2))
+	elif thr<0:
+		if fwd>.5: fwd-=br*.25*(1-wet*.3)*dt
+		else: fwd=maxf(-7,fwd-3*dt)
+	else:
+		fwd-=fwd*.03*dt+signf(fwd)*minf(absf(fwd),.5*dt)
+	fwd-=fwd*absf(fwd)*.0007*dt
+	if hb: fwd-=signf(fwd)*minf(absf(fwd),3.5*dt)
+	var sp0:=absf(fwd);var grip:float=1.3 if (hb and not bike) else float(m.grip)*(1-wet*.12)*(1.4+minf(.7,sp0/45))
+	lat*=exp(-grip*dt)
+	st_in+=(steer-st_in)*minf(1,dt*(6.0 if absf(steer)>absf(st_in) else 11.0))
+	var sp:=absf(fwd);var maxs:=(.5 if bike else .62)/(1+sp/21);var target:=st_in*maxs
+	steer_a+=(target-steer_a)*minf(1,dt*9)
+	var wbase:=maxf(1.2,2*wb);var yw:=fwd*tan(steer_a)/wbase*(1.5 if (hb and not bike) else 1.0)
+	var mu:=(1.05 if bike else .95)*(1-wet*.28)*(1.6 if (hb and not bike) else 1.0);var ym:=mu*9.81/maxf(absf(fwd),3)
+	if absf(yw)>ym:
+		var ex:=absf(yw)-ym;yw=signf(yw)*ym;fwd-=signf(fwd)*minf(absf(fwd),ex*absf(fwd)*.15*dt)
+	vx=fx*fwd+lx*lat;vz=fz*fwd+lz*lat;h+=yw*dt
+	speed=fwd;slip=absf(lat)+(6.0 if (hb and sp>8) else 0.0)+(6.0 if (thr<0 and fwd>14) else 0.0)
+	if yawv!=0:
+		h+=yawv*dt;yawv*=exp(-2.6*dt)
+		if absf(yawv)<.03: yawv=0
+	var rad:=2.4 if m.has("bus") else (.8 if bike else 1.6)
+	var nx:=position.x+vx*dt;var nz:=position.z+vz*dt;var v:=Vector2(vx,vz).length();var imp:=0.0
+	if not city.solid(nx,nz,rad): position.x=nx;position.z=nz
+	elif not city.solid(nx,position.z,rad): position.x=nx;imp=absf(vz);vz*=-.05;vx*=.9
+	elif not city.solid(position.x,nz,rad): position.z=nz;imp=absf(vx);vx*=-.05;vz*=.9
+	else: imp=v;vx*=-.06;vz*=-.06
+	if imp>6 and not bike: yawv=clampf(yawv+(randf()-.5)*imp*.08,-1.8,1.8)
+	var acc:=(fwd-pf)/maxf(dt,1e-3)
+	if bike:
+		body.rotation.z+=(clampf(-atan(yw*sp/9.81),-.78,.78)-body.rotation.z)*minf(1,dt*6)
+	else:
+		var tp:=clampf(-acc*.0032,-.07,.07);var tr:=clampf(yw*fwd*.012,-.1,.1)
+		vp+=((tp-rp)*75-vp*8)*dt;vr+=((tr-rr_)*60-vr*7)*dt;rp+=vp*dt;rr_+=vr*dt
+		if imp>3: vp-=imp*.06;vr+=(randf()-.5)*imp*.05
+		body.rotation.x=rp;body.rotation.z=rr_
+	brake_mat.albedo_color=Color(4,.1,.1) if thr<0 or hb else Color(1.2,.04,.04)
+	_wheels(dt)
+	rotation.y=h
+	return imp
+
+func _wheels(dt:float):
+	# spin each wheel around its own axle (the axle is the wheel's thinnest axis)
+	spin+=speed*dt/maxf(.2,wr)
+	for w in wheels:
+		var n:Node3D=w.n;var b:Basis=w.rest
+		n.basis=b*Basis(w.axle,spin)
+
+# ---------------- flying (plane) ----------------
+var thr_set:=0.0
+var pitch:=0.0
+var roll:=0.0
+var alt:=0.0
+func fly(thr_in:float,roll_in:float,pit:float,dt:float)->String:
+	thr_set=clampf(thr_set+thr_in*dt*.6,0,1)
+	var ground:=alt<=.01
+	var tgt:float=thr_set*float(m.max)
+	speed+=(tgt-speed)*dt*(.35 if thr_set>speed/float(m.max) else .2)
+	if ground:
+		speed-=speed*(.9 if thr_set<.05 else .05)*dt;roll*=1-dt*5;h+=roll_in*dt*.8*minf(1,speed/8)
+		if speed>27 and (pit>0 or thr_set>.75): pitch=minf(.22,pitch+dt*.45)
+		else: pitch=maxf(0,pitch-dt)
+	else:
+		roll+=(roll_in*.85-roll)*minf(1,dt*2.2);h+=sin(roll)*dt*(.4+speed*.008)
+		pitch+=(pit*.9-pitch*.35)*dt;pitch=clampf(pitch,-.6,.7)
+		if speed<24: pitch-=dt*.5*(24-speed)/24
+	var cp:=cos(pitch);position.x+=sin(h)*cp*speed*dt;position.z+=cos(h)*cp*speed*dt
+	var vy:=sin(pitch)*speed
+	if not ground and speed<24: vy-=(24-speed)*.6
+	var was:=alt;alt=maxf(0,alt+vy*dt)
+	if alt<=0 and was>0:
+		if speed>48 or absf(roll)>.75 or pitch<-.4: return "هبوط جامد!"
+		pitch=0;roll=0
+	var on_air:bool=position.x>City.AF.x0 and position.x<City.AF.x1 and position.z>City.AF.z0 and position.z<City.AF.z1
+	if alt<1 and not on_air and (absf(position.x)>City.E2 or absf(position.z)>City.E2): return "الطيارة نزلت في المية!"
+	if alt<1 and not on_air and city.solid(position.x,position.z,1): return "اتخبطت!"
+	for b in city.bld:
+		if position.x>b[0] and position.x<b[1] and position.z>b[2] and position.z<b[3] and alt<b[4]: return "اتخبطت في مبنى!"
+	position.y=alt;rotation=Vector3(-pitch,h,0);rotation_order=EULER_ORDER_YXZ;body.rotation.z=-roll
+	vx=sin(h)*speed;vz=cos(h)*speed
+	return ""
+
+# ---------------- traffic AI ----------------
+const DV:=[Vector2i(1,0),Vector2i(0,1),Vector2i(-1,0),Vector2i(0,-1)]
+static func dirs_at(i:int,j:int,back:int)->Array:
+	var r:=[]
+	for d in 4:
+		var ni:int=i+DV[d].x;var nj:int=j+DV[d].y
+		if ni>=0 and nj>=0 and ni<=City.N and nj<=City.N and d!=back: r.append(d)
+	return r
+static func lane_p(i:int,j:int,d:int,t:float)->Vector2:
+	var dx:=float(DV[d].x);var dz:=float(DV[d].y)
+	return Vector2(City.rc(i)+dx*t+dz*3.6,City.rc(j)+dz*t-dx*3.6)
+
+func ai_init():
+	var i:=randi()%(City.N+1);var j:=randi()%(City.N+1);var ds:=dirs_at(i,j,-1);var d:int=ds[randi()%ds.size()]
+	var nd:=dirs_at(i+DV[d].x,j+DV[d].y,(d+2)%4)
+	ai={"i":i,"j":j,"dir":d,"next":nd[randi()%nd.size()],"t":randf()*City.PITCH*.8,"cruise":8.0 if m.has("bus") else 9.0+randf()*5,"wait":0.0}
+	var p:=lane_p(i,j,d,ai.t);position=Vector3(p.x,0,p.y);h=atan2(float(DV[d].x),float(DV[d].y));speed=ai.cruise;rotation.y=h
+
+func ai_target(s:float)->Vector2:
+	if s<=City.PITCH: return lane_p(ai.i,ai.j,ai.dir,s)
+	var dv:Vector2i=DV[ai.dir]
+	return lane_p(ai.i+dv.x,ai.j+dv.y,ai.next,s-City.PITCH)
+
+func ai_step(dt:float,blocked:bool):
+	var want:float=0.0 if blocked else float(ai.cruise)
+	speed=move_toward(speed,want,(9.0 if want<speed else 3.0)*dt)
+	ai.t+=speed*dt
+	if ai.t>City.PITCH:
+		var dv:Vector2i=DV[ai.dir]
+		ai.i+=dv.x;ai.j+=dv.y;ai.t-=City.PITCH;var nd:int=ai.next;ai.dir=nd
+		var dv2:Vector2i=DV[nd]
+		var nn:=dirs_at(ai.i+dv2.x,ai.j+dv2.y,(nd+2)%4);ai.next=nn[randi()%nn.size()]
+	var p:=ai_target(ai.t);var q:=ai_target(ai.t+4.0)
+	var ph:=Vector2(position.x,position.z)
+	position.x=p.x;position.z=p.y
+	var dirv:=q-p
+	if dirv.length()>.01:
+		var th:=atan2(dirv.x,dirv.y)
+		h=lerp_angle(h,th,minf(1,dt*6))
+	vx=sin(h)*speed;vz=cos(h)*speed
+	rotation.y=h
+	brake_mat.albedo_color=Color(4,.1,.1) if blocked else Color(1.2,.04,.04)
