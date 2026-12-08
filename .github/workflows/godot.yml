@@ -77,7 +77,7 @@ jobs:
           if [ -f godot/build/android/TokyoNeon.apk ]; then ./butler/butler push godot/build/android/TokyoNeon.apk "$ITCH_TARGET:android" --userversion "$V"; fi
 
   ios:
-    runs-on: macos-15
+    runs-on: macos-15-intel
     timeout-minutes: 45
     env:
       BUTLER_API_KEY: ${{ secrets.BUTLER_API_KEY }}
