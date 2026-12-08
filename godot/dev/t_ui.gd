@@ -15,6 +15,7 @@ func _ready():
 	await frames(20);await shot("menu")
 	M._play();await frames(30)
 	M.near_action="talk";await shot("hud")
+	M.wpt=Vector2(200,-150);M._toggle_map();await frames(6);await shot("bigmap");M._bm_zoom(.5);await frames(4);await shot("bigmap2");M._toggle_map()
 	M.missions.stars=2;M.weapons.give("pistol");M.weapons.give("rifle");G.wp.cur=1;G.arm=60;G.hp=70;await frames(10);await shot("hud_wp")
 	# dialog with the friend
 	var f=M.friend;M.player.position=f.position+Vector3(2,0,0);await frames(4)

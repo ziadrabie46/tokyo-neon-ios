@@ -767,6 +767,7 @@ func _wbar_update():
 		if str(w.sl[i])!="" and w.own.has(str(w.sl[i])): have=true
 	var sig:=str(w.cur)+"|"+str(w.sl)+"|"+str(w.own)
 	wbar.visible=have and main.interiors.inside==null or (have and main.interiors.inside!=null and main.interiors.inside.kind=="guns")
+	if main.touch: wbar.visible=false
 	if sig==wbar_sig: return
 	wbar_sig=sig
 	for c in wbar.get_children(): c.queue_free()

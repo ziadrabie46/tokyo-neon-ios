@@ -182,7 +182,7 @@ func _process(dt:float):
 			cam.global_position=Vector3(sin(menu_t)*420,170,cos(menu_t)*420);cam.look_at(Vector3(0,30,0))
 			G.minute=fmod(G.minute+dt*2.0,1440.0);sky.update(dt,cam)
 		return
-	if paused: return
+	if paused or bigmap: return
 	_read_input(dt)
 	# clock & weather
 	G.minute+=dt*1.0
@@ -307,7 +307,7 @@ func _unhandled_input(e:InputEvent):
 			KEY_F,KEY_ENTER when not in_dialog: _act_car()
 			KEY_E: _action()
 			KEY_H: if player.car: sfx("horn")
-			KEY_M: bigmap=not bigmap;minimap.queue_redraw()
+			KEY_M: _toggle_map()
 			KEY_1: _call_car()
 			KEY_J: _jobs()
 			KEY_Q: weapons.cycle()
@@ -454,50 +454,6 @@ func _engine_audio():
 		engine_pb.push_frame(Vector2(v,v))
 
 # ---------------------------------------------------------------- UI building
-func _draw_map():
-	var c:=minimap;var full:=bigmap
-	var vs:=get_viewport().get_visible_rect().size
-	if full: c.position=Vector2(vs.x/2-vs.y*.42,vs.y*.08);c.size=Vector2(vs.y*.84,vs.y*.84)
-	else:
-		var ms:=clampf(vs.x*.16,118.0,172.0);c.position=Vector2(16,12);c.size=Vector2(ms,ms)
-	var S:=c.size.x;var rng:=1000.0 if full else 220.0;var sc:=S/(rng*2)
-	var ctr:=Vector2.ZERO if full else (Vector2(player.position.x,player.position.z) if interiors.inside==null else Vector2(interiors.back.x,interiors.back.z))
-	var P:=func(x:float,z:float)->Vector2: return Vector2(S/2+(x-ctr.x)*sc,S/2+(z-ctr.y)*sc)
-	c.draw_rect(Rect2(Vector2.ZERO,c.size),Color("#4a4d56"))
-	for b in city.blocks:
-		var p0:Vector2=P.call(b.cx-City.HL,b.cz-City.HL);var p1:Vector2=P.call(b.cx+City.HL,b.cz+City.HL)
-		var r:=Rect2(p0,p1-p0)
-		if r.end.x<0 or r.end.y<0 or r.position.x>S or r.position.y>S: continue
-		r=r.intersection(Rect2(Vector2.ZERO,c.size))
-		var col:=Color("#23252c").lerp(Color(City.DC.get(b.d,"#555")),.12)
-		if b.d=="park": col=Color("#2f5a34")
-		c.draw_rect(r,col)
-	# beach and airport
-	for rr in [[City.E2,-City.HALF,City.E2+48,City.HALF-80,Color(.5,.45,.3)],[City.AF.x0,City.AF.z0,City.AF.x1,City.AF.z1,Color(.22,.2,.28)]]:
-		var a:Vector2=P.call(rr[0],rr[1]);var b2:Vector2=P.call(rr[2],rr[3]);var r2:=Rect2(a,b2-a).intersection(Rect2(Vector2.ZERO,c.size))
-		if r2.size.x>0 and r2.size.y>0: c.draw_rect(r2,rr[4])
-	# friend star, dealer, target
-	if friend and friend.get_node("Star").visible: _dot(c,P.call(friend.position.x,friend.position.z),Color("#ffd23f"),6,S)
-	var dl:Vector2=city.places.dealer;_dot(c,P.call(dl.x,dl.y),Color("#8dff6a"),4,S)
-	if city.places.has("guns"): var gp:Vector2=city.places.guns;_dot(c,P.call(gp.x,gp.y),Color("#ff3a3a"),5,S)
-	if city.places.has("hospital"): var hp2:Vector2=city.places.hospital;_dot(c,P.call(hp2.x,hp2.y),Color.WHITE,4,S)
-	for e in weapons.enemies:
-		if not e.dead: _dot(c,P.call(float(e.x),float(e.z)),Color("#ff2020"),3,S)
-	var tg=missions.target()
-	if tg!=null: _dot(c,P.call(tg.x,tg.y),Color("#ff2e88"),7,S,true)
-	for v in missions.police: _dot(c,P.call(v.position.x,v.position.z),Color("#4a8cff"),5,S)
-	# player arrow
-	var ppos:Vector3=player.position if interiors.inside==null else interiors.back
-	var pp:Vector2=P.call(ppos.x,ppos.z);var a2:float=player.car.h if player.car else player.yaw
-	var f:=Vector2(sin(a2),cos(a2));var r3:=Vector2(f.y,-f.x)
-	c.draw_colored_polygon(PackedVector2Array([pp+f*9,pp-f*6+r3*6,pp-f*3,pp-f*6-r3*6]),Color.WHITE)
-	c.draw_rect(Rect2(Vector2.ZERO,c.size),Color(0,0,0,.6),false,2.0)
-
-func _dot(c:Control,p:Vector2,col:Color,r:float,S:float,clampit:=false):
-	if clampit: p=p.clamp(Vector2(6,6),Vector2(S-6,S-6))
-	elif p.x<0 or p.y<0 or p.x>S or p.y>S: return
-	c.draw_circle(p,r,col)
-
 # ---------------------------------------------------------------- menus
 func _notification(what:int):
 	if what==NOTIFICATION_WM_CLOSE_REQUEST or what==NOTIFICATION_APPLICATION_PAUSED: G.save_game()
@@ -640,10 +596,10 @@ func _off(c:Control,l:float,t:float,r:float,b:float):
 func _build_ui():
 	_ui_scale()
 	ui=CanvasLayer.new();add_child(ui)
-	root_ui=Control.new();root_ui.set_anchors_preset(Control.PRESET_FULL_RECT);root_ui.theme=UI.theme();root_ui.mouse_filter=Control.MOUSE_FILTER_IGNORE;ui.add_child(root_ui)
+	root_ui=Control.new();root_ui.layout_direction=Control.LAYOUT_DIRECTION_LTR;root_ui.set_anchors_preset(Control.PRESET_FULL_RECT);root_ui.theme=UI.theme();root_ui.mouse_filter=Control.MOUSE_FILTER_IGNORE;ui.add_child(root_ui)
 	hud=Control.new();hud.set_anchors_preset(Control.PRESET_FULL_RECT);hud.mouse_filter=Control.MOUSE_FILTER_IGNORE;hud.visible=false;root_ui.add_child(hud)
 	# radar (top-left, square)
-	minimap=Control.new();minimap.position=Vector2(16,12);minimap.size=Vector2(172,172);minimap.clip_contents=true;minimap.draw.connect(_draw_map);minimap.mouse_filter=Control.MOUSE_FILTER_IGNORE;hud.add_child(minimap)
+	minimap=Control.new();minimap.position=Vector2(16,12);minimap.size=Vector2(172,172);minimap.clip_contents=true;minimap.draw.connect(_draw_map);minimap.mouse_filter=Control.MOUSE_FILTER_STOP;minimap.gui_input.connect(func(e): if e is InputEventMouseButton and e.pressed and e.button_index==MOUSE_BUTTON_LEFT: map_z=1.8 if map_z==1.0 else (.6 if map_z==1.8 else 1.0));hud.add_child(minimap)
 	# money / wanted stars / clock (top-right)
 	l_money=UI.label("¥0",30,UI.GREEN,2);UI.shade(l_money,5);l_money.set_anchors_preset(Control.PRESET_TOP_RIGHT);_off(l_money,-336,4,-16,48);l_money.horizontal_alignment=HORIZONTAL_ALIGNMENT_RIGHT;l_money.text_direction=Control.TEXT_DIRECTION_LTR;hud.add_child(l_money)
 	stars_c=Control.new();stars_c.set_anchors_preset(Control.PRESET_TOP_RIGHT);_off(stars_c,-136,46,-16,68);stars_c.mouse_filter=Control.MOUSE_FILTER_IGNORE;stars_c.draw.connect(_draw_stars);hud.add_child(stars_c)
@@ -651,7 +607,7 @@ func _build_ui():
 	l_stars=UI.label("",1,Color.WHITE,0);l_stars.visible=false;hud.add_child(l_stars)
 	# round icon buttons (top-centre)
 	tbar=HBoxContainer.new();tbar.set_anchors_preset(Control.PRESET_CENTER_TOP);tbar.add_theme_constant_override("separation",6);tbar.mouse_filter=Control.MOUSE_FILTER_IGNORE;hud.add_child(tbar)
-	for it in [["map",func(): bigmap=not bigmap],["phone",_jobs],["car",_call_car],["char",_open_chars],["pause",_toggle_pause]]:
+	for it in [["map",_toggle_map],["phone",_jobs],["car",_call_car],["char",_open_chars],["pause",_toggle_pause]]:
 		tbar.add_child(_ib(str(it[0]),it[1]))
 	_off(tbar,-113,10,113,50)
 	# district + mission timer
@@ -682,6 +638,7 @@ func _build_ui():
 	else: dash.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT);_off(dash,-20-170,-18-190,-20,-18)
 	l_speed=UI.label("",1,Color.WHITE,0);l_speed.visible=false;hud.add_child(l_speed)
 	if touch: _touch_ui()
+	_build_bigmap()
 	# cinematic letterbox + subtitles (dialogs)
 	cine_top=ColorRect.new();cine_top.color=Color.BLACK;cine_top.set_anchors_preset(Control.PRESET_TOP_WIDE);cine_top.size.y=0;cine_top.mouse_filter=Control.MOUSE_FILTER_IGNORE;root_ui.add_child(cine_top)
 	cine_bot=ColorRect.new();cine_bot.color=Color.BLACK;cine_bot.set_anchors_preset(Control.PRESET_BOTTOM_WIDE);cine_bot.grow_vertical=Control.GROW_DIRECTION_BEGIN;cine_bot.size.y=0;cine_bot.mouse_filter=Control.MOUSE_FILTER_IGNORE;root_ui.add_child(cine_bot)
@@ -799,8 +756,9 @@ func _hud(dt:float):
 	if txt!="": l_hint.text=txt;l_hint_k.text="F" if near_action=="car" else "E"
 	dash.visible=player.car!=null
 	if dash.visible: dash.queue_redraw()
-	minimap.visible=interiors.inside==null or bigmap
+	minimap.visible=interiors.inside==null
 	minimap.queue_redraw()
+	if bigmap: bm_c.queue_redraw()
 	if not touch:
 		if player.car and player.car.m.type=="plane": _keys([["W/S","سرعة"],["A/D","لف"],["Shift/Space","طلّع/نزّل"],["F","انزل"],["M","الخريطة"],["Esc","إيقاف"]])
 		elif player.car: _keys([["W/S","بنزين/فرامل"],["A/D","دركسيون"],["Space","درفت"],["H","كلاكس"],["F","انزل"],["M","الخريطة"],["Esc","إيقاف"]])
@@ -1042,6 +1000,7 @@ func _play():
 
 func _toggle_pause():
 	if not started: return
+	if bigmap: _toggle_map();return
 	if panel_box: _close_panel();return
 	if in_dialog: return
 	paused=not paused
@@ -1053,7 +1012,7 @@ func _toggle_pause():
 		var vb:=VBoxContainer.new();vb.add_theme_constant_override("separation",4);card.add_child(vb)
 		var h:=UI.label("إيقاف مؤقت",26,Color.WHITE,2);h.horizontal_alignment=HORIZONTAL_ALIGNMENT_RIGHT;vb.add_child(h)
 		vb.add_child(UI.mb("كمّل","Esc",_toggle_pause,true))
-		vb.add_child(UI.mb("الخريطة","M",func(): _toggle_pause();bigmap=true))
+		vb.add_child(UI.mb("الخريطة","M",func(): _toggle_pause();_toggle_map()))
 		vb.add_child(UI.mb("الشخصيات","",_open_chars))
 		vb.add_child(UI.mb("الإعدادات","",_open_settings))
 		vb.add_child(UI.mb("طريقة اللعب","",_open_help))
@@ -1249,3 +1208,166 @@ func open_armory():
 			w.sl[slot]=k;w.cur=slot+1;G.save_game();open_armory(),not on,weapons._icon(k)))
 
 func open_outfits(): _open_chars()
+
+# ---------------------------------------------------------------- radar + full map (web style)
+var map_z:=1.0
+var wpt=null            # Vector2 waypoint set on the big map
+var pois:=[]
+var bm_ov:Control
+var bm_c:Control
+var bm_leg:PanelContainer
+var bm:={"z":1.0,"cx":0.0,"cz":40.0}
+var bm_press:=Vector2(-1,-1)
+var bm_last:=Vector2.ZERO
+var bm_moved:=false
+const BV:=2.0*(City.HALF+200.0)
+
+func _pois()->Array:
+	if not pois.is_empty(): return pois
+	for f in city.food: pois.append([float(f.x),float(f.z),str(f.kind)])
+	for k in ["guns","dealer","airport","museum","shrine","stadium","gas","parking","court","ferris","tower","skytree","park","hospital"]:
+		if city.places.has(k): var p:Vector2=city.places[k];pois.append([p.x,p.y,k])
+	return pois
+
+func _map_pos()->Vector3: return player.position if interiors.inside==null else interiors.back
+
+func _draw_map():
+	var c:=minimap
+	var vs:=get_viewport().get_visible_rect().size
+	var ms:=clampf(vs.x*.16,118.0,172.0);c.position=Vector2(16,12);c.size=Vector2(ms,ms)
+	var pp:=_map_pos();var pc:=player.car
+	var view:=280.0*2.4 if pc and pc.m.type=="plane" else 280.0*(1.0+minf(.9,absf(pc.speed if pc else 0.0)/50.0))
+	view/=map_z
+	var W:=ms
+	var T:=func(x:float,z:float)->Vector2: return Vector2((x-pp.x)/view*W+W/2,(z-pp.z)/view*W+W/2)
+	MapDraw.base(c,T,W/view,W,W,city)
+	_markers(c,T,W,W,7.0,true)
+	var a:float=player.car.h if player.car else player.yaw
+	MapDraw.arrow(c,Vector2(W/2,W/2),Vector2(sin(a),cos(a)),.62)
+	c.draw_rect(Rect2(Vector2.ZERO,c.size),Color(0,0,0,.6),false,2.0)
+
+func _markers(c:Control,T:Callable,W:float,H:float,r:float,edge:bool):
+	var clampE:=func(p:Vector2)->Vector2:
+		if not edge: return p
+		var d:=p-Vector2(W/2,H/2);var m:=maxf(absf(d.x),absf(d.y));var rad:=W/2-r*1.6
+		return Vector2(W/2,H/2)+d/m*rad if m>rad else p
+	var mark:=func(x:float,z:float,t:String,col,rr:float):
+		var p:Vector2=clampE.call(T.call(x,z))
+		if t!="": MapDraw.icon(c,p,t,rr,col)
+		else: c.draw_circle(p,rr,col);c.draw_arc(p,rr,0,TAU,16,Color.WHITE,2.0,true)
+	for q in _pois():
+		var p:Vector2=T.call(q[0],q[1])
+		if p.x<-r or p.y<-r or p.x>W+r or p.y>H+r: continue
+		MapDraw.icon(c,p,str(q[2]),r)
+	var hm:Vector2=city.places.home;mark.call(hm.x,hm.y,"home",null,r*1.25)
+	if friend and friend.get_node("Star").visible and not missions.active(): mark.call(friend.position.x,friend.position.z,"story",null,r*1.4)
+	for v in missions.police: mark.call(v.position.x,v.position.z,"",Color("#ff2040") if int(Time.get_ticks_msec()/160)%2 else Color("#3070ff"),r*.7)
+	for e in weapons.enemies:
+		if not e.dead: mark.call(float(e.x),float(e.z),"",Color("#e8262a"),r*.55)
+	var tg=missions.target()
+	if tg!=null: mark.call(tg.x,tg.y,"job",Color("#e0a800"),r*1.35)
+	if wpt!=null: mark.call(wpt.x,wpt.y,"pin",null,r*1.15)
+
+func _toggle_map():
+	bigmap=not bigmap
+	bm_ov.visible=bigmap
+	if bigmap:
+		_bm_layout();var pp:=_map_pos();bm.z=2.2;bm.cx=pp.x;bm.cz=pp.z;_bm_clamp()
+		Input.mouse_mode=Input.MOUSE_MODE_VISIBLE;bm_c.queue_redraw()
+	elif started and not touch and not paused and not in_dialog: Input.mouse_mode=Input.MOUSE_MODE_CAPTURED
+
+func _build_bigmap():
+	bm_ov=Control.new();bm_ov.set_anchors_preset(Control.PRESET_FULL_RECT);bm_ov.visible=false;root_ui.add_child(bm_ov)
+	var dim:=ColorRect.new();dim.color=Color(0,0,0,.82);dim.set_anchors_preset(Control.PRESET_FULL_RECT);dim.gui_input.connect(func(e): if (e is InputEventMouseButton and e.pressed): _toggle_map());bm_ov.add_child(dim)
+	bm_c=Control.new();bm_c.clip_contents=true;bm_c.draw.connect(_draw_bigmap);bm_c.gui_input.connect(_bm_input);bm_ov.add_child(bm_c)
+	bm_ov.resized.connect(_bm_layout)
+	var zb:=VBoxContainer.new();zb.name="ZB";zb.add_theme_constant_override("separation",6);bm_ov.add_child(zb)
+	for it in [["+",func(): _bm_zoom(1.5)],["−",func(): _bm_zoom(1/1.5)],["◎",func(): var pp:=_map_pos();bm.cx=pp.x;bm.cz=pp.z;_bm_clamp();bm_c.queue_redraw()],["؟",func(): bm_leg.visible=not bm_leg.visible]]:
+		var b:=UI.button(str(it[0]),it[1],22);b.custom_minimum_size=Vector2(44,44)
+		var s:=UI.box(Color(.06,.07,.08,.9),4,0,0);b.add_theme_stylebox_override("normal",s);b.add_theme_stylebox_override("hover",UI.box(Color(.15,.16,.18,.95),4,0,0));b.add_theme_stylebox_override("pressed",s)
+		if str(it[0])=="◎": b.text="";var dot:=Control.new();dot.set_anchors_preset(Control.PRESET_FULL_RECT);dot.mouse_filter=Control.MOUSE_FILTER_IGNORE;dot.draw.connect(func(): dot.draw_arc(Vector2(22,22),8,0,TAU,20,Color.WHITE,2.0,true);dot.draw_circle(Vector2(22,22),3,Color.WHITE));b.add_child(dot)
+		zb.add_child(b)
+	var bt:=HBoxContainer.new();bt.name="BT";bt.add_theme_constant_override("separation",8);bm_c.add_child(bt)
+	var clr:=UI.button("امسح العلامة",func(): wpt=null;bm_c.queue_redraw(),14);clr.name="Clr";clr.add_theme_stylebox_override("normal",UI.box(Color("#2a2b30"),4,16,8));bt.add_child(clr)
+	var x:=UI.button("اقفل الخريطة",_toggle_map,14);x.add_theme_stylebox_override("normal",UI.box(UI.GOLD,4,16,8));x.add_theme_stylebox_override("hover",UI.box(UI.GOLD.lightened(.15),4,16,8))
+	for k in ["font_color","font_hover_color","font_pressed_color"]: x.add_theme_color_override(k,Color("#111"))
+	bt.add_child(x)
+	var tip:=PanelContainer.new();tip.name="Tip";tip.add_theme_stylebox_override("panel",UI.box(Color(.06,.07,.08,.9),4,10,6));tip.mouse_filter=Control.MOUSE_FILTER_IGNORE;bm_c.add_child(tip)
+	tip.add_child(UI.label("المس مكان = علامة · اسحب للتحريك",13,Color.WHITE,2))
+	bm_leg=PanelContainer.new();bm_leg.add_theme_stylebox_override("panel",UI.box(Color(.06,.07,.08,.9),4,12,10));bm_leg.mouse_filter=Control.MOUSE_FILTER_IGNORE;bm_ov.add_child(bm_leg)
+	var lv:=VBoxContainer.new();lv.add_theme_constant_override("separation",4);bm_leg.add_child(lv)
+	for it in MapDraw.LEGEND:
+		var hb:=HBoxContainer.new();hb.alignment=BoxContainer.ALIGNMENT_END;hb.add_theme_constant_override("separation",7);lv.add_child(hb)
+		hb.add_child(UI.label(str(it[1]),13,Color.WHITE,2))
+		var ic:=Control.new();ic.custom_minimum_size=Vector2(22,22);var t:String=it[0];ic.draw.connect(func(): MapDraw.icon(ic,Vector2(11,11),t,10));hb.add_child(ic)
+	_bm_layout()
+
+func _bm_layout():
+	if not bm_c: return
+	var vs:=get_viewport().get_visible_rect().size
+	var s:=minf(minf(vs.y*.94,vs.x*.94),900.0)
+	var o:=(vs-Vector2(s,s))/2
+	bm_c.position=o;bm_c.size=Vector2(s,s)
+	bm_leg.reset_size();var lw:=bm_leg.size.x;var lh:=bm_leg.size.y
+	var zb:Control=bm_ov.get_node("ZB");zb.size=Vector2(44,4*50-6)
+	var side:=o.x>=lw+16
+	if side:
+		# room beside the map: legend right, zoom left (outside the map)
+		var sc:=minf(1.0,(vs.y-20)/lh);bm_leg.scale=Vector2(sc,sc)
+		bm_leg.position=Vector2(o.x+s+10,o.y+(s-lh*sc)/2)
+		zb.position=Vector2(o.x-54,o.y+s-zb.size.y)
+	else:
+		bm_leg.scale=Vector2.ONE;bm_leg.position=Vector2(o.x+s-lw-10,o.y+10)
+		zb.position=Vector2(o.x+s-54,o.y+s-60-zb.size.y)
+		bm_leg.visible=false
+	var bt:Control=bm_c.get_node("BT");bt.reset_size();bt.position=Vector2((s-bt.size.x)/2,s-bt.size.y-10)
+	var tip:Control=bm_c.get_node("Tip");tip.position=Vector2(10,10)
+
+func _bm_T()->Dictionary:
+	var S:float=BV/float(bm.z);var x0:float=float(bm.cx)-S/2;var z0:float=float(bm.cz)-S/2;var W:=bm_c.size.x
+	return {"S":S,"x0":x0,"z0":z0,"k":W/S}
+
+func _bm_clamp():
+	bm.z=clampf(float(bm.z),1.0,9.0);var h:float=BV/float(bm.z)/2
+	var X0:=-City.HALF-200.0;var Z0:=-City.HALF-130.0
+	bm.cx=clampf(float(bm.cx),X0+h,X0+BV-h);bm.cz=clampf(float(bm.cz),Z0+h,Z0+BV-h)
+
+func _bm_zoom(f:float):
+	bm.z=float(bm.z)*f;_bm_clamp();bm_c.queue_redraw()
+
+func _draw_bigmap():
+	var V:=_bm_T();var W:=bm_c.size.x;var k:float=V.k;var x0:float=V.x0;var z0:float=V.z0
+	var T:=func(x:float,z:float)->Vector2: return Vector2((x-x0)*k,(z-z0)*k)
+	MapDraw.base(bm_c,T,k,W,W,city)
+	# district names when zoomed out a bit
+	var seen:={}
+	for b in city.blocks:
+		var d:String=b.d
+		if seen.has(d) or not City.DN.has(d) or d in ["build","parking","court","gas"]: continue
+		seen[d]=true
+	_markers(bm_c,T,W,W,minf(16.0,7.0+float(bm.z)*1.3),false)
+	var pp:=_map_pos();var a:float=player.car.h if player.car else player.yaw
+	MapDraw.arrow(bm_c,T.call(pp.x,pp.z),Vector2(sin(a),cos(a)),1.0)
+	bm_c.draw_rect(Rect2(Vector2.ZERO,bm_c.size),Color(1,1,1,.15),false,1.0)
+	(bm_c.get_node("BT/Clr") as Control).visible=wpt!=null
+
+func _bm_input(e:InputEvent):
+	var press:=false;var rel:=false;var pos:=Vector2.ZERO;var drag:=false
+	if e is InputEventMouseButton:
+		var mb:=e as InputEventMouseButton
+		if mb.button_index==MOUSE_BUTTON_WHEEL_UP and mb.pressed: _bm_zoom(1.25);return
+		if mb.button_index==MOUSE_BUTTON_WHEEL_DOWN and mb.pressed: _bm_zoom(1/1.25);return
+		if mb.button_index!=MOUSE_BUTTON_LEFT: return
+		press=mb.pressed;rel=not mb.pressed;pos=mb.position
+	elif e is InputEventMouseMotion and bm_press.x>=0: drag=true;pos=(e as InputEventMouseMotion).position
+	elif e is InputEventMagnifyGesture: _bm_zoom((e as InputEventMagnifyGesture).factor);return
+	else: return
+	if press: bm_press=pos;bm_last=pos;bm_moved=false
+	elif drag:
+		var d:=pos-bm_last;bm_last=pos
+		if (pos-bm_press).length()>8: bm_moved=true
+		var V:=_bm_T();bm.cx=float(bm.cx)-d.x/float(V.k);bm.cz=float(bm.cz)-d.y/float(V.k);_bm_clamp();bm_c.queue_redraw()
+	elif rel:
+		if not bm_moved and bm_press.x>=0:
+			var V:=_bm_T();wpt=Vector2(float(V.x0)+pos.x/float(V.k),float(V.z0)+pos.y/float(V.k));msg("حطيت علامة على الخريطة","",1.4);bm_c.queue_redraw()
+		bm_press=Vector2(-1,-1)
