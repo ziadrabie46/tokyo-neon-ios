@@ -78,7 +78,7 @@ var bigmap:=false
 
 func _ready():
 	quality=str(G.settings.get("quality","high"))
-	touch=DisplayServer.is_touchscreen_available()
+	touch=DisplayServer.is_touchscreen_available() or OS.get_environment("TN_TOUCH")=="1"
 	if OS.has_feature("mobile") and not G.settings.has("set"): quality="mid"
 	_build_ui()
 	_show_loading("بنجهز طوكيو…")
@@ -111,7 +111,7 @@ func _ready():
 	missions.finished.connect(func(_r): _place_friend())
 	_spawn_my_car()
 	_make_friend()
-	_audio()
+	_audio();_apply_vol()
 	_hide_loading()
 	_show_menu()
 
@@ -206,6 +206,7 @@ func _process(dt:float):
 			msg("خبطت حد!","خلي بالك من الناس",1.5)
 			if not (missions.active() and missions.cur.get("combat",false)): missions.add_star(1)
 	weapons.update(dt)
+	_dialog_update(dt)
 	interiors.update(dt)
 	trains.update(dt,cam)
 	_effects(dt)
@@ -298,12 +299,14 @@ func _friend(dt:float):
 func _unhandled_input(e:InputEvent):
 	if not started: return
 	if e is InputEventMouseMotion and Input.mouse_mode==Input.MOUSE_MODE_CAPTURED: mouse_d+=e.relative
+	if e is InputEventMouseButton and e.pressed and not touch and in_dialog and e.button_index==MOUSE_BUTTON_LEFT: _dlg_next();return
 	if e is InputEventMouseButton and e.pressed and not touch and not paused and not in_dialog and e.button_index==MOUSE_BUTTON_LEFT and Input.mouse_mode!=Input.MOUSE_MODE_CAPTURED: Input.mouse_mode=Input.MOUSE_MODE_CAPTURED;return
 	if e is InputEventKey and e.pressed and not e.echo:
 		match e.keycode:
 			KEY_ESCAPE: _toggle_pause()
 			KEY_F,KEY_ENTER when not in_dialog: _act_car()
 			KEY_E: _action()
+			KEY_H: if player.car: sfx("horn")
 			KEY_M: bigmap=not bigmap;minimap.queue_redraw()
 			KEY_1: _call_car()
 			KEY_J: _jobs()
@@ -342,26 +345,10 @@ func _read_input(dt:float):
 	IN.fire=(cap and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT)) or (foot and rt>.5) or (not foot and Input.is_joy_button_pressed(0,JOY_BUTTON_RIGHT_SHOULDER) and false) or tbtn.get("fire",false)
 	IN.aim=(cap and Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT)) or (foot and lt>.5) or aim_toggle
 	if foot: IN.gas=maxf(my,0);IN.brake=maxf(-my,0)
+	if tbtn.get("gas",false): IN.gas=1.0
+	if tbtn.get("brake",false): IN.brake=1.0
 	var rx:=Input.get_joy_axis(0,JOY_AXIS_RIGHT_X);var ry:=Input.get_joy_axis(0,JOY_AXIS_RIGHT_Y)
 	IN.cx=mouse_d.x+(rx*900*dt if absf(rx)>.15 else 0.0);IN.cy=mouse_d.y+(ry*600*dt if absf(ry)>.15 else 0.0);mouse_d=Vector2.ZERO
-
-func _touch(e:InputEvent):
-	var vs:=get_viewport().get_visible_rect().size
-	if e is InputEventScreenTouch:
-		if e.pressed:
-			if e.position.x<vs.x*.4 and e.position.y>vs.y*.35 and joy_id<0:
-				joy_id=e.index;joy_center=e.position;joy.position=e.position-joy.size/2;joy.visible=true;joy_vec=Vector2.ZERO
-			elif look_id<0 and e.position.x>=vs.x*.4: look_id=e.index;look_last=e.position
-		else:
-			if e.index==joy_id: joy_id=-1;joy_vec=Vector2.ZERO;joy.visible=true;joy.position=Vector2(70,vs.y-250);joy_knob.position=joy.size/2-joy_knob.size/2
-			if e.index==look_id: look_id=-1
-	elif e is InputEventScreenDrag:
-		if e.index==joy_id:
-			var d:Vector2=(e.position-joy_center)/80.0
-			if d.length()>1: d=d.normalized()
-			joy_vec=d;joy_knob.position=joy.size/2-joy_knob.size/2+d*70
-		elif e.index==look_id:
-			mouse_d+=(e.position-look_last)*1.6;look_last=e.position
 
 func _act_car():
 	if not started or paused or in_dialog: return
@@ -410,27 +397,7 @@ func _jobs():
 	missions.start_job()
 
 # ---------------------------------------------------------------- dialog
-func dialog(lines:Array,cb):
-	dlg_lines=lines;dlg_i=0;dlg_cb=cb;in_dialog=true;dlg_panel.visible=true;Input.mouse_mode=Input.MOUSE_MODE_VISIBLE;_dlg_show()
-
-func _dlg_show():
-	var l:String=dlg_lines[dlg_i];var me:=l.begins_with("p:")
-	dlg_name.text=Chars.PCH[G.char_id].name if me else ("لوجيه" if G.char_id!="lojeh" else "زيجون")
-	dlg_name.add_theme_color_override("font_color",Color(Chars.PCH[G.char_id].col) if me else Color("#ff2e88"))
-	dlg_text.text=fmt(l.substr(2) if me else l)
-
-func _dlg_next():
-	dlg_i+=1
-	if dlg_i>=dlg_lines.size():
-		in_dialog=false;dlg_panel.visible=false
-		if dlg_cb is Callable: (dlg_cb as Callable).call()
-		return
-	_dlg_show()
-
 # ---------------------------------------------------------------- HUD
-func msg(a:String,b:String="",t:=2.5):
-	l_msg.text=a;l_msub.text=b;msg_t=t
-
 func sfx(k:String,vol:=1.0):
 	if sfx_pool.is_empty() or vol<.03: return
 	if not sfx_cache.has(k): sfx_cache[k]=_make_sfx(k)
@@ -444,7 +411,7 @@ func sfx_at(k:String,p:Vector3):
 	sfx(k,maxf(0,1.0-p.distance_to(cam.global_position)/130.0)*.8)
 
 func _make_sfx(k:String)->AudioStreamWAV:
-	var rate:=22050;var dur:float={"shot":.38,"reload":.6,"door":.35,"crash":.5,"boom":1.6,"fw":1.4}.get(k,.18)
+	var rate:=22050;var dur:float={"shot":.38,"reload":.6,"door":.35,"crash":.5,"boom":1.6,"fw":1.4,"horn":.5}.get(k,.18)
 	var gen:=AudioStreamWAV.new();gen.format=AudioStreamWAV.FORMAT_16_BITS;gen.mix_rate=rate
 	var n:=int(rate*dur);var data:=PackedByteArray();data.resize(n*2);var lp:=0.0
 	for i in n:
@@ -461,6 +428,7 @@ func _make_sfx(k:String)->AudioStreamWAV:
 			"whoosh": lp+=((randf()*2-1)-lp)*.2;v=lp*sin(PI*minf(1,t/.18))*.4
 			"door": v=sin(TAU*520*t)*exp(-t*9)*.15+sin(TAU*390*maxf(0,t-.12))*exp(-maxf(0,t-.12)*9)*.15*(1.0 if t>.12 else 0.0)
 			"crash": v=(randf()-.5)*exp(-t*9)*1.2
+			"horn": v=(signf(sin(TAU*415*t))*.5+signf(sin(TAU*349*t))*.5)*.16*minf(1,t*40)*minf(1,(.5-t)*20)
 			"boom","fw": lp+=((randf()*2-1)-lp)*.05;v=lp*exp(-t*(3.0 if k=="boom" else 4.5))*2.2
 			_: v=sin(TAU*660*t)*exp(-t*14)*.2
 		data.encode_s16(i*2,int(clampf(v,-1,1)*32000))
@@ -485,125 +453,24 @@ func _engine_audio():
 		var v:=(sin(eng_phase*TAU)+.5*sin(eng_phase*TAU*2.0)+.25*(randf()-.5))*amp
 		engine_pb.push_frame(Vector2(v,v))
 
-func _hud(dt:float):
-	l_money.text="¥"+UI.money(G.money)
-	l_clock.text=G.clock_text()+" · "+str(SkyCycle.WX[sky.weather].name)
-	var d:=City.dist_of(player.position.x,player.position.z);l_dist.text=City.DN.get(d,"");l_dist.add_theme_color_override("font_color",Color(City.DC.get(d,"#ffffff")))
-	if interiors.inside!=null: l_dist.text=str(interiors.inside.name);l_dist.add_theme_color_override("font_color",Color("#ffd23f"))
-	var ob:=missions.objective()
-	if ob=="" and not missions.active():
-		var L:=missions.story_list()
-		var C:=missions.ch2_list()
-		if G.story<L.size(): ob="القصة: "+str(L[G.story].t)+" — روح لـ"+fr_name()+" (النجمة الدهبي)"
-		elif G.ch2<C.size(): ob=("الفصل التالت: " if G.ch2>=5 else "الفصل التاني: ")+str(C[G.ch2].t)+" — "+fr_name()+" مستنياك جنب البيت"
-		else: ob="خلّصت كل الفصول! اضغط J لشغلانة · محل السلاح في أكيهابارا عنده مهمات"
-	l_obj.text=ob
-	l_timer.text=("⏱ %d"%int(ceil(missions.timer))) if missions.active() and missions.timer>0 else ""
-	l_stars.text="★".repeat(missions.stars)
-	if msg_t>0:
-		msg_t-=dt;l_msg.modulate.a=clampf(msg_t*2,0,1);l_msub.modulate.a=l_msg.modulate.a
-	else: l_msg.modulate.a=0;l_msub.modulate.a=0
-	var pr:={"talk":"اتكلم مع "+fr_name(),"ch2":("الفصل التالت (الفرح): " if G.ch2>=5 else "الفصل التاني: ")+"اتكلم مع "+fr_name(),"dealer":"معرض العربيات","car":"اركب العربية","door":"","spot":""}
-	if near_action=="door": var dd=interiors.door_near(player.position);pr.door=str(dd.txt) if dd!=null else ""
-	if near_action=="spot": var sp=interiors.spot_near(player.position);pr.spot=str(sp.txt) if sp!=null else ""
-	var key:="[E] " if not touch else ""
-	if near_action.begins_with("food:"): l_prompt.text=key+"كُل (¥800)"
-	elif near_action=="car": l_prompt.text=("[F] " if not touch else "")+pr.car
-	elif near_action!="": l_prompt.text=key+str(pr[near_action])
-	else: l_prompt.text=""
-	if player.car:
-		var c:=player.car
-		l_speed.text=("%d كم/س" % int(absf(c.speed)*3.6))+("\nارتفاع %d م"%int(c.alt) if c.m.type=="plane" else "")
-	else: l_speed.text=""
-	minimap.queue_redraw()
-	if touch_ui:
-		tbtn_vis()
-
-func tbtn_vis():
-	var incar:=player.car!=null
-	for n in touch_ui.get_children():
-		if n.has_meta("car"): n.visible=incar
-		if n.has_meta("foot"): n.visible=not incar
-
 # ---------------------------------------------------------------- UI building
-func _build_ui():
-	ui=CanvasLayer.new();add_child(ui)
-	root_ui=Control.new();root_ui.set_anchors_preset(Control.PRESET_FULL_RECT);root_ui.theme=UI.theme();root_ui.mouse_filter=Control.MOUSE_FILTER_IGNORE;ui.add_child(root_ui)
-	hud=Control.new();hud.set_anchors_preset(Control.PRESET_FULL_RECT);hud.mouse_filter=Control.MOUSE_FILTER_IGNORE;hud.visible=false;root_ui.add_child(hud)
-	l_money=UI.label("¥0",40,Color("#8dff6a"),2);l_money.set_anchors_preset(Control.PRESET_TOP_RIGHT);l_money.position=Vector2(-330,8);l_money.size=Vector2(310,56);l_money.horizontal_alignment=HORIZONTAL_ALIGNMENT_RIGHT;hud.add_child(l_money)
-	l_clock=UI.label("",20,Color("#f2eefc"),1);l_clock.set_anchors_preset(Control.PRESET_TOP_RIGHT);l_clock.position=Vector2(-330,62);l_clock.size=Vector2(310,30);l_clock.horizontal_alignment=HORIZONTAL_ALIGNMENT_RIGHT;hud.add_child(l_clock)
-	l_stars=UI.label("",30,Color("#ffd23f"),2);l_stars.set_anchors_preset(Control.PRESET_TOP_RIGHT);l_stars.position=Vector2(-330,92);l_stars.size=Vector2(310,36);l_stars.horizontal_alignment=HORIZONTAL_ALIGNMENT_RIGHT;hud.add_child(l_stars)
-	minimap=Control.new();minimap.position=Vector2(16,16);minimap.size=Vector2(200,200);minimap.draw.connect(_draw_map);minimap.mouse_filter=Control.MOUSE_FILTER_IGNORE;hud.add_child(minimap)
-	l_dist=UI.label("",20,Color.WHITE,2);l_dist.position=Vector2(16,218);l_dist.size=Vector2(200,30);hud.add_child(l_dist)
-	l_obj=UI.label("",22,Color("#ffffff"),1);l_obj.set_anchors_preset(Control.PRESET_CENTER_TOP);l_obj.position=Vector2(-420,14);l_obj.size=Vector2(840,70);l_obj.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART;hud.add_child(l_obj)
-	l_timer=UI.label("",34,Color("#ffd23f"),2);l_timer.set_anchors_preset(Control.PRESET_CENTER_TOP);l_timer.position=Vector2(-100,84);l_timer.size=Vector2(200,46);hud.add_child(l_timer)
-	l_msg=UI.label("",54,Color("#ffd23f"),2);l_msg.set_anchors_preset(Control.PRESET_CENTER);l_msg.position=Vector2(-500,-150);l_msg.size=Vector2(1000,80);hud.add_child(l_msg)
-	l_msub=UI.label("",26,Color.WHITE,1);l_msub.set_anchors_preset(Control.PRESET_CENTER);l_msub.position=Vector2(-500,-75);l_msub.size=Vector2(1000,40);hud.add_child(l_msub)
-	l_prompt=UI.label("",26,Color.WHITE,2);l_prompt.set_anchors_preset(Control.PRESET_CENTER_BOTTOM);l_prompt.position=Vector2(-300,-190);l_prompt.size=Vector2(600,44);hud.add_child(l_prompt)
-	l_speed=UI.label("",34,Color("#29e7ff"),2);l_speed.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT);l_speed.position=Vector2(-300,-120);l_speed.size=Vector2(280,100);l_speed.horizontal_alignment=HORIZONTAL_ALIGNMENT_RIGHT;hud.add_child(l_speed)
-	# top buttons (pause, phone jobs, my car, map)
-	var bar:=HBoxContainer.new();bar.set_anchors_preset(Control.PRESET_CENTER_TOP);bar.position=Vector2(-260,120);bar.size=Vector2(520,50);bar.alignment=BoxContainer.ALIGNMENT_CENTER;bar.add_theme_constant_override("separation",10);hud.add_child(bar)
-	bar.set_anchors_preset(Control.PRESET_BOTTOM_LEFT);bar.position=Vector2(240 if not touch else 20,-64);bar.alignment=BoxContainer.ALIGNMENT_BEGIN
-	if touch: bar.set_anchors_preset(Control.PRESET_TOP_LEFT);bar.position=Vector2(232,16)
-	for b in [["⏸",_toggle_pause],["شغلانة",_jobs],["عربيتي",_call_car],["الخريطة",func(): bigmap=not bigmap]]:
-		var bt:=UI.button(b[0],b[1],18);bar.add_child(bt)
-	# dialog
-	dlg_panel=PanelContainer.new();dlg_panel.set_anchors_preset(Control.PRESET_CENTER_BOTTOM);dlg_panel.position=Vector2(-460,-230);dlg_panel.size=Vector2(920,170);dlg_panel.visible=false;hud.add_child(dlg_panel)
-	var vb:=VBoxContainer.new();dlg_panel.add_child(vb)
-	dlg_name=UI.label("",26,Color("#ff2e88"),2);dlg_name.horizontal_alignment=HORIZONTAL_ALIGNMENT_RIGHT;vb.add_child(dlg_name)
-	dlg_text=UI.label("",24,Color.WHITE,1);dlg_text.horizontal_alignment=HORIZONTAL_ALIGNMENT_RIGHT;dlg_text.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART;dlg_text.custom_minimum_size=Vector2(860,70);vb.add_child(dlg_text)
-	var nx:=UI.button("كمّل ◀",_dlg_next,20);nx.size_flags_horizontal=Control.SIZE_SHRINK_BEGIN;vb.add_child(nx)
-	if touch: _touch_ui()
-	# loading
-	loading=ColorRect.new();(loading as ColorRect).color=Color("#0b0714");loading.set_anchors_preset(Control.PRESET_FULL_RECT);root_ui.add_child(loading)
-	var t:=UI.label("طوكيو نيون",84,Color("#ff2e88"),2);t.set_anchors_preset(Control.PRESET_CENTER);t.position=Vector2(-400,-140);t.size=Vector2(800,120);loading.add_child(t)
-	var t2:=UI.label("TOKYO · NEON",26,Color("#29e7ff"),2);t2.set_anchors_preset(Control.PRESET_CENTER);t2.position=Vector2(-400,-30);t2.size=Vector2(800,40);loading.add_child(t2)
-	l_load=UI.label("",24,Color.WHITE,1);l_load.set_anchors_preset(Control.PRESET_CENTER);l_load.position=Vector2(-400,40);l_load.size=Vector2(800,40);loading.add_child(l_load)
-
-func _show_loading(t:String): loading.visible=true;l_load.text=t
-func _hide_loading(): loading.visible=false
-
-func _touch_ui():
-	touch_ui=Control.new();touch_ui.set_anchors_preset(Control.PRESET_FULL_RECT);touch_ui.mouse_filter=Control.MOUSE_FILTER_IGNORE;hud.add_child(touch_ui)
-	joy=Panel.new();joy.size=Vector2(180,180);var sb:=StyleBoxFlat.new();sb.bg_color=Color(1,1,1,.08);sb.border_color=Color(1,1,1,.35);sb.set_border_width_all(3);sb.set_corner_radius_all(90);joy.add_theme_stylebox_override("panel",sb)
-	joy.mouse_filter=Control.MOUSE_FILTER_IGNORE;touch_ui.add_child(joy)
-	joy_knob=Panel.new();joy_knob.size=Vector2(76,76);var kb:=StyleBoxFlat.new();kb.bg_color=Color(1,1,1,.4);kb.set_corner_radius_all(38);joy_knob.add_theme_stylebox_override("panel",kb);joy_knob.mouse_filter=Control.MOUSE_FILTER_IGNORE;joy.add_child(joy_knob)
-	joy.set_anchors_preset(Control.PRESET_BOTTOM_LEFT);joy.position=Vector2(70,-250);joy_knob.position=joy.size/2-joy_knob.size/2
-	var B:=func(txt:String,pos:Vector2,cb:Callable,hold:String,meta:String):
-		var b:=Button.new();b.text=txt;b.add_theme_font_size_override("font_size",24);b.size=Vector2(110,110);b.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT);b.position=pos;b.focus_mode=Control.FOCUS_NONE
-		if hold!="":
-			b.button_down.connect(func(): tbtn[hold]=true);b.button_up.connect(func(): tbtn[hold]=false)
-		else: b.pressed.connect(cb)
-		if meta!="": b.set_meta(meta,true)
-		touch_ui.add_child(b)
-	B.call("نط",Vector2(-140,-150),func(): IN.jump_p=true,"","foot")
-	B.call("جري",Vector2(-270,-150),Callable(),"run","foot")
-	B.call("E",Vector2(-140,-280),_action,"","foot")
-	B.call("اركب",Vector2(-270,-280),_act_car,"","foot")
-	B.call("فرامل\nيد",Vector2(-140,-150),Callable(),"hb","car")
-	B.call("انزل",Vector2(-270,-150),_act_car,"","car")
-	B.call("طلّع",Vector2(-140,-280),Callable(),"up","car")
-	B.call("نزّل",Vector2(-270,-280),Callable(),"down","car")
-	B.call("ضرب",Vector2(-140,-410),Callable(),"fire","")
-	B.call("نشّن",Vector2(-270,-410),func(): aim_toggle=not aim_toggle,"","foot")
-	B.call("سلاح",Vector2(-400,-150),func(): weapons.cycle(),"","")
-
 func _draw_map():
 	var c:=minimap;var full:=bigmap
 	var vs:=get_viewport().get_visible_rect().size
 	if full: c.position=Vector2(vs.x/2-vs.y*.42,vs.y*.08);c.size=Vector2(vs.y*.84,vs.y*.84)
-	else: c.position=Vector2(16,16);c.size=Vector2(200,200)
-	var S:=c.size.x;var rng:=1000.0 if full else 260.0;var sc:=S/(rng*2)
+	else:
+		var ms:=clampf(vs.x*.16,118.0,172.0);c.position=Vector2(16,12);c.size=Vector2(ms,ms)
+	var S:=c.size.x;var rng:=1000.0 if full else 220.0;var sc:=S/(rng*2)
 	var ctr:=Vector2.ZERO if full else (Vector2(player.position.x,player.position.z) if interiors.inside==null else Vector2(interiors.back.x,interiors.back.z))
 	var P:=func(x:float,z:float)->Vector2: return Vector2(S/2+(x-ctr.x)*sc,S/2+(z-ctr.y)*sc)
-	c.draw_rect(Rect2(Vector2.ZERO,c.size),Color(.05,.04,.1,.85))
+	c.draw_rect(Rect2(Vector2.ZERO,c.size),Color("#4a4d56"))
 	for b in city.blocks:
 		var p0:Vector2=P.call(b.cx-City.HL,b.cz-City.HL);var p1:Vector2=P.call(b.cx+City.HL,b.cz+City.HL)
 		var r:=Rect2(p0,p1-p0)
 		if r.end.x<0 or r.end.y<0 or r.position.x>S or r.position.y>S: continue
 		r=r.intersection(Rect2(Vector2.ZERO,c.size))
-		var col:=Color(City.DC.get(b.d,"#555"));col=col.darkened(.72);col.a=.95
-		if b.d=="park": col=Color(.15,.35,.18)
+		var col:=Color("#23252c").lerp(Color(City.DC.get(b.d,"#555")),.12)
+		if b.d=="park": col=Color("#2f5a34")
 		c.draw_rect(r,col)
 	# beach and airport
 	for rr in [[City.E2,-City.HALF,City.E2+48,City.HALF-80,Color(.5,.45,.3)],[City.AF.x0,City.AF.z0,City.AF.x1,City.AF.z1,Color(.22,.2,.28)]]:
@@ -624,7 +491,7 @@ func _draw_map():
 	var pp:Vector2=P.call(ppos.x,ppos.z);var a2:float=player.car.h if player.car else player.yaw
 	var f:=Vector2(sin(a2),cos(a2));var r3:=Vector2(f.y,-f.x)
 	c.draw_colored_polygon(PackedVector2Array([pp+f*9,pp-f*6+r3*6,pp-f*3,pp-f*6-r3*6]),Color.WHITE)
-	c.draw_rect(Rect2(Vector2.ZERO,c.size),Color("#ff2e88"),false,2.0)
+	c.draw_rect(Rect2(Vector2.ZERO,c.size),Color(0,0,0,.6),false,2.0)
 
 func _dot(c:Control,p:Vector2,col:Color,r:float,S:float,clampit:=false):
 	if clampit: p=p.clamp(Vector2(6,6),Vector2(S-6,S-6))
@@ -632,94 +499,6 @@ func _dot(c:Control,p:Vector2,col:Color,r:float,S:float,clampit:=false):
 	c.draw_circle(p,r,col)
 
 # ---------------------------------------------------------------- menus
-func _show_menu():
-	started=false;hud.visible=false
-	if menu: menu.queue_free()
-	menu=Control.new();menu.set_anchors_preset(Control.PRESET_FULL_RECT);root_ui.add_child(menu)
-	var t:=UI.label("طوكيو نيون",96,Color("#ff2e88"),2);t.set_anchors_preset(Control.PRESET_CENTER_TOP);t.position=Vector2(-500,50);t.size=Vector2(1000,140);menu.add_child(t)
-	var t2:=UI.label("TOKYO · NEON — Godot",26,Color("#29e7ff"),2);t2.set_anchors_preset(Control.PRESET_CENTER_TOP);t2.position=Vector2(-500,180);t2.size=Vector2(1000,40);menu.add_child(t2)
-	var vb:=VBoxContainer.new();vb.set_anchors_preset(Control.PRESET_CENTER);vb.position=Vector2(-170,-40);vb.size=Vector2(340,300);vb.add_theme_constant_override("separation",14);menu.add_child(vb)
-	vb.add_child(UI.button("العب" if G.story==0 else "كمّل",_play,32))
-	vb.add_child(UI.button("الشخصيات",_open_chars,26))
-	vb.add_child(UI.button("الإعدادات",_open_settings,26))
-	if not OS.has_feature("web") and not OS.has_feature("mobile"): vb.add_child(UI.button("خروج",func(): G.save_game();get_tree().quit(),22))
-
-func _play():
-	if menu: menu.queue_free();menu=null
-	started=true;hud.visible=true
-	if not touch: Input.mouse_mode=Input.MOUSE_MODE_CAPTURED
-	var h:Vector2=city.places.home
-	player.position=Vector3(h.x,city.ground_y(h.x,h.y),h.y);player.cam_yaw=0;player.yaw=PI
-	cam.global_position=player.position+Vector3(0,3,5)
-	if G.story==0: msg("أهلاً في طوكيو!","روح للنجمة الدهبي واتكلم مع "+("لوجيه" if G.char_id!="lojeh" else "زيجون"),4)
-
-func _toggle_pause():
-	if not started: return
-	if panel_box: panel_box.queue_free();panel_box=null;return
-	paused=not paused
-	if paused:
-		Input.mouse_mode=Input.MOUSE_MODE_VISIBLE
-		pause_menu=PanelContainer.new();pause_menu.set_anchors_preset(Control.PRESET_CENTER);pause_menu.position=Vector2(-200,-220);pause_menu.size=Vector2(400,440);root_ui.add_child(pause_menu)
-		var vb:=VBoxContainer.new();vb.add_theme_constant_override("separation",12);pause_menu.add_child(vb)
-		vb.add_child(UI.label("متوقفة",40,Color("#ffd23f"),2))
-		vb.add_child(UI.button("كمّل",_toggle_pause,26))
-		vb.add_child(UI.button("الشخصيات",_open_chars,24))
-		vb.add_child(UI.button("الإعدادات",_open_settings,24))
-		vb.add_child(UI.button("احفظ واطلع للقائمة",func(): G.save_game();_toggle_pause();_show_menu(),22))
-	else:
-		if pause_menu: pause_menu.queue_free();pause_menu=null
-		if not touch: Input.mouse_mode=Input.MOUSE_MODE_CAPTURED
-
-func _panel(title:String)->VBoxContainer:
-	if panel_box: panel_box.queue_free()
-	panel_box=PanelContainer.new();panel_box.set_anchors_preset(Control.PRESET_CENTER);panel_box.position=Vector2(-420,-300);panel_box.size=Vector2(840,600);root_ui.add_child(panel_box)
-	var vb:=VBoxContainer.new();vb.add_theme_constant_override("separation",10);panel_box.add_child(vb)
-	vb.add_child(UI.label(title,36,Color("#ff2e88"),2))
-	var sc:=ScrollContainer.new();sc.custom_minimum_size=Vector2(780,440);sc.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED;vb.add_child(sc)
-	var inner:=VBoxContainer.new();inner.size_flags_horizontal=Control.SIZE_EXPAND_FILL;inner.add_theme_constant_override("separation",8);sc.add_child(inner)
-	vb.add_child(UI.button("رجوع",func(): panel_box.queue_free();panel_box=null,22))
-	return inner
-
-func _open_chars():
-	var box:=_panel("الشخصيات")
-	for id in Chars.PCH:
-		var c:Dictionary=Chars.PCH[id];var ok:bool=G.story>=int(c.unlock)
-		var row:=VBoxContainer.new();box.add_child(row)
-		var b:=UI.button(("✔ " if id==G.char_id else "")+str(c.name)+("" if ok else "  🔒 (بعد مهمة %d)"%int(c.unlock)),func(): _pick_char(id),24);b.disabled=not ok;row.add_child(b)
-		var d:=UI.label(str(c.bio)+"\n"+str(c.perk),17,Color(.85,.85,.9),0);d.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART;d.custom_minimum_size=Vector2(760,0);d.horizontal_alignment=HORIZONTAL_ALIGNMENT_RIGHT;row.add_child(d)
-
-func _pick_char(id:String):
-	G.char_id=id;G.save_game();player.set_model(Chars.PCH[id].model);_make_friend()
-	if panel_box: panel_box.queue_free();panel_box=null
-	msg("دلوقتي بتلعب بـ"+str(Chars.PCH[id].name),"",2)
-
-func _open_settings():
-	var box:=_panel("الإعدادات")
-	box.add_child(UI.label("الجودة (بتتطبق لما تفتح اللعبة تاني)",22,Color.WHITE,1))
-	for q in [["high","عالية — أحلى شكل"],["mid","متوسطة — أسرع"],["low","خفيفة — للموبايلات الضعيفة"]]:
-		box.add_child(UI.button(("✔ " if quality==q[0] else "")+q[1],func(): G.settings.quality=q[0];G.settings.set=1;G.save_game();_open_settings(),22))
-	box.add_child(UI.label("الطقس",22,Color.WHITE,1))
-	for w in ["clear","cloudy","rain"]:
-		box.add_child(UI.button(str(SkyCycle.WX[w].name),func(): sky.set_weather(w),22))
-	box.add_child(UI.label("التحكم: WASD/الأسهم للمشي والسواقة · Shift جري · Space نط/فرامل يد · F اركب/انزل · E اتكلم/ادخل/اشتري · كليك شمال ضرب · كليك يمين نشان · Q غيّر السلاح · R عمّر · 1 عربيتك · J شغلانة · M الخريطة · Esc إيقاف",17,Color(.8,.8,.9),0))
-	(box.get_child(box.get_child_count()-1) as Label).autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
-	(box.get_child(box.get_child_count()-1) as Label).custom_minimum_size=Vector2(760,0)
-
-func _open_dealer():
-	paused=true;Input.mouse_mode=Input.MOUSE_MODE_VISIBLE
-	var box:=_panel("معرض عربيات تاناكا")
-	panel_box.tree_exited.connect(func(): paused=false;if started and not touch: Input.mouse_mode=Input.MOUSE_MODE_CAPTURED)
-	var disc:=.85 if G.char_id=="tanaka" else 1.0
-	for k in Vehicle.CFG:
-		var c:Dictionary=Vehicle.CFG[k]
-		if int(c.price)<=0 or k=="plane": continue
-		var price:=int(int(c.price)*disc);var own:=G.owned.has(k)
-		var t:=str(c.name)+" — "+str(c.d)+("   ✔ عندك" if own else "   ¥"+UI.money(price))
-		box.add_child(UI.button(t,func():
-			if own: G.settings.car=k;G.save_game();msg("اخترت "+str(c.name),"اضغط 1 عشان تجيلك",2);return
-			if G.money<price: msg("الفلوس مش مكفية","",1.5);return
-			G.add_money(-price);G.owned.append(k);G.settings.car=k;G.save_game();msg("مبروك! "+str(c.name),"اضغط 1 عشان تجيلك",2.5);_open_dealer(),20))
-
 func _notification(what:int):
 	if what==NOTIFICATION_WM_CLOSE_REQUEST or what==NOTIFICATION_APPLICATION_PAUSED: G.save_game()
 
@@ -819,11 +598,589 @@ func _effects(dt:float):
 		if float(fw_show.t)<=0: fw_show={}
 
 # ---------------------------------------------------------------- shop panels
+
+# ================================================================ UI (same look as the web version)
+var l_mt:Label
+var l_md:Label
+var hint_box:PanelContainer
+var l_hint_k:Label
+var l_hint:Label
+var keysbar:HFlowContainer
+var keys_sig:=""
+var dash:Control
+var tbar:HBoxContainer
+var stars_c:Control
+var cine_top:ColorRect
+var cine_bot:ColorRect
+var sub_l:RichTextLabel
+var skip_b:Button
+var dlg_t:=0.0
+var cut_key:=""
+var cut_kt:=0.0
+var cut_on:=false
+var tb:=[]
+var portraits:={}
+
+# on phones the UI is laid out in the web's CSS pixels: scale the canvas so 1 unit ≈ 1 CSS px
+func _ui_scale():
+	if not touch: return
+	var win:=get_window()
+	var sc:=DisplayServer.screen_get_scale()
+	var h:=float(win.size.y)
+	var css_h:=h/sc if sc>1.01 else h*160.0/maxf(160.0,float(DisplayServer.screen_get_dpi()))
+	if OS.get_environment("TN_CSSH")!="": css_h=float(OS.get_environment("TN_CSSH"))
+	css_h=clampf(css_h,360.0,900.0)
+	var w:=float(win.size.x)
+	var vh:=720.0 if w/maxf(1.0,h)>=1280.0/720.0 else 1280.0*h/maxf(1.0,w)
+	win.content_scale_factor=clampf(vh/css_h,1.0,2.4)
+
+func _off(c:Control,l:float,t:float,r:float,b:float):
+	c.offset_left=l;c.offset_top=t;c.offset_right=r;c.offset_bottom=b
+
+func _build_ui():
+	_ui_scale()
+	ui=CanvasLayer.new();add_child(ui)
+	root_ui=Control.new();root_ui.set_anchors_preset(Control.PRESET_FULL_RECT);root_ui.theme=UI.theme();root_ui.mouse_filter=Control.MOUSE_FILTER_IGNORE;ui.add_child(root_ui)
+	hud=Control.new();hud.set_anchors_preset(Control.PRESET_FULL_RECT);hud.mouse_filter=Control.MOUSE_FILTER_IGNORE;hud.visible=false;root_ui.add_child(hud)
+	# radar (top-left, square)
+	minimap=Control.new();minimap.position=Vector2(16,12);minimap.size=Vector2(172,172);minimap.clip_contents=true;minimap.draw.connect(_draw_map);minimap.mouse_filter=Control.MOUSE_FILTER_IGNORE;hud.add_child(minimap)
+	# money / wanted stars / clock (top-right)
+	l_money=UI.label("¥0",30,UI.GREEN,2);UI.shade(l_money,5);l_money.set_anchors_preset(Control.PRESET_TOP_RIGHT);_off(l_money,-336,4,-16,48);l_money.horizontal_alignment=HORIZONTAL_ALIGNMENT_RIGHT;l_money.text_direction=Control.TEXT_DIRECTION_LTR;hud.add_child(l_money)
+	stars_c=Control.new();stars_c.set_anchors_preset(Control.PRESET_TOP_RIGHT);_off(stars_c,-136,46,-16,68);stars_c.mouse_filter=Control.MOUSE_FILTER_IGNORE;stars_c.draw.connect(_draw_stars);hud.add_child(stars_c)
+	l_clock=UI.label("",13,Color(1,1,1,.92),2);UI.shade(l_clock,3);l_clock.set_anchors_preset(Control.PRESET_TOP_RIGHT);_off(l_clock,-336,68,-16,88);l_clock.horizontal_alignment=HORIZONTAL_ALIGNMENT_RIGHT;hud.add_child(l_clock)
+	l_stars=UI.label("",1,Color.WHITE,0);l_stars.visible=false;hud.add_child(l_stars)
+	# round icon buttons (top-centre)
+	tbar=HBoxContainer.new();tbar.set_anchors_preset(Control.PRESET_CENTER_TOP);tbar.add_theme_constant_override("separation",6);tbar.mouse_filter=Control.MOUSE_FILTER_IGNORE;hud.add_child(tbar)
+	for it in [["map",func(): bigmap=not bigmap],["phone",_jobs],["car",_call_car],["char",_open_chars],["pause",_toggle_pause]]:
+		tbar.add_child(_ib(str(it[0]),it[1]))
+	_off(tbar,-113,10,113,50)
+	# district + mission timer
+	l_dist=UI.label("",16,Color.WHITE,2);UI.shade(l_dist,4);l_dist.set_anchors_preset(Control.PRESET_CENTER_TOP);_off(l_dist,-300,56,300,82);hud.add_child(l_dist)
+	l_timer=UI.label("",16,UI.GOLD,2);UI.shade(l_timer,4);l_timer.set_anchors_preset(Control.PRESET_CENTER_TOP);_off(l_timer,-300,78,300,102);l_timer.text_direction=Control.TEXT_DIRECTION_LTR;hud.add_child(l_timer)
+	# objective: bottom-centre on desktop, under the top bar on phones
+	var mis:=VBoxContainer.new();mis.add_theme_constant_override("separation",0);mis.mouse_filter=Control.MOUSE_FILTER_IGNORE;hud.add_child(mis)
+	l_mt=UI.label("",14,UI.GOLD,2);UI.shade(l_mt,3);mis.add_child(l_mt)
+	l_md=UI.label("",18 if not touch else 15,Color.WHITE,1);UI.shade(l_md,4);l_md.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART;mis.add_child(l_md)
+	if touch: mis.set_anchors_preset(Control.PRESET_CENTER_TOP);_off(mis,-230,104,230,164)
+	else: mis.set_anchors_preset(Control.PRESET_CENTER_BOTTOM);mis.grow_vertical=Control.GROW_DIRECTION_BEGIN;_off(mis,-320,-84,320,-22)
+	l_obj=l_md
+	# big centre message
+	l_msg=UI.label("",36,UI.GOLD,2);UI.shade(l_msg,6);l_msg.set_anchors_preset(Control.PRESET_HCENTER_WIDE);l_msg.anchor_top=.24 if not touch else .36;l_msg.anchor_bottom=l_msg.anchor_top;l_msg.offset_top=0;l_msg.offset_bottom=50;l_msg.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART;hud.add_child(l_msg)
+	l_msub=UI.label("",15,Color.WHITE,2);UI.shade(l_msub,4);l_msub.set_anchors_preset(Control.PRESET_HCENTER_WIDE);l_msub.anchor_top=l_msg.anchor_top;l_msub.anchor_bottom=l_msg.anchor_top;l_msub.offset_top=50;l_msub.offset_bottom=76;hud.add_child(l_msub)
+	# action hint ("E  talk") above the objective (desktop only; phones get the white action button)
+	hint_box=PanelContainer.new();hint_box.add_theme_stylebox_override("panel",UI.box(Color(0,0,0,.55),4,14,4));hint_box.set_anchors_preset(Control.PRESET_CENTER_BOTTOM);hint_box.grow_horizontal=Control.GROW_DIRECTION_BOTH;hint_box.grow_vertical=Control.GROW_DIRECTION_BEGIN;_off(hint_box,0,-120,0,-120);hint_box.mouse_filter=Control.MOUSE_FILTER_IGNORE;hud.add_child(hint_box)
+	var hh:=HBoxContainer.new();hh.add_theme_constant_override("separation",8);hint_box.add_child(hh)
+	l_hint=UI.label("",15,Color.WHITE,1);hh.add_child(l_hint)
+	var kp:=PanelContainer.new();kp.add_theme_stylebox_override("panel",UI.box(Color("#e8e8e8"),3,7,0));hh.add_child(kp)
+	l_hint_k=UI.label("E",15,Color("#111"),2);kp.add_child(l_hint_k)
+	hint_box.visible=false;l_prompt=l_hint
+	# keys bar (desktop, bottom-left)
+	keysbar=HFlowContainer.new();keysbar.set_anchors_preset(Control.PRESET_BOTTOM_LEFT);keysbar.grow_vertical=Control.GROW_DIRECTION_BEGIN;_off(keysbar,16,-16,416,-16);keysbar.add_theme_constant_override("h_separation",6);keysbar.add_theme_constant_override("v_separation",6);keysbar.mouse_filter=Control.MOUSE_FILTER_IGNORE;keysbar.visible=not touch;hud.add_child(keysbar)
+	# speedometer
+	dash=Control.new();dash.mouse_filter=Control.MOUSE_FILTER_IGNORE;dash.draw.connect(_draw_dash);dash.visible=false;hud.add_child(dash)
+	if touch: dash.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT);_off(dash,-262-120,-12-150,-262,-12)
+	else: dash.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT);_off(dash,-20-170,-18-190,-20,-18)
+	l_speed=UI.label("",1,Color.WHITE,0);l_speed.visible=false;hud.add_child(l_speed)
+	if touch: _touch_ui()
+	# cinematic letterbox + subtitles (dialogs)
+	cine_top=ColorRect.new();cine_top.color=Color.BLACK;cine_top.set_anchors_preset(Control.PRESET_TOP_WIDE);cine_top.size.y=0;cine_top.mouse_filter=Control.MOUSE_FILTER_IGNORE;root_ui.add_child(cine_top)
+	cine_bot=ColorRect.new();cine_bot.color=Color.BLACK;cine_bot.set_anchors_preset(Control.PRESET_BOTTOM_WIDE);cine_bot.grow_vertical=Control.GROW_DIRECTION_BEGIN;cine_bot.size.y=0;cine_bot.mouse_filter=Control.MOUSE_FILTER_IGNORE;root_ui.add_child(cine_bot)
+	sub_l=RichTextLabel.new();sub_l.bbcode_enabled=true;sub_l.fit_content=true;sub_l.scroll_active=false;sub_l.mouse_filter=Control.MOUSE_FILTER_IGNORE;sub_l.text_direction=Control.TEXT_DIRECTION_RTL
+	sub_l.add_theme_font_override("normal_font",UI.font_b);sub_l.add_theme_font_override("bold_font",UI.font_k);sub_l.add_theme_font_size_override("normal_font_size",21);sub_l.add_theme_font_size_override("bold_font_size",21)
+	sub_l.add_theme_color_override("font_shadow_color",Color(0,0,0,.9));sub_l.add_theme_constant_override("shadow_offset_y",2);sub_l.add_theme_constant_override("shadow_offset_x",0);sub_l.add_theme_constant_override("outline_size",5);sub_l.add_theme_color_override("font_outline_color",Color(0,0,0,.75))
+	sub_l.set_anchors_preset(Control.PRESET_CENTER_BOTTOM);sub_l.grow_vertical=Control.GROW_DIRECTION_BEGIN;sub_l.anchor_top=.89;sub_l.anchor_bottom=.89;sub_l.offset_left=-430;sub_l.offset_right=430;sub_l.offset_top=-80;sub_l.offset_bottom=-10;sub_l.visible=false;root_ui.add_child(sub_l)
+	skip_b=UI.button("تخطّي ‹‹",func(): if in_dialog: dlg_i=dlg_lines.size()-1;_dlg_next(),15)
+	for s in ["normal","hover","pressed"]: skip_b.add_theme_stylebox_override(s,StyleBoxEmpty.new())
+	skip_b.modulate.a=.85;skip_b.set_anchors_preset(Control.PRESET_BOTTOM_LEFT);_off(skip_b,18,-44,138,-10);skip_b.visible=false;root_ui.add_child(skip_b)
+	# loading screen
+	loading=ColorRect.new();(loading as ColorRect).color=Color("#0b0c0e");loading.set_anchors_preset(Control.PRESET_FULL_RECT);root_ui.add_child(loading)
+	var lv:=VBoxContainer.new();lv.set_anchors_preset(Control.PRESET_CENTER);_off(lv,-260,-130,260,130);lv.add_theme_constant_override("separation",2);loading.add_child(lv)
+	var t:=UI.label("طوكيو نيون",84,Color.WHITE,2);t.horizontal_alignment=HORIZONTAL_ALIGNMENT_RIGHT;t.add_theme_color_override("font_shadow_color",Color(0,0,0,.6));t.add_theme_constant_override("shadow_offset_y",4);lv.add_child(t)
+	var t2:=UI.label("TOKYO · NEON CITY",13,UI.GOLD,2);t2.horizontal_alignment=HORIZONTAL_ALIGNMENT_RIGHT;t2.text_direction=Control.TEXT_DIRECTION_LTR;lv.add_child(t2)
+	var sp:=Control.new();sp.custom_minimum_size=Vector2(0,20);lv.add_child(sp)
+	var bar:=ColorRect.new();bar.color=Color(1,1,1,.12);bar.custom_minimum_size=Vector2(520,4);lv.add_child(bar)
+	var fill:=ColorRect.new();fill.color=UI.GOLD;fill.size=Vector2(0,4);fill.name="Fill";bar.add_child(fill)
+	l_load=UI.label("",14,Color("#c8c9cc"),1);l_load.horizontal_alignment=HORIZONTAL_ALIGNMENT_RIGHT;lv.add_child(l_load)
+	loading.set_meta("fill",fill)
+
+var load_k:=0
+func _show_loading(t:String):
+	loading.visible=true;l_load.text=t;load_k+=1
+	var f:ColorRect=loading.get_meta("fill");f.size.x=520.0*minf(1.0,load_k/6.0)
+func _hide_loading(): loading.visible=false
+
+# round icon button with a drawn symbol (web ".ib")
+func _ib(kind:String,cb:Callable)->Button:
+	var b:=Button.new();b.custom_minimum_size=Vector2(40,40);b.focus_mode=Control.FOCUS_NONE;b.pressed.connect(cb)
+	var n:=UI.box(Color(0,0,0,.42),20,0,0,Color(1,1,1,.32),1);var h:=UI.box(Color(1,1,1,.16),20,0,0,Color.WHITE,1)
+	b.add_theme_stylebox_override("normal",n);b.add_theme_stylebox_override("hover",h);b.add_theme_stylebox_override("pressed",h)
+	var c:=Control.new();c.set_anchors_preset(Control.PRESET_FULL_RECT);c.mouse_filter=Control.MOUSE_FILTER_IGNORE;b.add_child(c)
+	c.draw.connect(func(): _ib_draw(c,kind))
+	return b
+
+func _ib_draw(c:Control,kind:String):
+		var o:=Vector2(20,20);var w:=Color.WHITE;var lw:=1.8
+		match kind:
+			"map": c.draw_polyline(PackedVector2Array([o+Vector2(-9,-6),o+Vector2(-3,-8),o+Vector2(3,-6),o+Vector2(9,-8),o+Vector2(9,6),o+Vector2(3,8),o+Vector2(-3,6),o+Vector2(-9,8),o+Vector2(-9,-6)]),w,lw);c.draw_line(o+Vector2(-3,-8),o+Vector2(-3,6),w,lw);c.draw_line(o+Vector2(3,-6),o+Vector2(3,8),w,lw)
+			"phone": c.draw_rect(Rect2(o+Vector2(-5.5,-9.5),Vector2(11,19)),w,false,lw);c.draw_circle(o+Vector2(0,6),1.2,w)
+			"car": c.draw_polyline(PackedVector2Array([o+Vector2(-8,3),o+Vector2(-8,0),o+Vector2(-6,-5),o+Vector2(6,-5),o+Vector2(8,0),o+Vector2(8,3),o+Vector2(-8,3)]),w,lw);c.draw_line(o+Vector2(-8,3),o+Vector2(-8,6),w,lw+1);c.draw_line(o+Vector2(8,3),o+Vector2(8,6),w,lw+1);c.draw_circle(o+Vector2(-4,.5),1,w);c.draw_circle(o+Vector2(4,.5),1,w)
+			"char": c.draw_arc(o+Vector2(0,-4),3.6,0,TAU,20,w,lw);c.draw_arc(o+Vector2(0,10),7,PI*1.15,PI*1.85,16,w,lw)
+			"pause": c.draw_rect(Rect2(o+Vector2(-5,-6),Vector2(3,12)),w);c.draw_rect(Rect2(o+Vector2(2,-6),Vector2(3,12)),w)
+
+func _draw_stars():
+	var n:=missions.stars if missions else 0
+	for i in 5:
+		var c:=Vector2(stars_c.size.x-10-i*23,11)
+		var on:=i<n
+		stars_c.draw_colored_polygon(UI.star_pts(c+Vector2(0,1),10),Color(0,0,0,.5))
+		stars_c.draw_colored_polygon(UI.star_pts(c,9),Color.WHITE if on else Color(0,0,0,.35))
+		if not on: stars_c.draw_polyline(UI.star_pts(c,9)+PackedVector2Array([UI.star_pts(c,9)[0]]),Color(1,1,1,.45),1.0)
+
+func _draw_dash():
+	if not player or not player.car: return
+	var c:=player.car;var R:=dash.size.x*.5-8;var ctr:=Vector2(dash.size.x/2,dash.size.x/2)
+	var v:=absf(c.speed)*3.6;var vmax:=float(c.m.get("max",60.0))*3.6*1.1 if c.m.has("max") else 260.0
+	var a0:=PI*.75;var span:=PI*1.5
+	dash.draw_arc(ctr,R,a0,a0+span,48,Color(1,1,1,.15),9,true)
+	dash.draw_arc(ctr,R,a0,a0+span*clampf(v/maxf(60,vmax),0,1),48,Color("#f2f2f2"),9,true)
+	var rpm:=fmod(absf(c.speed)*.9,10.0)/10.0*.7+.15 if absf(c.speed)>.5 else .1
+	dash.draw_arc(ctr,R-11,a0,a0+span*rpm,40,Color(.9,.27,.24,.9),4,true)
+	var f:=UI.font_k;var s:=str(int(v));var fs:=int(dash.size.x*.27)
+	var w:=f.get_string_size(s,HORIZONTAL_ALIGNMENT_LEFT,-1,fs).x
+	dash.draw_string_outline(f,ctr+Vector2(-w/2,fs*.32),s,HORIZONTAL_ALIGNMENT_LEFT,-1,fs,4,Color(0,0,0,.8))
+	dash.draw_string(f,ctr+Vector2(-w/2,fs*.32),s,HORIZONTAL_ALIGNMENT_LEFT,-1,fs,Color.WHITE)
+	var u:="km/h";var w2:=UI.font_b.get_string_size(u,HORIZONTAL_ALIGNMENT_LEFT,-1,12).x
+	dash.draw_string(UI.font_b,ctr+Vector2(-w2/2,fs*.32+16),u,HORIZONTAL_ALIGNMENT_LEFT,-1,12,Color("#dddddd"))
+	var nm:=str(c.m.get("name",""))
+	if c.m.type=="plane": nm="ارتفاع %d م"%int(c.alt)
+	var fs2:=14;var w3:=UI.font_b.get_string_size(nm,HORIZONTAL_ALIGNMENT_LEFT,-1,fs2).x
+	dash.draw_string_outline(UI.font_b,Vector2(dash.size.x/2-w3/2,dash.size.x+10),nm,HORIZONTAL_ALIGNMENT_LEFT,-1,fs2,3,Color(0,0,0,.8))
+	dash.draw_string(UI.font_b,Vector2(dash.size.x/2-w3/2,dash.size.x+10),nm,HORIZONTAL_ALIGNMENT_LEFT,-1,fs2,Color("#cfc8e8") if c.m.type!="plane" else UI.GREEN)
+
+func _keys(list:Array):
+	var sig:=str(list)
+	if sig==keys_sig: return
+	keys_sig=sig
+	for ch in keysbar.get_children(): ch.queue_free()
+	for it in list:
+		var p:=PanelContainer.new();p.add_theme_stylebox_override("panel",UI.box(Color(0,0,0,.45),8,9,3));p.mouse_filter=Control.MOUSE_FILTER_IGNORE
+		var hb:=HBoxContainer.new();hb.add_theme_constant_override("separation",5);p.add_child(hb)
+		var t:=UI.label(str(it[1]),13,Color.WHITE,2);hb.add_child(t)
+		var kp:=PanelContainer.new();kp.add_theme_stylebox_override("panel",UI.box(Color.WHITE,5,6,0));hb.add_child(kp)
+		var k:=UI.label(str(it[0]),13,Color("#111"),2);k.text_direction=Control.TEXT_DIRECTION_LTR;kp.add_child(k)
+		keysbar.add_child(p)
+
+func msg(a:String,b:String="",t:=2.5):
+	l_msg.text=a;l_msub.text=b;msg_t=t
+
+func _hud(dt:float):
+	l_money.text="¥"+UI.money(G.money)
+	l_clock.text=G.clock_text()+" · "+str(SkyCycle.WX[sky.weather].name)
+	stars_c.queue_redraw()
+	var d:=City.dist_of(player.position.x,player.position.z);l_dist.text=City.DN.get(d,"");l_dist.add_theme_color_override("font_color",Color.WHITE)
+	if interiors.inside!=null: l_dist.text=str(interiors.inside.name)
+	var ob:=missions.objective();var mt:=""
+	if missions.active(): mt=str(missions.cur.get("t","مهمة"))
+	if ob=="" and not missions.active():
+		var L:=missions.story_list()
+		var C:=missions.ch2_list()
+		if G.story<L.size(): mt="القصة · "+str(L[G.story].t);ob="روح عند "+fr_name()+" (النجمة الدهبي على الخريطة)"
+		elif G.ch2<C.size(): mt=("الفصل التالت · " if G.ch2>=5 else "الفصل التاني · ")+str(C[G.ch2].t);ob=fr_name()+" مستنياك جنب البيت"
+		else: mt="طوكيو بتاعتك";ob="شغلانة من الموبايل · محل السلاح في أكيهابارا عنده مهمات"
+	l_mt.text=mt;l_md.text=ob
+	l_timer.text=("%d:%02d"%[int(missions.timer)/60,int(missions.timer)%60]) if missions.active() and missions.timer>0 else ""
+	l_timer.add_theme_color_override("font_color",Color("#ff4a4a") if missions.timer<10 else UI.GOLD)
+	if msg_t>0:
+		msg_t-=dt;l_msg.modulate.a=clampf(msg_t*2,0,1);l_msub.modulate.a=l_msg.modulate.a
+	else: l_msg.modulate.a=0;l_msub.modulate.a=0
+	# action hint
+	var txt:=_act_text()
+	hint_box.visible=txt!="" and not touch
+	if txt!="": l_hint.text=txt;l_hint_k.text="F" if near_action=="car" else "E"
+	dash.visible=player.car!=null
+	if dash.visible: dash.queue_redraw()
+	minimap.visible=interiors.inside==null or bigmap
+	minimap.queue_redraw()
+	if not touch:
+		if player.car and player.car.m.type=="plane": _keys([["W/S","سرعة"],["A/D","لف"],["Shift/Space","طلّع/نزّل"],["F","انزل"],["M","الخريطة"],["Esc","إيقاف"]])
+		elif player.car: _keys([["W/S","بنزين/فرامل"],["A/D","دركسيون"],["Space","درفت"],["H","كلاكس"],["F","انزل"],["M","الخريطة"],["Esc","إيقاف"]])
+		else:
+			var L2:=[["WASD","مشي"],["Shift","جري"],["Space","نط"],["E","تفاعل"],["F","اركب"],["M","الخريطة"],["J","شغلانة"],["Esc","إيقاف"]]
+			if weapons.cur_w()!="" or not G.wp.own.is_empty(): L2.insert(3,["كليك","ضرب"]);L2.insert(4,["Q","سلاح"])
+			_keys(L2)
+	if touch_ui: tbtn_vis()
+
+func _act_text()->String:
+	if near_action=="" or in_dialog: return ""
+	var pr:={"talk":"اتكلم مع "+fr_name(),"ch2":("الفصل التالت (الفرح): " if G.ch2>=5 else "الفصل التاني: ")+"اتكلم مع "+fr_name(),"dealer":"معرض العربيات","car":"اركب العربية"}
+	if near_action=="door": var dd=interiors.door_near(player.position);return str(dd.txt) if dd!=null else ""
+	if near_action=="spot": var sp=interiors.spot_near(player.position);return str(sp.txt) if sp!=null else ""
+	if near_action.begins_with("food:"): return "كُل (¥800)"
+	return str(pr.get(near_action,""))
+
+# ---------------------------------------------------------------- touch controls (web layout: floating stick + round buttons)
+func _touch_ui():
+	touch_ui=Control.new();touch_ui.set_anchors_preset(Control.PRESET_FULL_RECT);touch_ui.mouse_filter=Control.MOUSE_FILTER_IGNORE;hud.add_child(touch_ui)
+	joy=Control.new();joy.size=Vector2(140,140);joy.mouse_filter=Control.MOUSE_FILTER_IGNORE;touch_ui.add_child(joy)
+	joy.draw.connect(func():
+		joy.draw_circle(Vector2(70,70),70,Color(0,0,0,.16));joy.draw_arc(Vector2(70,70),69,0,TAU,48,Color(1,1,1,.28),1.5,true))
+	joy_knob=Control.new();joy_knob.size=Vector2(62,62);joy_knob.mouse_filter=Control.MOUSE_FILTER_IGNORE;joy.add_child(joy_knob)
+	joy_knob.draw.connect(func():
+		joy_knob.draw_circle(Vector2(31,32),31,Color(0,0,0,.25));joy_knob.draw_circle(Vector2(31,31),31,Color(1,1,1,.72)))
+	_joy_home()
+	# buttons: [text, size, right, bottom, mode, hold, fn]
+	var L:=[["تفاعل",72,0,112,"act","",func(): _touch_act()],
+		["ضرب",72,112,96,"wf","fire",Callable()],["سلاح",58,196,14,"ws","",func(): weapons.cycle()],
+		["نط",96,0,0,"foot","",func(): IN.jump_p=true],["جري",72,108,8,"foot","run",Callable()],
+		["بنزين",96,0,0,"carplane","gas",Callable()],["فرامل",72,108,4,"carplane","brake",Callable()],
+		["درفت",58,24,108,"car","hb",Callable()],["كلاكس",58,96,90,"car","",func(): sfx("horn")],
+		["طلّع",58,24,108,"plane","up",Callable()],["نزّل",58,96,90,"plane","down",Callable()],
+		["انزل",58,168,86,"carplane","",func(): _act_car()]]
+	for it in L:
+		var d:float=it[1];var c:=Control.new();c.mouse_filter=Control.MOUSE_FILTER_IGNORE;c.size=Vector2(d,d)
+		c.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT);_off(c,-18.0-float(it[2])-d,-18.0-float(it[3])-d,-18.0-float(it[2]),-18.0-float(it[3]))
+		var B:={"c":c,"t":it[0],"mode":it[4],"hold":it[5],"fn":it[6],"on":false,"id":-1,"d":d}
+		c.draw.connect(func(): _tb_draw(B))
+		touch_ui.add_child(c);tb.append(B)
+
+func _joy_home():
+	var vs:=get_viewport().get_visible_rect().size
+	joy.position=Vector2(110-70,vs.y-120-70);joy_knob.position=Vector2(70-31,70-31);joy.modulate.a=.55
+
+func _tb_draw(B:Dictionary):
+	var c:Control=B.c;var d:float=B.d;var o:=Vector2(d/2,d/2);var on:bool=B.on
+	var white:bool=B.mode=="act"
+	c.draw_circle(o,d/2,Color(1,1,1,.92) if white else (Color(1,1,1,.86) if on else Color(0,0,0,.4)))
+	c.draw_arc(o,d/2-.75,0,TAU,40,Color.WHITE if (on or white) else Color(1,1,1,.34),1.5,true)
+	var fs:=17 if d>=96 else (14 if d>=72 else 12)
+	var txt:String=B.t;var f:=UI.font_k
+	var w:=f.get_string_size(txt,HORIZONTAL_ALIGNMENT_LEFT,-1,fs).x
+	c.draw_string(f,o+Vector2(-w/2,fs*.36),txt,HORIZONTAL_ALIGNMENT_LEFT,-1,fs,Color("#111") if (on or white) else Color.WHITE)
+
+func tbtn_vis():
+	var incar:=player.car!=null;var plane:bool=incar and player.car.m.type=="plane"
+	var hasw:bool=not G.wp.own.is_empty();var wpn:bool=weapons.cur_w()!=""
+	for B in tb:
+		var v:=false
+		match str(B.mode):
+			"foot": v=not incar
+			"car": v=incar and not plane
+			"plane": v=plane
+			"carplane": v=incar
+			"act": v=not incar and near_action!=""
+			"wf": v=not incar and wpn
+			"ws": v=not incar and hasw
+		var c:Control=B.c
+		if B.mode=="act" and v:
+			var t:="تفاعل"
+			match near_action:
+				"car": t="اركب"
+				"talk": t="اتكلم"
+				"ch2": t="اتكلم"
+				"door": t="ادخل"
+				"dealer": t="المعرض"
+			if near_action.begins_with("food:"): t="كُل"
+			if t!=B.t: B.t=t;c.queue_redraw()
+		if c.visible!=v:
+			c.visible=v
+			if not v and B.on: _tb_release(B)
+
+func _touch_act():
+	if near_action=="car": _act_car()
+	else: _action()
+
+func _tb_release(B:Dictionary):
+	B.on=false;B.id=-1;(B.c as Control).queue_redraw()
+	if str(B.hold)!="": tbtn[str(B.hold)]=false
+
+func _touch(e:InputEvent):
+	var vs:=get_viewport().get_visible_rect().size
+	if e is InputEventScreenTouch:
+		if e.pressed:
+			if in_dialog: _dlg_next();return
+			for B in tb:
+				var c:Control=B.c
+				if c.is_visible_in_tree() and (e.position-(c.global_position+c.size/2)).length()<float(B.d)*.5+8:
+					B.id=e.index;B.on=true;c.queue_redraw()
+					if str(B.hold)!="": tbtn[str(B.hold)]=true
+					if B.fn is Callable and (B.fn as Callable).is_valid(): (B.fn as Callable).call()
+					return
+			if e.position.x<vs.x*.44 and e.position.y>vs.y*.28 and joy_id<0:
+				joy_id=e.index;joy_center=e.position;joy.position=e.position-Vector2(70,70);joy.modulate.a=1.0;joy_vec=Vector2.ZERO;joy_knob.position=Vector2(39,39)
+			elif look_id<0: look_id=e.index;look_last=e.position
+		else:
+			for B in tb:
+				if int(B.id)==e.index: _tb_release(B)
+			if e.index==joy_id: joy_id=-1;joy_vec=Vector2.ZERO;_joy_home()
+			if e.index==look_id: look_id=-1
+	elif e is InputEventScreenDrag:
+		if e.index==joy_id:
+			var d:Vector2=(e.position-joy_center)/56.0
+			if d.length()>1: d=d.normalized()
+			joy_vec=d;joy_knob.position=Vector2(39,39)+d*48
+		elif e.index==look_id:
+			# web: .006 rad per CSS px (player turns .005 per unit)
+			mouse_d+=(e.position-look_last)*1.2*float(G.settings.get("sens",100))/100.0;look_last=e.position
+
+# ---------------------------------------------------------------- dialog: cinematic cut-scene like the web version
+func dialog(lines:Array,cb):
+	dlg_lines=lines;dlg_i=0;dlg_cb=cb;in_dialog=true;dlg_t=0.0;cut_key=""
+	cut_on=false
+	if player.car==null and friend and is_instance_valid(friend) and friend.position.distance_to(player.position)<14:
+		var A:=friend.position;var dir:=Vector3(player.position.x-A.x,0,player.position.z-A.z)
+		if dir.length()<.3: dir=Vector3(sin(friend.rotation.y),0,cos(friend.rotation.y))
+		dir=dir.normalized();var B:=A+dir*1.5
+		var solid:bool=interiors.solid(B.x,B.z,.3) if interiors.inside!=null else city.solid(B.x,B.z,.3)
+		if not solid:
+			player.position=Vector3(B.x,player.position.y,B.z)
+			player.yaw=atan2(A.x-B.x,A.z-B.z);player.model.rotation.y=player.yaw
+			friend.rotation.y=atan2(B.x-A.x,B.z-A.z)
+			cut_on=true;player.cam_lock=true
+	hud.visible=false
+	sub_l.visible=true;skip_b.visible=true
+	var vh:=get_viewport().get_visible_rect().size.y
+	var tw:=create_tween().set_parallel(true);tw.tween_property(cine_top,"size:y",vh*.12,.5);tw.tween_property(cine_bot,"size:y",vh*.12,.5)
+	cine_bot.position.y=vh-cine_bot.size.y
+	if not touch: Input.mouse_mode=Input.MOUSE_MODE_VISIBLE
+	if cut_on: fade(func(): pass)
+	_dlg_show()
+
+func _dlg_show():
+	var l:String=dlg_lines[dlg_i];var me:=l.begins_with("p:")
+	var nm:String=str(Chars.PCH[G.char_id].name) if me else fr_name()
+	var fid:String=G.char_id if me else ("lojeh" if G.char_id!="lojeh" else "zigoon")
+	var col:String=str(Chars.PCH.get(fid,{"col":"#f0c419"}).col)
+	sub_l.text="[center][b][color=%s]%s:[/color][/b] %s[/center]"%[col,nm,fmt(l.substr(2) if me else l)]
+	dlg_t=0.0
+
+func _dlg_next():
+	if not in_dialog: return
+	dlg_i+=1
+	if dlg_i>=dlg_lines.size():
+		in_dialog=false;sub_l.visible=false;skip_b.visible=false;sub_l.text=""
+		var tw:=create_tween().set_parallel(true);tw.tween_property(cine_top,"size:y",0.0,.4);tw.tween_property(cine_bot,"size:y",0.0,.4)
+		if cut_on:
+			fade(func(): pass)
+			player.cam_lock=false;player.cam_yaw=player.yaw+PI;player.cam_pitch=-.18;cut_on=false
+		hud.visible=started
+		if dlg_cb is Callable: (dlg_cb as Callable).call()
+		if not touch and not paused and panel_box==null: Input.mouse_mode=Input.MOUSE_MODE_CAPTURED
+		return
+	_dlg_show()
+
+func _dialog_update(dt:float):
+	if not in_dialog: return
+	cine_bot.position.y=get_viewport().get_visible_rect().size.y-cine_bot.size.y
+	dlg_t+=dt
+	var L:String=dlg_lines[dlg_i]
+	if dlg_t>maxf(3.4,L.length()*.07)+.5: _dlg_next();return
+	if not cut_on or not friend: return
+	var A:=friend.position;var B:=player.position
+	var spkA:=not L.begins_with("p:")
+	var S1:=A if spkA else B;var L1:=B if spkA else A
+	var m:=(A+B)*.5;var u:=Vector3(S1.x-L1.x,0,S1.z-L1.z);u=u.normalized() if u.length()>.01 else Vector3.FORWARD
+	var pv:=Vector3(-u.z,0,u.x);var hy:=1.56+A.y
+	var key:="est" if dlg_i==0 else ("two" if dlg_i%4==3 else ("otsA" if spkA else "otsB"))
+	var snap:=false
+	if key!=cut_key: cut_key=key;cut_kt=0.0;snap=true
+	cut_kt+=dt;var k:=minf(1.0,cut_kt/8.0);var ez:=k*k*(3-2*k)
+	var pos:Vector3;var look:Vector3;var fov:=40.0
+	if key=="est":
+		var a0:=atan2(pv.x,pv.z)+(-.5+ez*.6)
+		pos=Vector3(m.x+sin(a0)*(4.1-ez*.9),hy+.4-ez*.25,m.z+cos(a0)*(4.1-ez*.9));look=Vector3(m.x,hy-.15,m.z);fov=40
+	elif key=="two":
+		pos=Vector3(m.x+pv.x*(3.4-ez*.4),hy+.1,m.z+pv.z*(3.4-ez*.4));look=Vector3(m.x,hy-.1,m.z);fov=38
+	else:
+		pos=Vector3(L1.x-u.x*(1.25-ez*.15)+pv.x*.55,hy+.08,L1.z-u.z*(1.25-ez*.15)+pv.z*.55);look=Vector3(S1.x-pv.x*.08,hy-.02,S1.z-pv.z*.08);fov=34-ez*2
+	if interiors.inside!=null: pos.y=minf(pos.y,2.7)
+	cam.global_position=pos if snap else cam.global_position.lerp(pos,minf(1,dt*6))
+	cam.look_at(look,Vector3.UP);cam.fov=fov
+
+# ---------------------------------------------------------------- menus (web "v8": side menu on the right, dark cards)
+func _show_menu():
+	started=false;hud.visible=false
+	if menu: menu.queue_free()
+	menu=Control.new();menu.set_anchors_preset(Control.PRESET_FULL_RECT);root_ui.add_child(menu)
+	var g:=Gradient.new();g.offsets=PackedFloat32Array([0,.3,.64,1]);g.colors=PackedColorArray([Color(.03,.03,.04,0),Color(.03,.03,.04,0),Color(.03,.03,.04,.7),Color(.03,.03,.04,.94)])
+	var gt:=GradientTexture2D.new();gt.gradient=g;gt.width=256;gt.height=4
+	var bg:=TextureRect.new();bg.texture=gt;bg.set_anchors_preset(Control.PRESET_FULL_RECT);bg.expand_mode=TextureRect.EXPAND_IGNORE_SIZE;bg.stretch_mode=TextureRect.STRETCH_SCALE;menu.add_child(bg)
+	var vs:=get_viewport().get_visible_rect().size
+	var side:=VBoxContainer.new();side.set_anchors_preset(Control.PRESET_RIGHT_WIDE);side.grow_horizontal=Control.GROW_DIRECTION_BEGIN
+	var w:=minf(420.0,vs.x-32);side.offset_left=-w-maxf(24,vs.x*.05);side.offset_right=-maxf(24,vs.x*.05);side.offset_top=24;side.offset_bottom=-24
+	side.alignment=BoxContainer.ALIGNMENT_CENTER;side.add_theme_constant_override("separation",2);menu.add_child(side)
+	var small:=vs.y<520
+	var t:=UI.label("طوكيو نيون",38 if small else 80,Color.WHITE,2);t.horizontal_alignment=HORIZONTAL_ALIGNMENT_RIGHT;t.add_theme_color_override("font_shadow_color",Color(0,0,0,.6));t.add_theme_constant_override("shadow_offset_y",4);side.add_child(t)
+	var t2:=UI.label("TOKYO · NEON CITY",13,UI.GOLD,2);t2.horizontal_alignment=HORIZONTAL_ALIGNMENT_RIGHT;t2.text_direction=Control.TEXT_DIRECTION_LTR;side.add_child(t2)
+	var sp:=Control.new();sp.custom_minimum_size=Vector2(0,10 if small else 18);side.add_child(sp)
+	var fresh:=G.story==0 and G.ch2==0 and G.money==5000
+	side.add_child(UI.mb("لعبة جديدة" if fresh else "كمّل","ابدأ القصة" if fresh else ("القصة %d من %d"%[mini(G.story+1,missions.story_list().size()),missions.story_list().size()] if G.story<missions.story_list().size() else "الفصل %s"%("التاني" if G.ch2<5 else "التالت")),_play,true))
+	if not fresh: side.add_child(UI.mb("لعبة جديدة","امسح التقدّم",_new_game))
+	var n:=0
+	for id in Chars.PCH: if G.story>=int(Chars.PCH[id].unlock): n+=1
+	side.add_child(UI.mb("الشخصيات","%d من %d"%[n,Chars.PCH.size()],_open_chars))
+	side.add_child(UI.mb("الإعدادات","الجودة، الصوت، الطقس",_open_settings))
+	side.add_child(UI.mb("طريقة اللعب","الأزرار",_open_help))
+	if not OS.has_feature("web") and not OS.has_feature("mobile"): side.add_child(UI.mb("خروج","بيحفظ",func(): G.save_game();get_tree().quit()))
+
+func _new_game():
+	var box:=_panel("لعبة جديدة؟","كل التقدّم والفلوس والعربيات هتتمسح.")
+	box.add_child(UI.row("أيوه، ابدأ من الأول","","","امسح",func():
+		var keep:Dictionary=G.settings.duplicate()
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(G.SAVE))
+		G.money=5000;G.story=0;G.ch2=0;G.wm=0;G.owned=["kiri"];G.jobs_done=0;G.wp={"own":{},"sl":["",""],"cur":0};G.arm=0;G.med=0;G.kills=0;G.hp=100;G.minute=19*60;G.day=0;G.char_id="zigoon";G.settings=keep
+		player.set_model(Chars.PCH[G.char_id].model);_make_friend();_spawn_my_car();G.save_game()
+		_close_panel();_show_menu(),true))
+
+func _play():
+	if menu: menu.queue_free();menu=null
+	started=true;hud.visible=true
+	if not touch: Input.mouse_mode=Input.MOUSE_MODE_CAPTURED
+	var h:Vector2=city.places.home
+	player.position=Vector3(h.x,city.ground_y(h.x,h.y),h.y);player.cam_yaw=0;player.yaw=PI
+	cam.global_position=player.position+Vector3(0,3,5)
+	if G.story==0: msg("أهلاً في طوكيو!","روح للنجمة الدهبي واتكلم مع "+fr_name(),4)
+
+func _toggle_pause():
+	if not started: return
+	if panel_box: _close_panel();return
+	if in_dialog: return
+	paused=not paused
+	if paused:
+		Input.mouse_mode=Input.MOUSE_MODE_VISIBLE
+		pause_menu=Control.new();pause_menu.set_anchors_preset(Control.PRESET_FULL_RECT);root_ui.add_child(pause_menu)
+		var dim:=ColorRect.new();dim.color=Color(0,0,0,.6);dim.set_anchors_preset(Control.PRESET_FULL_RECT);pause_menu.add_child(dim)
+		var card:=PanelContainer.new();card.set_anchors_preset(Control.PRESET_CENTER);card.grow_horizontal=Control.GROW_DIRECTION_BOTH;card.grow_vertical=Control.GROW_DIRECTION_BOTH;card.custom_minimum_size=Vector2(380,0);pause_menu.add_child(card)
+		var vb:=VBoxContainer.new();vb.add_theme_constant_override("separation",4);card.add_child(vb)
+		var h:=UI.label("إيقاف مؤقت",26,Color.WHITE,2);h.horizontal_alignment=HORIZONTAL_ALIGNMENT_RIGHT;vb.add_child(h)
+		vb.add_child(UI.mb("كمّل","Esc",_toggle_pause,true))
+		vb.add_child(UI.mb("الخريطة","M",func(): _toggle_pause();bigmap=true))
+		vb.add_child(UI.mb("الشخصيات","",_open_chars))
+		vb.add_child(UI.mb("الإعدادات","",_open_settings))
+		vb.add_child(UI.mb("طريقة اللعب","",_open_help))
+		vb.add_child(UI.mb("القائمة الرئيسية","بيحفظ",func(): G.save_game();_toggle_pause();_show_menu()))
+	else:
+		if pause_menu: pause_menu.queue_free();pause_menu=null
+		if not touch: Input.mouse_mode=Input.MOUSE_MODE_CAPTURED
+
+# modal card (web ".modal .card"): title, grey subtitle, scrolling body, "تمام" button
+func _panel(title:String,sub:="")->VBoxContainer:
+	if panel_box: panel_box.queue_free()
+	var vs:=get_viewport().get_visible_rect().size
+	panel_box=Control.new();panel_box.set_anchors_preset(Control.PRESET_FULL_RECT);root_ui.add_child(panel_box)
+	var dim:=ColorRect.new();dim.color=Color(0,0,0,.6);dim.set_anchors_preset(Control.PRESET_FULL_RECT);panel_box.add_child(dim)
+	var card:=PanelContainer.new();var w:=minf(760.0,vs.x-32);var hh:=vs.y-32
+	card.position=Vector2((vs.x-w)/2,16);card.size=Vector2(w,hh);panel_box.add_child(card)
+	var vb:=VBoxContainer.new();vb.add_theme_constant_override("separation",6);card.add_child(vb)
+	var t:=UI.label(title,26,Color.WHITE,2);t.horizontal_alignment=HORIZONTAL_ALIGNMENT_RIGHT;vb.add_child(t)
+	if sub!="":
+		var s:=UI.label(sub,14,UI.SUB,1);s.horizontal_alignment=HORIZONTAL_ALIGNMENT_RIGHT;s.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART;vb.add_child(s)
+	var sc:=ScrollContainer.new();sc.size_flags_vertical=Control.SIZE_EXPAND_FILL;sc.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED;vb.add_child(sc)
+	var inner:=VBoxContainer.new();inner.size_flags_horizontal=Control.SIZE_EXPAND_FILL;inner.add_theme_constant_override("separation",8);sc.add_child(inner)
+	var x:=UI.button("تمام",_close_panel,16);x.custom_minimum_size=Vector2(140,42);x.size_flags_horizontal=Control.SIZE_SHRINK_CENTER
+	var xs:=UI.box(Color("#2a2b30"),4,30,8);x.add_theme_stylebox_override("normal",xs);x.add_theme_stylebox_override("hover",UI.box(Color("#3a3b40"),4,30,8));x.add_theme_stylebox_override("pressed",xs);vb.add_child(x)
+	return inner
+
+func _close_panel():
+	if panel_box: panel_box.queue_free();panel_box=null
+
+func _h3(box:Control,t:String):
+	var l:=UI.label(t,13,UI.GOLD,2);l.horizontal_alignment=HORIZONTAL_ALIGNMENT_RIGHT;box.add_child(l)
+
+# portrait of a character model, rendered once (web character cards have pictures)
+func _portrait(id:String)->Texture2D:
+	if portraits.has(id): return portraits[id]
+	var vp:=SubViewport.new();vp.size=Vector2i(200,250);vp.own_world_3d=true;vp.render_target_update_mode=SubViewport.UPDATE_ONCE;vp.msaa_3d=Viewport.MSAA_4X;add_child(vp)
+	var m:=Chars.make(str(Chars.PCH[id].model));vp.add_child(m)
+	var ap:=Chars.animate(m)
+	if ap and ap.has_animation("idle"): ap.play("idle");ap.seek(.4,true)
+	var h:=float(Chars.HEIGHT.get(str(Chars.PCH[id].model),1.75))
+	var c:=Camera3D.new();c.fov=30;c.position=Vector3(0,h*.78,2.1);vp.add_child(c);c.look_at(Vector3(0,h*.72,0));c.current=true
+	var l:=DirectionalLight3D.new();l.rotation_degrees=Vector3(-25,30,0);l.light_energy=1.6;vp.add_child(l)
+	var l2:=OmniLight3D.new();l2.position=Vector3(-1.2,h,1);l2.light_color=Color(str(Chars.PCH[id].col));l2.light_energy=1.5;vp.add_child(l2)
+	var env:=Environment.new();env.background_mode=Environment.BG_COLOR;env.background_color=Color("#1b1c22");env.ambient_light_source=Environment.AMBIENT_SOURCE_COLOR;env.ambient_light_color=Color(.7,.72,.8);env.ambient_light_energy=.8
+	var we:=WorldEnvironment.new();we.environment=env;vp.add_child(we)
+	portraits[id]=vp.get_texture();return portraits[id]
+
+func _open_chars():
+	var box:=_panel("الشخصيات","اختار مين تلعب بيه. الشخصيات المقفولة بتتفتح لما تخلّص مهمات القصة.")
+	var grid:=GridContainer.new();var vs:=get_viewport().get_visible_rect().size
+	grid.columns=clampi(int((minf(760.0,vs.x-32)-44)/170.0),2,4);grid.add_theme_constant_override("h_separation",12);grid.add_theme_constant_override("v_separation",12);box.add_child(grid)
+	for id in Chars.PCH:
+		var c:Dictionary=Chars.PCH[id];var ok:bool=G.story>=int(c.unlock);var sel:bool=id==G.char_id
+		var b:=Button.new();b.focus_mode=Control.FOCUS_NONE;b.custom_minimum_size=Vector2(160,300);b.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+		var s:=UI.box(Color("#1b1c20"),6,0,0,UI.GOLD if sel else Color(1,1,1,.08),2)
+		b.add_theme_stylebox_override("normal",s);b.add_theme_stylebox_override("hover",UI.box(Color("#22232a"),6,0,0,UI.GOLD if ok else Color(1,1,1,.08),2));b.add_theme_stylebox_override("pressed",s);b.add_theme_stylebox_override("disabled",s)
+		b.disabled=not ok;b.pressed.connect(func(): _pick_char(id));grid.add_child(b)
+		var v:=VBoxContainer.new();v.set_anchors_preset(Control.PRESET_FULL_RECT);v.offset_left=2;v.offset_right=-2;v.offset_top=2;v.add_theme_constant_override("separation",2);v.mouse_filter=Control.MOUSE_FILTER_IGNORE;b.add_child(v)
+		var img:=TextureRect.new();img.texture=_portrait(id);img.expand_mode=TextureRect.EXPAND_IGNORE_SIZE;img.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_COVERED;img.custom_minimum_size=Vector2(0,170);img.mouse_filter=Control.MOUSE_FILTER_IGNORE
+		if not ok: img.modulate=Color(.3,.3,.33)
+		v.add_child(img)
+		var nm:=UI.label(str(c.name),19,Color.WHITE,2);v.add_child(nm)
+		var pk:=UI.label(str(c.perk),12,Color("#cfc8e8"),1);pk.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART;pk.custom_minimum_size=Vector2(140,0);v.add_child(pk)
+		if not ok:
+			var lk:=UI.label("🔒 بتتفتح بعد مهمة %d"%int(c.unlock),12,Color.WHITE,2);lk.text="بتتفتح بعد مهمة %d"%int(c.unlock);var lp:=PanelContainer.new();lp.add_theme_stylebox_override("panel",UI.box(Color(.04,.02,.09,.85),8,8,4));lp.mouse_filter=Control.MOUSE_FILTER_IGNORE;lp.add_child(lk);lp.position=Vector2(10,10);b.add_child(lp)
+
+func _pick_char(id:String):
+	G.char_id=id;G.save_game();player.set_model(Chars.PCH[id].model);_make_friend()
+	_close_panel()
+	if menu: _show_menu()
+	msg("دلوقتي بتلعب بـ"+str(Chars.PCH[id].name),"",2)
+
+func _srow(box:Control,title:String,ctl:Control):
+	var p:=HBoxContainer.new();p.add_theme_constant_override("separation",14);box.add_child(p)
+	ctl.size_flags_horizontal=Control.SIZE_EXPAND_FILL;p.add_child(ctl)
+	var l:=UI.label(title,15,Color.WHITE,2);l.horizontal_alignment=HORIZONTAL_ALIGNMENT_RIGHT;l.custom_minimum_size=Vector2(110,0);p.add_child(l)
+	var line:=ColorRect.new();line.color=Color(1,1,1,.08);line.custom_minimum_size=Vector2(0,1);box.add_child(line)
+
+func _open_settings():
+	var box:=_panel("الإعدادات","التغييرات بتتحفظ على جهازك.")
+	_srow(box,"الجودة",UI.seg([["high","عالية"],["mid","متوسطة"],["low","خفيفة"]],str(G.settings.get("quality",quality)),func(q): G.settings.quality=q;G.settings.set=1;G.save_game();_open_settings();msg("الجودة هتتغير لما تفتح اللعبة تاني","",2.5)))
+	_srow(box,"الطقس",UI.seg([["clear",SkyCycle.WX.clear.name],["cloudy",SkyCycle.WX.cloudy.name],["rain",SkyCycle.WX.rain.name]],str(sky.weather),func(w): sky.set_weather(w);_open_settings()))
+	var vol:=HSlider.new();vol.min_value=0;vol.max_value=100;vol.value=float(G.settings.get("vol",100));vol.custom_minimum_size=Vector2(180,24)
+	vol.value_changed.connect(func(v): G.settings.vol=v;_apply_vol();G.save_game())
+	_srow(box,"الصوت",vol)
+	var sens:=HSlider.new();sens.min_value=40;sens.max_value=200;sens.value=float(G.settings.get("sens",100));sens.custom_minimum_size=Vector2(180,24)
+	sens.value_changed.connect(func(v): G.settings.sens=v;G.save_game())
+	_srow(box,"حساسية الكاميرا",sens)
+
+func _apply_vol():
+	var v:=float(G.settings.get("vol",100))/100.0
+	AudioServer.set_bus_volume_db(0,linear_to_db(maxf(.0001,v)))
+
+func _open_help():
+	var box:=_panel("طريقة اللعب","")
+	if touch:
+		_h3(box,"على الموبايل")
+		for it in [["الشمال","اسحب في أي حتة على الشمال عشان تمشي أو تسوق"],["اليمين","اسحب عشان تلف الكاميرا"],["تفاعل","الزرار الأبيض بيظهر لما تقرب من حد أو باب أو عربية"],["بنزين / فرامل","جوه العربية · درفت للفرامل اليد"],["ضرب / سلاح","لما يبقى معاك سلاح · التنشين أوتوماتيك"]]:
+			box.add_child(UI.row(str(it[0]),str(it[1]),"","",Callable()))
+	_h3(box,"الكيبورد")
+	var g:=GridContainer.new();g.columns=2;g.add_theme_constant_override("h_separation",18);g.add_theme_constant_override("v_separation",8);box.add_child(g)
+	for it in [["WASD","مشي / سواقة"],["Shift","جري"],["Space","نط · درفت"],["E","تفاعل / اتكلم / ادخل"],["F","اركب / انزل"],["H","كلاكس"],["كليك شمال","ضرب"],["كليك يمين","نشان"],["Q","غيّر السلاح"],["R","عمّر"],["1","عربيتك"],["J","شغلانة"],["M","الخريطة"],["Esc","إيقاف"]]:
+		var hb:=HBoxContainer.new();hb.add_theme_constant_override("separation",8);hb.size_flags_horizontal=Control.SIZE_EXPAND_FILL;hb.alignment=BoxContainer.ALIGNMENT_END
+		var l:=UI.label(str(it[1]),14,Color.WHITE,1);hb.add_child(l)
+		var kp:=PanelContainer.new();kp.add_theme_stylebox_override("panel",UI.box(Color("#e8e8e8"),3,7,0));hb.add_child(kp)
+		var k:=UI.label(str(it[0]),14,Color("#111"),2);k.text_direction=Control.TEXT_DIRECTION_LTR;kp.add_child(k)
+		g.add_child(hb)
+
+func _open_dealer():
+	paused=true;Input.mouse_mode=Input.MOUSE_MODE_VISIBLE
+	var box:=_panel("معرض عربيات تاناكا","رصيدك: ¥"+UI.money(G.money))
+	panel_box.tree_exited.connect(func(): paused=false;if started and not touch and not in_dialog: Input.mouse_mode=Input.MOUSE_MODE_CAPTURED)
+	var disc:=.85 if G.char_id=="tanaka" else 1.0
+	for k in Vehicle.CFG:
+		var c:Dictionary=Vehicle.CFG[k]
+		if int(c.price)<=0 or k=="plane": continue
+		var price:=int(int(c.price)*disc);var own:=G.owned.has(k);var cur:bool=str(G.settings.get("car",""))==k
+		box.add_child(UI.row(str(c.name),str(c.d),"" if own else "¥"+UI.money(price),("مختارة" if cur else "اختار") if own else "اشتري",func():
+			if own: G.settings.car=k;G.save_game();msg("اخترت "+str(c.name),"زرار العربية فوق عشان تجيلك",2);_open_dealer();return
+			if G.money<price: msg("الفلوس مش مكفية","",1.5);return
+			G.add_money(-price);G.owned.append(k);G.settings.car=k;G.save_game();msg("مبروك! "+str(c.name),"زرار العربية فوق عشان تجيلك",2.5);_open_dealer(),(not cur) if own else G.money>=price,null,not own))
+
+# ---------------------------------------------------------------- shop panels
 func _open_panel(title:String)->VBoxContainer:
 	paused=true;Input.mouse_mode=Input.MOUSE_MODE_VISIBLE
-	var box:=_panel(title)
-	panel_box.tree_exited.connect(func(): paused=false;if started and not touch: Input.mouse_mode=Input.MOUSE_MODE_CAPTURED)
-	box.add_child(UI.label("معاك ¥"+UI.money(G.money),22,Color("#8dff6a"),2))
+	var box:=_panel(title,"رصيدك: ¥"+UI.money(G.money))
+	panel_box.tree_exited.connect(func(): paused=false;if started and not touch and not in_dialog: Input.mouse_mode=Input.MOUSE_MODE_CAPTURED)
 	return box
 
 func open_shop(title:String,items:Array):
@@ -831,7 +1188,13 @@ func open_shop(title:String,items:Array):
 	var disc:=.8 if G.char_id=="hassan" else 1.0
 	for it in items:
 		var price:=int(int(it[1])*disc)
-		box.add_child(UI.button(str(it[0])+"   ¥"+UI.money(price),func():
+		var note:=""
+		match str(it[2]):
+			"hp": note="+%d صحة"%int(it[3])
+			"stam": note="طاقة كاملة"
+			"med": note="بتتستخدم لوحدها لما صحتك تقل"
+			"gift": note="هدية لـ"+fr_name()
+		box.add_child(UI.row(str(it[0]),note,"¥"+UI.money(price),"اشتري",func():
 			if G.money<price: msg("الفلوس مش مكفية","",1.5);return
 			G.add_money(-price)
 			match str(it[2]):
@@ -839,53 +1202,50 @@ func open_shop(title:String,items:Array):
 				"stam": player.stamina=1.0;msg("طاقة كاملة!","",1.6)
 				"med": G.med=int(G.med)+1;msg("اشتريت شنطة إسعافات","بتستخدم لوحدها لما صحتك تقل · معاك %d"%int(G.med),2)
 				"gift": msg("اشتريت "+str(it[3]),fr_name()+" هتفرح أوي بيها ♥",2.2)
-			G.save_game();open_shop(title,items),22))
+			G.save_game();open_shop(title,items),G.money>=price))
 
 func open_gunshop():
 	var box:=_open_panel("محل السلاح")
 	var w:Dictionary=G.wp
+	_h3(box,"السلاح")
 	for k in Weapons.WDEF:
 		var W:Dictionary=Weapons.WDEF[k];var own:bool=w.own.has(k)
-		var row:=HBoxContainer.new();row.add_theme_constant_override("separation",8);box.add_child(row)
-		var ic:=TextureRect.new();ic.texture=weapons._icon(k);ic.expand_mode=TextureRect.EXPAND_IGNORE_SIZE;ic.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED;ic.custom_minimum_size=Vector2(110,50);row.add_child(ic)
-		var b:=UI.button(str(W.n)+("   ✔ عندك" if own else "   ¥"+UI.money(int(W.pr))),func():
+		var note:=("ضرب قريب" if W.get("melee",false) else ("إيدين الاتنين" if bool(W.two) else "إيد واحدة · ينفع من العربية"))
+		if own and not W.get("melee",false): note+=" · معاك %d/%d"%[int(w.own[k].mg),int(w.own[k].am)]
+		box.add_child(UI.row(str(W.n),note,"" if own else "¥"+UI.money(int(W.pr)),"عندك" if own else "اشتري",func():
 			if own: return
 			if G.money<int(W.pr): msg("الفلوس مش مكفية","",1.5);return
-			G.add_money(-int(W.pr));weapons.give(k);w.cur=(2 if bool(W.two) else 1);G.save_game();msg("اشتريت "+str(W.n),"Q تغيّر السلاح",2);open_gunshop(),20)
-		b.size_flags_horizontal=Control.SIZE_EXPAND_FILL;row.add_child(b)
+			G.add_money(-int(W.pr));weapons.give(k);w.cur=(2 if bool(W.two) else 1);G.save_game();msg("اشتريت "+str(W.n),"Q أو زرار «سلاح» تغيّر السلاح",2);open_gunshop(),(not own) and G.money>=int(W.pr),weapons._icon(k)))
 		if own and int(W.box)>0:
-			row.add_child(UI.button("ذخيرة ¥"+UI.money(int(W.boxPr)),func():
+			box.add_child(UI.row("ذخيرة "+str(W.n),"+%d طلقة"%int(W.box),"¥"+UI.money(int(W.boxPr)),"اشتري",func():
 				if G.money<int(W.boxPr): msg("الفلوس مش مكفية","",1.5);return
-				G.add_money(-int(W.boxPr));w.own[k].am=int(w.own[k].am)+int(W.box);G.save_game();open_gunshop(),18))
-	box.add_child(UI.button("واقي رصاص (درع 100%)   ¥2,000",func():
+				G.add_money(-int(W.boxPr));w.own[k].am=int(w.own[k].am)+int(W.box);G.save_game();open_gunshop(),G.money>=int(W.boxPr)))
+	_h3(box,"حماية")
+	box.add_child(UI.row("واقي رصاص","درع 100%","¥2,000","اشتري",func():
 		if G.money<2000: msg("الفلوس مش مكفية","",1.5);return
-		G.add_money(-2000);G.arm=100.0;G.save_game();open_gunshop(),20))
-	box.add_child(UI.button("شنطة إسعافات   ¥800",func():
+		G.add_money(-2000);G.arm=100.0;G.save_game();open_gunshop(),G.money>=2000))
+	box.add_child(UI.row("شنطة إسعافات","معاك %d · بتتستخدم لوحدها"%int(G.med),"¥800","اشتري",func():
 		if G.money<800: msg("الفلوس مش مكفية","",1.5);return
-		G.add_money(-800);G.med=int(G.med)+1;G.save_game();open_gunshop(),20))
+		G.add_money(-800);G.med=int(G.med)+1;G.save_game();open_gunshop(),G.money>=800))
 
 func open_wm():
 	var box:=_open_panel("مهمات صاحب المحل")
 	var L:=missions.wm_list()
 	for i in L.size():
 		var d:Dictionary=L[i];var ok:=i<=G.wm
-		var b:=UI.button(("✔ " if i<G.wm else "")+str(d.t)+("" if ok else "  🔒"),func():
+		box.add_child(UI.row(("✔ " if i<G.wm else "")+str(d.t),str(d.d),"","ابدأ" if ok else "مقفولة",func():
 			if missions.active(): msg("خلّص مهمتك الأول","",1.6);return
-			panel_box.queue_free();panel_box=null
-			d["wm"]=i;missions.start(d,false),22)
-		b.disabled=not ok;box.add_child(b)
-		var l:=UI.label(str(d.d),16,Color(.8,.8,.9),0);l.horizontal_alignment=HORIZONTAL_ALIGNMENT_RIGHT;box.add_child(l)
+			_close_panel()
+			d["wm"]=i;missions.start(d,false),ok))
 
 func open_armory():
 	var box:=_open_panel("مخزن السلاح")
 	var w:Dictionary=G.wp
-	if w.own.is_empty(): box.add_child(UI.label("لسه معندكش سلاح · محل السلاح في أكيهابارا",20,Color.WHITE,1))
+	if w.own.is_empty(): box.add_child(UI.row("لسه معندكش سلاح","محل السلاح في أكيهابارا (العلامة الحمرا على الخريطة)","","",Callable()))
 	for k in w.own:
 		var W:Dictionary=Weapons.WDEF[k];var slot:=1 if bool(W.two) else 0;var on:bool=str(w.sl[slot])==k
-		var row:=HBoxContainer.new();box.add_child(row)
-		var ic:=TextureRect.new();ic.texture=weapons._icon(k);ic.expand_mode=TextureRect.EXPAND_IGNORE_SIZE;ic.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED;ic.custom_minimum_size=Vector2(110,50);row.add_child(ic)
-		var b:=UI.button(("✔ " if on else "")+str(W.n)+("" if W.get("melee",false) else "  (%d/%d)"%[int(w.own[k].mg),int(w.own[k].am)])+("  — خانة "+("2" if slot else "1")),func():
-			w.sl[slot]=k;w.cur=slot+1;G.save_game();open_armory(),20)
-		b.size_flags_horizontal=Control.SIZE_EXPAND_FILL;row.add_child(b)
+		var note:=("خانة "+("2" if slot else "1"))+("" if W.get("melee",false) else "  ·  %d/%d"%[int(w.own[k].mg),int(w.own[k].am)])
+		box.add_child(UI.row(str(W.n),note,"","شايله" if on else "شيل ده",func():
+			w.sl[slot]=k;w.cur=slot+1;G.save_game();open_armory(),not on,weapons._icon(k)))
 
 func open_outfits(): _open_chars()

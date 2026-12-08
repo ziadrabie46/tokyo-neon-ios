@@ -42,6 +42,8 @@ var targets:=[]        # shooting-range targets {n,x,y,z,on,t,k}
 var hud:Control
 var xh:Control
 var l_wp:Label
+var l_am:Label
+var ar_bg:ColorRect
 var hp_bar:ColorRect
 var ar_bar:ColorRect
 var hurt_fx:ColorRect
@@ -457,7 +459,7 @@ func hurt(dm:float):
 	if main.player.car: dm*=.5
 	if float(G.arm)>0:
 		var ab:=minf(float(G.arm),dm*.9);G.arm=float(G.arm)-ab;dm-=ab
-	G.hp=maxf(0,G.hp-dm);hurt_t=tm;hurt_fx.color.a=minf(.6,.25+dm*.03);main.sfx("hit")
+	G.hp=maxf(0,G.hp-dm);hurt_t=tm;(hurt_fx.get_meta("tex") as TextureRect).modulate.a=minf(1.0,.45+dm*.04);main.sfx("hit")
 	if G.hp<=0: _wasted()
 
 func _wasted():
@@ -709,16 +711,25 @@ func combat_update(m:Dictionary,dt:float)->String:
 # ---------------------------------------------------------------- HUD (health, armour, weapon, crosshair)
 func _hud():
 	hud=Control.new();hud.set_anchors_preset(Control.PRESET_FULL_RECT);hud.mouse_filter=Control.MOUSE_FILTER_IGNORE;main.hud.add_child(hud)
-	hurt_fx=ColorRect.new();hurt_fx.color=Color(.7,0,0,0);hurt_fx.set_anchors_preset(Control.PRESET_FULL_RECT);hurt_fx.mouse_filter=Control.MOUSE_FILTER_IGNORE;hud.add_child(hurt_fx)
-	var box:=Control.new();box.set_anchors_preset(Control.PRESET_TOP_RIGHT);box.position=Vector2(-250,134);box.size=Vector2(230,60);box.mouse_filter=Control.MOUSE_FILTER_IGNORE;hud.add_child(box)
-	var bg:=ColorRect.new();bg.color=Color(0,0,0,.45);bg.position=Vector2(0,0);bg.size=Vector2(230,12);box.add_child(bg)
-	hp_bar=ColorRect.new();hp_bar.color=Color("#ff3a5a");hp_bar.size=Vector2(230,12);box.add_child(hp_bar)
-	var bg2:=ColorRect.new();bg2.color=Color(0,0,0,.45);bg2.position=Vector2(0,16);bg2.size=Vector2(230,8);box.add_child(bg2)
-	ar_bar=ColorRect.new();ar_bar.color=Color("#29a7ff");ar_bar.position=Vector2(0,16);ar_bar.size=Vector2(0,8);box.add_child(ar_bar)
-	l_wp=UI.label("",22,Color.WHITE,2);l_wp.position=Vector2(-80,26);l_wp.size=Vector2(310,34);l_wp.horizontal_alignment=HORIZONTAL_ALIGNMENT_RIGHT;box.add_child(l_wp)
-	wbar=HBoxContainer.new();wbar.set_anchors_preset(Control.PRESET_TOP_RIGHT);wbar.position=Vector2(-250,196);wbar.size=Vector2(230,70);wbar.alignment=BoxContainer.ALIGNMENT_END
-	wbar.add_theme_constant_override("separation",6);wbar.mouse_filter=Control.MOUSE_FILTER_IGNORE;hud.add_child(wbar)
-	xh=Control.new();xh.set_anchors_preset(Control.PRESET_CENTER);xh.size=Vector2(40,40);xh.position=Vector2(-20,-20);xh.mouse_filter=Control.MOUSE_FILTER_IGNORE;xh.draw.connect(_draw_xh);hud.add_child(xh)
+	# web "#hurt": red vignette
+	hurt_fx=ColorRect.new();hurt_fx.set_anchors_preset(Control.PRESET_FULL_RECT);hurt_fx.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	var g:=Gradient.new();g.offsets=PackedFloat32Array([0,.42,1]);g.colors=PackedColorArray([Color(0,0,0,0),Color(0,0,0,0),Color(.75,0,0,.7)])
+	var gt:=GradientTexture2D.new();gt.gradient=g;gt.fill=GradientTexture2D.FILL_RADIAL;gt.fill_from=Vector2(.5,.5);gt.fill_to=Vector2(1.05,.5);gt.width=256;gt.height=256
+	var tr:=TextureRect.new();tr.texture=gt;tr.set_anchors_preset(Control.PRESET_FULL_RECT);tr.expand_mode=TextureRect.EXPAND_IGNORE_SIZE;tr.stretch_mode=TextureRect.STRETCH_SCALE;tr.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	hurt_fx.color=Color(1,1,1,0);hurt_fx.add_child(tr);hurt_fx.clip_children=CanvasItem.CLIP_CHILDREN_DISABLED;hud.add_child(hurt_fx)
+	hurt_fx.set_meta("tex",tr);tr.modulate.a=0
+	# web "#wpH": weapon name, ammo, health and armour bars under the money (top-right)
+	var box:=VBoxContainer.new();box.set_anchors_preset(Control.PRESET_TOP_RIGHT);box.offset_left=-216;box.offset_top=92;box.offset_right=-16;box.offset_bottom=182;box.add_theme_constant_override("separation",0);box.mouse_filter=Control.MOUSE_FILTER_IGNORE;hud.add_child(box)
+	l_wp=UI.label("",14,Color.WHITE,2);UI.shade(l_wp,3);l_wp.horizontal_alignment=HORIZONTAL_ALIGNMENT_RIGHT;box.add_child(l_wp)
+	l_am=UI.label("",22,Color("#ffd23f"),2);UI.shade(l_am,4);l_am.horizontal_alignment=HORIZONTAL_ALIGNMENT_RIGHT;l_am.text_direction=Control.TEXT_DIRECTION_LTR;box.add_child(l_am)
+	var bars:=Control.new();bars.custom_minimum_size=Vector2(200,16);bars.mouse_filter=Control.MOUSE_FILTER_IGNORE;box.add_child(bars)
+	var bg:=ColorRect.new();bg.color=Color(0,0,0,.55);bg.position=Vector2(80,4);bg.size=Vector2(120,6);bars.add_child(bg)
+	hp_bar=ColorRect.new();hp_bar.color=Color("#e0443c");hp_bar.position=Vector2(80,4);hp_bar.size=Vector2(120,6);bars.add_child(hp_bar)
+	var bg2:=ColorRect.new();bg2.color=Color(0,0,0,.55);bg2.position=Vector2(80,11);bg2.size=Vector2(120,5);bars.add_child(bg2);bg2.name="ArBg"
+	ar_bar=ColorRect.new();ar_bar.color=Color("#3a8dff");ar_bar.position=Vector2(80,11);ar_bar.size=Vector2(0,5);bars.add_child(ar_bar)
+	wbar=HBoxContainer.new();wbar.alignment=BoxContainer.ALIGNMENT_END;wbar.add_theme_constant_override("separation",4);wbar.mouse_filter=Control.MOUSE_FILTER_IGNORE;box.add_child(wbar)
+	ar_bg=bg2
+	xh=Control.new();xh.set_anchors_preset(Control.PRESET_CENTER);xh.offset_left=-17;xh.offset_top=-17;xh.offset_right=17;xh.offset_bottom=17;xh.mouse_filter=Control.MOUSE_FILTER_IGNORE;xh.draw.connect(_draw_xh);hud.add_child(xh)
 
 # small picture of every weapon, rendered once from its 3D model (side view, transparent background)
 func _icon(k:String)->Texture2D:
@@ -737,17 +748,17 @@ func _icon(k:String)->Texture2D:
 	icons[k]=vp.get_texture();return icons[k]
 
 func _slot(k:String,on:bool,key:String)->Control:
-	var p:=PanelContainer.new();p.custom_minimum_size=Vector2(74,58);p.mouse_filter=Control.MOUSE_FILTER_IGNORE
-	var sb:=StyleBoxFlat.new();sb.bg_color=Color(.06,.04,.1,.78) if not on else Color(.3,.06,.2,.9);sb.border_color=Color("#ffd23f") if on else Color(1,1,1,.25)
-	sb.set_border_width_all(2 if on else 1);sb.set_corner_radius_all(10);sb.content_margin_left=4;sb.content_margin_right=4;sb.content_margin_top=2;sb.content_margin_bottom=2;p.add_theme_stylebox_override("panel",sb)
-	var v:=VBoxContainer.new();v.add_theme_constant_override("separation",0);v.mouse_filter=Control.MOUSE_FILTER_IGNORE;p.add_child(v)
+	var p:=PanelContainer.new();p.custom_minimum_size=Vector2(58,44);p.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	var sb:=UI.box(Color(0,0,0,.55) if not on else Color(0,0,0,.72),4,3,1,Color("#f0c419") if on else Color(1,1,1,.18),2 if on else 1)
+	p.add_theme_stylebox_override("panel",sb)
+	var v:=VBoxContainer.new();v.add_theme_constant_override("separation",-2);v.mouse_filter=Control.MOUSE_FILTER_IGNORE;p.add_child(v)
 	if k=="":
-		var f:=UI.label("✊",26,Color.WHITE if on else Color(1,1,1,.6),2);f.custom_minimum_size=Vector2(66,36);v.add_child(f)
+		var f:=UI.label("إيد",14,Color.WHITE if on else Color(1,1,1,.6),2);f.custom_minimum_size=Vector2(52,28);f.vertical_alignment=VERTICAL_ALIGNMENT_CENTER;v.add_child(f)
 	else:
-		var t:=TextureRect.new();t.texture=_icon(k);t.expand_mode=TextureRect.EXPAND_IGNORE_SIZE;t.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED;t.custom_minimum_size=Vector2(66,36);t.modulate=Color.WHITE if on else Color(1,1,1,.55);v.add_child(t)
+		var t:=TextureRect.new();t.texture=_icon(k);t.expand_mode=TextureRect.EXPAND_IGNORE_SIZE;t.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED;t.custom_minimum_size=Vector2(52,28);t.modulate=Color.WHITE if on else Color(1,1,1,.55);t.mouse_filter=Control.MOUSE_FILTER_IGNORE;v.add_child(t)
 	var s2:Dictionary=st().own.get(k,{}) if k!="" else {}
 	var txt:=key if k=="" or WDEF[k].get("melee",false) else "%d/%d"%[int(s2.get("mg",0)),int(s2.get("am",0))]
-	var l:=UI.label(txt,13,Color("#ffd23f") if on else Color(.85,.85,.9),1);l.custom_minimum_size=Vector2(66,16);v.add_child(l)
+	var l:=UI.label(txt,11,Color("#ffd23f") if on else Color(.85,.85,.9),2);l.text_direction=Control.TEXT_DIRECTION_LTR;l.custom_minimum_size=Vector2(52,14);v.add_child(l)
 	return p
 
 func _wbar_update():
@@ -766,21 +777,25 @@ func _wbar_update():
 		if k!="" and w.own.has(k): wbar.add_child(_slot(k,int(w.cur)==i+1,""))
 
 func _draw_xh():
-	var c:=Color(1,.25,.3) if tm-hit_t<.16 else Color(1,1,1,.9);var g:=4.0+kick*60
+	var red:=tm-hit_t<.16;var g:=2.0+kick*60.0;var o:=Vector2(17,17)
+	var c:=Color(1,.25,.25) if red else Color.WHITE
 	for v in [Vector2(1,0),Vector2(-1,0),Vector2(0,1),Vector2(0,-1)]:
-		xh.draw_line(Vector2(20,20)+v*g,Vector2(20,20)+v*(g+8),c,2.0)
-	xh.draw_circle(Vector2(20,20),1.6,c)
+		var a2:Vector2=o+v*(4+g);var b2:Vector2=o+v*(11+g)
+		xh.draw_line(a2,b2,Color(0,0,0,.6),4.5,true);xh.draw_line(a2,b2,c,2.2,true)
+	xh.draw_circle(o,2.8,Color(0,0,0,.6));xh.draw_circle(o,2.2,c)
 
 func _hud_update(dt:float):
-	hp_bar.size.x=230*G.hp/100.0;ar_bar.size.x=230*float(G.arm)/100.0
+	hp_bar.size.x=120*clampf(G.hp/100.0,0,1);ar_bar.size.x=120*clampf(float(G.arm)/100.0,0,1);ar_bg.visible=float(G.arm)>0;ar_bar.visible=ar_bg.visible
 	var k:=cur_w()
 	if k!="":
 		var s:Dictionary=st().own[k]
-		l_wp.text=str(WDEF[k].n)+"  "+("—" if WDEF[k].get("melee",false) else ("تعمير…" if rl>0 else "%d / %d"%[int(s.mg),int(s.am)]))
-	else: l_wp.text=""
+		l_wp.text=str(WDEF[k].n)
+		l_am.text="—" if WDEF[k].get("melee",false) else ("..." if rl>0 else "%d / %d"%[int(s.mg),int(s.am)])
+	else: l_wp.text="";l_am.text=""
 	_wbar_update()
 	var P:Player=main.player
 	xh.visible=(drawn() and not WDEF[gun_k].get("melee",false) if gun_k!="" else false) or (P.car!=null and k!="" and not WDEF[k].get("melee",false) and not WDEF[k].two)
 	if xh.visible: xh.queue_redraw()
-	if hurt_fx.color.a>0: hurt_fx.color.a=maxf(0,hurt_fx.color.a-dt*1.1)
-	if G.hp<30 and G.hp>0: hurt_fx.color.a=maxf(hurt_fx.color.a,.12+.08*sin(tm*6))
+	var tr:TextureRect=hurt_fx.get_meta("tex")
+	if tr.modulate.a>0: tr.modulate.a=maxf(0,tr.modulate.a-dt*1.1)
+	if G.hp<30 and G.hp>0: tr.modulate.a=maxf(tr.modulate.a,.35+.2*sin(tm*6))

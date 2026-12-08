@@ -49,7 +49,7 @@ func _ready():
 	print("range done? active=",M.missions.active()," wm=",G.wm)
 	await shot("range")
 	M.aim_toggle=false;M.interiors.leave(true);await frames(3)
-	if M.in_dialog: M.in_dialog=false;M.dlg_panel.visible=false
+	if M.in_dialog: M.dlg_i=99;M._dlg_next()
 	# fireworks + train
 	var fp:Vector2=M.city.places.ferris;M.player.position=Vector3(fp.x-60,0,fp.y+10);M.player.cam_yaw=PI/2;M.player.cam_pitch=-.45;M.player.cam_free_t=99
 	M.fireworks_show(Vector3(fp.x,0,fp.y),20);await frames(40);await shot("fireworks")
