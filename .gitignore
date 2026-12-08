@@ -10,3 +10,4 @@ windows/game/
 windows/node_modules/
 windows/dist/
 Game/manifest.json
+dev/tests/*.png
