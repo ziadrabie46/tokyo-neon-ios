@@ -17,6 +17,9 @@ var anim:=""
 var stamina:=1.0
 var shake:=0.0
 var model_id:="businessman"
+var seat=null          # {x,z,h,y,ex,ez} while sitting
+var aim:=false         # over-the-shoulder aim camera
+var indoor:Callable    # room collision while inside a shop (set by main)
 signal crashed(imp:float)
 const RUN:=7.4
 const WALK:=2.6
@@ -40,8 +43,24 @@ func update(dt:float,IN:Dictionary):
 	if absf(IN.cx)+absf(IN.cy)>0: cam_free_t=1.6
 	cam_free_t-=dt
 	if car: _drive(dt,IN)
+	elif seat!=null: _sit(dt,IN)
 	else: _walk(dt,IN)
 	_camera(dt)
+
+func _solid(x:float,z:float,r:float)->bool:
+	if indoor.is_valid(): return indoor.call(x,z,r)
+	return city.solid(x,z,r)
+
+func sit(s:Dictionary):
+	seat=s;vel=Vector3.ZERO;position=Vector3(s.x,s.y,s.z);yaw=s.h;model.rotation.y=yaw;_play("sit",.3)
+
+func stand():
+	if seat==null: return
+	position=Vector3(seat.ex,city.ground_y(seat.ex,seat.ez) if not indoor.is_valid() else 0.0,seat.ez);seat=null;_play("idle",.3)
+
+func _sit(_dt:float,IN:Dictionary):
+	position=Vector3(seat.x,seat.y,seat.z);model.rotation.y=seat.h;_play("sit",.3)
+	if Vector2(IN.mx,IN.my).length()>.5 or IN.jump_p: stand()
 
 func _walk(dt:float,IN:Dictionary):
 	var mv:=Vector2(IN.mx,IN.my)
@@ -49,7 +68,7 @@ func _walk(dt:float,IN:Dictionary):
 	# move relative to the camera
 	var f:=Vector3(-sin(cam_yaw),0,-cos(cam_yaw));var r:=Vector3(-f.z,0,f.x)
 	var wish:=(r*mv.x+f*mv.y)
-	var running:bool=IN.run and mv.length()>.2 and stamina>.05
+	var running:bool=IN.run and mv.length()>.2 and stamina>.05 and not aim
 	var spd:=(RUN if running else WALK*(.6+.4*mv.length()))*mv.length()
 	if running: stamina=maxf(0,stamina-dt*.08)
 	else: stamina=minf(1,stamina+dt*.12)
@@ -58,14 +77,15 @@ func _walk(dt:float,IN:Dictionary):
 	if IN.jump_p and on_ground: vel.y=5.2;on_ground=false;_play("jump",.1,1.3)
 	vel.y-=18.0*dt
 	var nx:=position.x+vel.x*dt;var nz:=position.z+vel.z*dt
-	if not city.solid(nx,nz,.35): position.x=nx;position.z=nz
-	elif not city.solid(nx,position.z,.35): position.x=nx
-	elif not city.solid(position.x,nz,.35): position.z=nz
-	var gy:=city.ground_y(position.x,position.z)
+	if not _solid(nx,nz,.35): position.x=nx;position.z=nz
+	elif not _solid(nx,position.z,.35): position.x=nx
+	elif not _solid(position.x,nz,.35): position.z=nz
+	var gy:=city.ground_y(position.x,position.z) if not indoor.is_valid() else 0.0
 	position.y+=vel.y*dt
 	if position.y<=gy: position.y=gy;vel.y=0;on_ground=true
 	var hs:=Vector2(vel.x,vel.z).length()
-	if hs>.3: yaw=lerp_angle(yaw,atan2(vel.x,vel.z),minf(1,dt*12))
+	if aim: yaw=lerp_angle(yaw,cam_yaw+PI,minf(1,dt*18))
+	elif hs>.3: yaw=lerp_angle(yaw,atan2(vel.x,vel.z),minf(1,dt*12))
 	model.rotation.y=yaw
 	if not on_ground: pass
 	elif hs>4.5: _play("run",.2,hs/6.5)
@@ -82,7 +102,7 @@ func exit_car()->bool:
 	var side:=Vector3(cos(v.h),0,-sin(v.h))
 	for s in [1.0,-1.0]:
 		var p:Vector3=v.position+side*s*(v.W*.5+.9)
-		if not city.solid(p.x,p.z,.35):
+		if not _solid(p.x,p.z,.35):
 			position=Vector3(p.x,city.ground_y(p.x,p.z),p.z);yaw=v.h;model.visible=true;v.player_driven=false;v.parked=true;car=null;cam_dist=5.2;vel=Vector3.ZERO;return true
 	return false
 
@@ -92,7 +112,9 @@ func _drive(dt:float,IN:Dictionary):
 	if imp>8: shake=minf(1,imp*.03);crashed.emit(imp)
 	position=car.position;yaw=car.h
 
+var cam_lock:=false   # dev/cinematics: leave the camera alone
 func _camera(dt:float):
+	if cam_lock: return
 	var target:Vector3;var dist:=cam_dist;var h:=1.7
 	if car:
 		target=car.position+Vector3(0,1.2,0);h=1.9+car.L*.08
@@ -103,8 +125,12 @@ func _camera(dt:float):
 		dist=cam_dist+minf(3.0,absf(car.speed)*.05)
 		cam.fov=lerpf(cam.fov,66.0+minf(16.0,absf(car.speed)*.3),minf(1,dt*3))
 	else:
-		target=position+Vector3(0,1.55,0);cam.fov=lerpf(cam.fov,64.0,minf(1,dt*3))
-		if cam_free_t<=0 and Vector2(vel.x,vel.z).length()>1:
+		target=position+Vector3(0,1.55,0);cam.fov=lerpf(cam.fov,64.0 if not aim else 52.0,minf(1,dt*6))
+		if aim:
+			var rr:=Vector3(cos(cam_yaw),0,-sin(cam_yaw));target+=rr*-.55+Vector3(0,.1,0);dist=2.3
+		elif indoor.is_valid(): dist=minf(dist,3.6)
+		if seat!=null: target=position+Vector3(0,1.1,0)
+		if not aim and cam_free_t<=0 and Vector2(vel.x,vel.z).length()>1:
 			cam_yaw=lerp_angle(cam_yaw,yaw+PI,minf(1,dt*.9))
 	var dir:=Vector3(sin(cam_yaw)*cos(cam_pitch),-sin(cam_pitch),cos(cam_yaw)*cos(cam_pitch))
 	# pull the camera in front of walls (walk the ray against building footprints)
@@ -112,7 +138,7 @@ func _camera(dt:float):
 	while k<dist:
 		var p:=target+dir*k
 		if p.y<.4: d=k;break
-		if _hit(p): d=maxf(.8,k-.4);break
+		if _hit(p) or (indoor.is_valid() and (indoor.call(p.x,p.z,.25) or p.y>2.9)): d=maxf(.8,k-.4);break
 		k+=.5
 	var pos:=target+dir*d
 	if pos.y<.5: pos.y=.5

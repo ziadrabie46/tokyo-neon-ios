@@ -48,6 +48,57 @@ func story_list()->Array:
 				"end":["شوف المنظر ده… طوكيو كلها منورة.","خد مفتاح الهيزر تيربو، هدية مني. هتلاقيها في جراجك.","وعد: هنكمّل المغامرات لما أرجع."],"gift":"hazer"}},
 	]
 
+# chapter 2 (after the story) and chapter 3 (the wedding) — same lines as the web version
+func ch2_list()->Array:
+	var P:Dictionary=city.places;var home:Vector2=P.home;var hb:=home+Vector2(7,-1)
+	return [
+		{"t":"ليلة في أودايبا","lines":["خلّصنا كل المشاكل… فاكر لما قولتلي عايز تفرّجني على البحر؟","p:فاكر. يلا بينا على أودايبا دلوقتي."],
+			"make":func(): return {"kind":"seq","pts":[{"p":P.ferris+Vector2(-40,0),"t":"وصّل {f} للعجلة الكبيرة"}],"reward":5000,"ride":true},"e":["المنظر من هنا تحفة… شكراً إنك جبتني."]},
+		{"t":"المصوّر المجهول","lines":["فيه واحد بيصوّرنا من ساعة ما خرجنا!","p:استني… هو ده اللي في العربية الرمادي. هلحقه."],
+			"make":func(): return {"kind":"chase","car":"milano","timer":120,"reward":8000},"e":["طلع صحفي… مسح الصور. أحسن."]},
+		{"t":"دين قديم","lines":["العصابة اللي في روبونجي بتقول إن صاحب الكافيه عليه دين ليهم.","p:مفيش حد هيتهدد في المنطقة دي تاني."],
+			"make":func(): return {"kind":"combat","at":cross_at("roppongi"),"waves":[[4,"pistol"],[4,"smg"]],"reward":14000,"diff":1.25,"arm":true},"e":["إنت مجنون… بس شكراً."]},
+		{"t":"سباق على الحب","lines":["واحد من سواقين الشارع اتحدّاك قدامي.","p:خليه يحصّلني لو يقدر."],
+			"make":func(): return {"kind":"race","pts":route(9,City.SN.x,City.SN.y),"timer":110,"reward":10000,"give":"hazer"},"e":["كسبت! كنت عارفة."]},
+		{"t":"الخاتم","lines":["p:عايز أقولك حاجة مهمة… بس مش هنا. تعالي معايا للمعبد.","ماشي… قلقتني!"],
+			"make":func(): return {"kind":"seq","pts":[{"p":P.shrine+Vector2(0,6),"t":"روح للمعبد في أساكوسا"}],"reward":20000,"ride":true},
+			"e":["p:{f}… تتجوزيني؟","أيوه! ألف مرة أيوه!","p:طوكيو كلها بقت بتاعتنا."],"fin":1},
+		{"t":"دعوات الفرح","lines":["لازم نوزّع دعوات الفرح على صحابنا قبل آخر الأسبوع!","p:هاتي الدعوات، هلفّ بيها المدينة كلها."],
+			"make":func(): return {"kind":"collect","what":"دعوات","pts":[{"p":city.spot("shinjuku")},{"p":city.spot("akiba")},{"p":city.spot("shibuya")},{"p":city.spot("ginza")},{"p":city.spot("roppongi")}],"timer":220,"after":{"p":hb,"t":"ارجع البيت"},"reward":9000},
+			"e":["كله وصل؟ كين قال إنه جاي بعربيته الجديدة!","p:وجدو حسن قال هيعمل أحلى صينية بسبوسة."]},
+		{"t":"بدلة الفرح","lines":["الترزي في غينزا خلّص البدلة. روح قيسها!","p:وأنا راجع هعدّي أجيب الورد من شيبويا."],
+			"make":func(): return {"kind":"seq","pts":[{"p":city.spot("ginza"),"t":"قيس البدلة عند الترزي في غينزا (اقف 3 ثواني)","hold":3},{"p":city.spot("shibuya"),"t":"خد ورد الفرح من شيبويا","time":120},{"p":hb,"t":"رجّع البدلة والورد للبيت","time":140}],"reward":11000},
+			"e":["الورد تحفة… وإنت هتبقى أشيك عريس في طوكيو."]},
+		{"t":"بابا كريم","lines":["p:بابا كريم جاي من القاهرة النهارده عشان الفرح!","روح استقبله في المطار، وأنا هجهّز البيت."],
+			"make":func(): return {"kind":"seq","pts":[{"p":P.airport+Vector2(-8,0),"t":"استقبل بابا كريم في مطار نيون (استناه 3 ثواني)","hold":3},{"p":hb,"t":"وصّل بابا كريم للبيت","time":170}],"reward":13000},
+			"e":["أهلاً يا عمو! طوكيو نوّرت.","p:بابا قالي إنه فخور بيا… أول مرة يقولها."]},
+		{"t":"حماية الفرح","lines":["العصابة اللي ضربناها في روبونجي ناويين يخرّبوا الفرح!","p:مش هيقرّبوا. استنيني هنا، أنا رايحلهم."],
+			"make":func(): return {"kind":"combat","at":cross_at("shibuya"),"waves":[[4,"pistol"],[5,"smg"]],"reward":18000,"diff":1.3,"arm":true},
+			"e":["خلاص؟ محدش هيضايقنا تاني؟","p:خلاص. الفرح بكرة، ومحدش هيوقفه."]},
+		{"t":"ليلة الفرح","lines":["النهارده اليوم… أنا متوترة أوي!","p:وأنا كمان. يلا على المعبد، كل الناس مستنيانا."],
+			"make":func(): return {"kind":"seq","pts":[{"p":P.shrine+Vector2(0,6),"t":"روح للمعبد في أساكوسا، الفرح هناك","time":200},{"p":P.shrine+Vector2(2,6),"t":"اقف قدام المعبد مع العروسة (4 ثواني)","hold":4}],"reward":50000,"ride":true},
+			"fw":true,"e":["مبروك علينا!","p:من أول يوم في طوكيو وأنا عارف إنها هتبقى إنتي.","بص فوق… الألعاب النارية دي عشانّا!"],"fin":2},
+	]
+
+# missions from the gun shop owner
+func wm_list()->Array:
+	var P:Dictionary=city.places
+	return [
+		{"t":"تدريب الرماية","d":"اضرب 10 أهداف في 45 ثانية في ميدان المحل","make":func(): return {"kind":"range","need":10,"hits":0,"timer":45,"reward":1500}},
+		{"t":"عصابة الجراج","d":"عصابة مسيطرة على جراج العربيات. نضّف المكان","make":func(): return {"kind":"combat","at":P.parking,"waves":[[4,"pistol"],[3,"smg"]],"reward":6000}},
+		{"t":"احمي "+main.fr_name(),"d":"ناس بتضايق "+main.fr_name()+" عند الملعب. روح احميها","make":func(): return {"kind":"combat","protect":true,"at":P.court,"waves":[[3,"pistol"],[3,"pistol"],[3,"smg"]],"reward":9000}},
+		{"t":"العربية المصفحة","d":"حرامية هجموا على عربية فلوس في جينزا. وقّفهم قبل ما يهربوا","make":func(): return {"kind":"combat","at":cross_at("ginza"),"truck":true,"timer2":150,"waves":[[5,"smg"],[3,"rifle"]],"reward":15000}},
+		{"t":"زعيم العصابة","d":"آخر مواجهة: الزعيم ورجالته في شينجوكو","make":func(): return {"kind":"combat","at":cross_at("shinjuku"),"waves":[[4,"pistol"],[4,"smg"],[3,"rifle",{"boss":true}]],"reward":30000,"gift":"rifle"}},
+	]
+
+func cross_at(d:String)->Vector2:
+	var bs:=[]
+	for b in city.blocks:
+		if b.d==d: bs.append(b)
+	if bs.is_empty(): bs=city.blocks
+	var b:Dictionary=bs[randi()%bs.size()]
+	return Vector2(float(b.cx)+City.PITCH/2.0,float(b.cz)+City.PITCH/2.0)
+
 const SIDEJOBS:=[
 	{"t":"رامن سخن","from":"shinjuku","to":"shibuya","pay":1800,"a":"استلم طلب الرامن من مطعم في شينجوكو","b":"وصّل الرامن لشيبويا قبل ما يبرد"},
 	{"t":"زبون مستعجل","from":"shibuya","to":"ginza","pay":2200,"a":"خد الزبون من جنب تقاطع شيبويا","b":"وصّله لمحل الساعات في غينزا"},
@@ -95,9 +146,24 @@ func active()->bool: return not cur.is_empty()
 
 func start(def:Dictionary,is_story:=true):
 	cur=(def.make as Callable).call();cur["def"]=def;cur["story"]=is_story;cur["i"]=0;timer=float(cur.get("timer",0));hold=0.0
+	if def.has("ch2"): cur["ch2"]=def.ch2
+	if def.has("wm"): cur["wm"]=def.wm;cur["diff"]=[1.0,1.1,1.2,1.35,1.5][mini(4,int(def.wm))]
+	cur["title"]=str(def.t);cur["combat"]=cur.kind=="combat";cur["st"]=false;cur["wi"]=0;cur["frHp"]=100.0
 	if cur.has("give"): main.give_vehicle(cur.give,true)
+	if cur.get("arm",false) and main.weapons.cur_w()=="":
+		# chapter fights: make sure the player has something to fight with
+		if not G.wp.own.has("pistol"): main.weapons.give("pistol",45)
+		G.wp.cur=1;message.emit(def_t(),"خد المسدس ده — Q تغيّر السلاح، كليك شمال تضرب");
 	match cur.kind:
-		"chase": _spawn_thief()
+		"chase": _spawn_thief(str(cur.get("car","hazer")))
+		"combat":
+			timer=0;marker.visible=true;var at:Vector2=cur.at;marker.position=Vector3(at.x,0,at.y);ring.visible=false
+			message.emit(def_t(),str(def.get("d","روح للمكان المعلّم واقضي على العصابة")));return
+		"range":
+			var w:Dictionary=G.wp
+			if w.own.is_empty(): main.weapons.give("pistol",45);cur["loan"]="pistol"
+			if main.weapons.cur_w()=="": w.cur=1 if str(w.sl[0])!="" else 2
+			cur.st=true;message.emit(def_t(),"اضرب الأهداف! كليك شمال تضرب · كليك يمين تنشّن");return
 		"collect": _spawn_items()
 		"escape": _start_escape()
 	_point()
@@ -105,7 +171,7 @@ func start(def:Dictionary,is_story:=true):
 func _point():
 	var k:String=cur.kind
 	if k=="collect":
-		message.emit(def_t(),"لمّ %d فوانيس" % items.size());return
+		message.emit(def_t(),"لمّ %d %s" % [items.size(),str(cur.get("what","فوانيس"))]);return
 	if k=="chase" or k=="escape": return
 	var pts:Array=cur.pts
 	if cur.i>=pts.size(): _done();return
@@ -122,13 +188,21 @@ func objective()->String:
 	if cur.is_empty():
 		return str(job.get("txt","")) if not job.is_empty() else ""
 	var k:String=cur.kind
-	if k=="chase": return "الحق الحرامي وقرّب منه"
+	if k=="range": return "اضرب الأهداف (%d/%d)"%[int(cur.hits),int(cur.need)]
+	if k=="combat":
+		if not cur.st: return "روح للمكان المعلّم بالأحمر"
+		var t:="اقضي على العصابة · فاضلين %d"%main.weapons.alive()
+		if (cur.waves as Array).size()>1: t+=" · موجة %d/%d"%[int(cur.wi)+1,(cur.waves as Array).size()]
+		if cur.get("protect",false): t+=" · %s %d%%"%[main.fr_name(),int(cur.frHp)]
+		if float(cur.get("timer2",0))>0: t+=" · ⏱ %d"%int(cur.timer2)
+		return t
+	if k=="chase": return "الحق الحرامي وقرّب منه" if cur.get("car","")=="" else "الحق العربية الرمادي وقرّب منها"
 	if k=="escape": return "ابعد عن الشرطة لحد ما النجوم تختفي (%d نجوم)"%stars
 	if k=="collect":
 		var left:=0
 		for it in items: if (it as Node3D).visible: left+=1
 		if left==0 and cur.has("after"): return main.fmt(str(cur.after.t))
-		return "لمّ الفوانيس الدهبي: فاضل %d"%left
+		return "لمّ ال%s: فاضل %d"%[str(cur.get("what","فوانيس الدهبي")),left]
 	var pts:Array=cur.pts
 	if cur.i<pts.size(): return main.fmt(str(pts[cur.i].t))+("  (%d/%d)"%[cur.i+1,pts.size()] if k=="race" or k=="flight" else "")
 	return ""
@@ -141,12 +215,14 @@ func target()->Variant:
 		for it in items:
 			if (it as Node3D).visible: return Vector2(it.position.x,it.position.z)
 		return cur.after.p if cur.has("after") else null
-	if cur.kind=="escape": return null
+	if cur.kind=="escape" or cur.kind=="range": return null
+	if cur.kind=="combat": return cur.at if not cur.st else null
 	var pts:Array=cur.pts
 	return pts[cur.i].p if cur.i<pts.size() else null
 
 func update(dt:float,pp:Vector3,in_car:bool,car:Vehicle):
 	beam.rotate_y(dt)
+	_wanted(dt,pp,in_car,car)
 	if not job.is_empty(): _job(dt,pp,in_car);return
 	if cur.is_empty(): return
 	if timer>0:
@@ -187,6 +263,13 @@ func update(dt:float,pp:Vector3,in_car:bool,car:Vehicle):
 					marker.visible=true;var a:Vector2=cur.after.p;marker.position=Vector3(a.x,0,a.y)
 					if Vector2(pp.x-a.x,pp.z-a.y).length()<6: _done()
 				else: _done()
+		"combat":
+			var r:String=main.weapons.combat_update(cur,dt)
+			if cur.st: marker.visible=false
+			if r=="ok": _done()
+			elif r!="": fail(r)
+		"range":
+			if main.interiors.inside==null or main.interiors.inside.kind!="guns": fail("خرجت من الميدان")
 		"escape":
 			var near:=999.0
 			for pc in police: near=minf(near,Vector2(pp.x-pc.position.x,pp.z-pc.position.z).length())
@@ -204,27 +287,45 @@ func _done():
 	items.clear()
 	if chase_car: chase_car.queue_free();chase_car=null
 	var gift:String=cur.get("gift","")
+	var ch:int=int(cur.get("ch2",-1));var wmi:int=int(cur.get("wm",-1));var loan:String=cur.get("loan","")
+	if cur.kind=="combat": main.weapons.clear_enemies(true)
 	cur={}
 	G.add_money(reward)
 	if was_story: G.story+=1
-	if gift!="" and not G.owned.has(gift): G.owned.append(gift)
+	if ch>=0: G.ch2=maxi(G.ch2,ch+1)
+	if wmi>=0: G.wm=maxi(G.wm,wmi+1)
+	if loan!="": main.msg_later("المسدس هدية!","صاحب المحل سابهولك · خلّي بالك منه",3.0)
+	if gift!="" and Weapons.WDEF.has(gift):
+		main.weapons.give(gift);main.msg_later(str(Weapons.WDEF[gift].n)+" هدية!","اتحطت في مخزن السلاح",3.0)
+	elif gift!="" and not G.owned.has(gift): G.owned.append(gift)
 	G.save_game()
 	message.emit("المهمة خلصت!","+¥%s"%main.money_txt(reward))
 	finished.emit(reward)
-	if def.has("make"):
+	if def.has("e"):
+		if def.get("fw",false): main.fireworks_show(main.player.position+Vector3(30,0,-40),45.0)
+		var fin:int=int(def.get("fin",0))
+		main.dialog(def.e,func():
+			if fin==1: main.msg("الفصل التاني خلص!","الفصل التالت مستنيك في البيت: الفرح!",4)
+			if fin==2: main.msg("الفصل التالت خلص!","ألف مبروك! كمّل حياتك في طوكيو",4))
+	elif def.has("make"):
 		var probe:Dictionary=(def.make as Callable).call()
 		if probe.has("end"): main.dialog(probe.end,null)
 
+func done_now():
+	if not cur.is_empty(): _done()
+
 func fail(why:String):
 	message.emit("المهمة فشلت",why)
+	if not cur.is_empty() and cur.kind=="combat": main.weapons.clear_enemies(true)
 	marker.visible=false;ring.visible=false
 	for it in items: it.queue_free()
 	items.clear()
 	if chase_car: chase_car.queue_free();chase_car=null
-	_clear_police();cur={};job={}
+	if cur.get("kind","")=="escape": _clear_police()
+	cur={};job={}
 
-func _spawn_thief():
-	var v:=Vehicle.new();main.world.add_child(v);v.setup("hazer",city);v.ai_init()
+func _spawn_thief(k:="hazer"):
+	var v:=Vehicle.new();main.world.add_child(v);v.setup(k,city);v.ai_init()
 	var pp:Vector3=main.player.position
 	# start on a lane near the player
 	for t in 30:
@@ -285,3 +386,57 @@ func _job(dt:float,pp:Vector3,in_car:bool):
 		else:
 			var pay:int=int(job.def.pay);G.add_money(pay);G.jobs_done+=1;G.save_game()
 			message.emit("الشغلانة خلصت!","+¥%s"%main.money_txt(pay));job={};marker.visible=false
+
+# ---- wanted level (shooting, hitting people): police cars chase you; at 3+ stars cops on foot shoot back
+var busted_t:=0.0
+var cop_t:=0.0
+var lost_t:=0.0
+func add_star(n:int):
+	if not cur.is_empty() and cur.kind=="escape": return
+	var before:=stars;stars=mini(5,stars+n);lost_t=0
+	if stars>before:
+		message.emit("★".repeat(stars),"الشرطة بتدوّر عليك!")
+		var pp:Vector3=main.player.position
+		while police.size()<mini(4,stars):
+			var v:=Vehicle.new();main.world.add_child(v);v.setup("police",city)
+			var a:=randf()*TAU;var p:=Vector2(pp.x+cos(a)*80,pp.z+sin(a)*80)
+			for t in 20:
+				if not city.solid(p.x,p.y,2): break
+				a=randf()*TAU;p=Vector2(pp.x+cos(a)*80,pp.z+sin(a)*80)
+			v.position=Vector3(p.x,0,p.y);v.h=atan2(pp.x-p.x,pp.z-p.y);v.set_meta("cop",true);police.append(v);main.cars.append(v)
+
+func clear_wanted():
+	_clear_police()
+	for e in main.weapons.enemies:
+		if e.cop: e.hp=0;e.dead=true;e.dt=99.0
+
+func _wanted(dt:float,pp:Vector3,in_car:bool,car:Vehicle):
+	if stars<=0 or (not cur.is_empty() and cur.kind=="escape"): return
+	if main.interiors.inside!=null: lost_t+=dt*2
+	var near:=999.0
+	for pc in police: near=minf(near,Vector2(pp.x-pc.position.x,pp.z-pc.position.z).length())
+	if near>110: lost_t+=dt
+	else: lost_t=maxf(0,lost_t-dt*.5)
+	if lost_t>6: stars-=1;lost_t=0;message.emit("★".repeat(stars) if stars>0 else "الشرطة سابتك","")
+	if stars<=0: clear_wanted();return
+	# busted when a police car reaches you and you're not moving
+	var slow:bool=not in_car or (car and absf(car.speed)<2)
+	if near<5.5 and slow: busted_t+=dt
+	else: busted_t=maxf(0,busted_t-dt)
+	if busted_t>2.5:
+		busted_t=0;var fee:=mini(G.money,maxi(500,int(G.money*.1)))
+		G.add_money(-fee);clear_wanted();if not cur.is_empty(): fail("اتقبض عليك")
+		message.emit("اتقبض عليك!","الغرامة ¥"+UI.money(fee));main.weapons.st().cur=0
+		if main.player.car: main.player.exit_car()
+		var h:Vector2=city.places.get("hospital",city.places.home);main.player.position=Vector3(h.x+4,city.ground_y(h.x+4,h.y),h.y)
+		return
+	# cops on foot with guns from 3 stars
+	cop_t-=dt
+	if stars>=3 and not in_car and cop_t<=0 and main.interiors.inside==null:
+		cop_t=4.0;var n:=0
+		for e in main.weapons.enemies:
+			if e.cop and not e.dead: n+=1
+		if n<3:
+			for pc in police:
+				var d:=Vector2(pp.x-pc.position.x,pp.z-pc.position.z).length()
+				if d<70: main.weapons.spawn_thug(pc.position.x+2,pc.position.z+2,"pistol",{"cop":true,"alert":true,"hp":80});break

@@ -1,8 +1,6 @@
 name: Build APK
 on:
   workflow_dispatch:
-  push:
-    branches: [main]
 permissions:
   contents: write
 jobs:
@@ -35,9 +33,3 @@ jobs:
         with:
           name: TokyoNeon-apk
           path: out/TokyoNeon.apk
-      - name: Upload to itch.io (only when BUTLER_API_KEY secret and ITCH_TARGET variable are set)
-        if: ${{ env.BUTLER_API_KEY != '' && env.ITCH_TARGET != '' }}
-        run: |
-          curl -sSL -o butler.zip https://broth.itch.zone/butler/linux-amd64/LATEST/archive/default
-          unzip -q -o butler.zip -d butler && chmod +x butler/butler
-          ./butler/butler push out/TokyoNeon.apk "$ITCH_TARGET:android" --userversion "${{ github.run_number }}"

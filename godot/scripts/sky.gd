@@ -48,6 +48,10 @@ func _rain(quality:String):
 	var m:=StandardMaterial3D.new();m.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED;m.albedo_color=Color(.75,.82,1,.35);m.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA;m.billboard_mode=BaseMaterial3D.BILLBOARD_FIXED_Y;m.billboard_keep_scale=true
 	qm.material=m;rain.draw_pass_1=qm;rain.emitting=false;add_child(rain)
 
+var inside:=false
+func set_inside(v:bool):
+	inside=v
+
 func set_weather(k:String):
 	weather=k
 
@@ -65,6 +69,7 @@ func update(dt:float,cam:Camera3D):
 	sun.light_energy=lerpf(0,1.6,day)*(1.0-cloud*.55)
 	sun.light_color=Color("#ffd9a8").lerp(Color("#fff4e8"),clampf(el/40.0,0,1))
 	moon.light_energy=lerpf(.3,0,day)
+	if inside: sun.light_energy=0;moon.light_energy=0
 	var night:=1.0-day
 	# sky colours
 	var dusk:=clampf(1.0-absf(el-6)/14.0,0,1)*day
@@ -79,7 +84,8 @@ func update(dt:float,cam:Camera3D):
 	env.glow_intensity=lerpf(.45,1.0,night)
 	env.tonemap_exposure=lerpf(1.25,1.0,day)
 	if city: city.set_night(night)
-	rain.emitting=rain_amt>.1
+	rain.emitting=rain_amt>.1 and not inside
+	if inside: env.ambient_light_color=Color("#c8c0b8");env.ambient_light_energy=.55;env.fog_density=0.0
 	if cam:
 		rain.global_position=cam.global_position+Vector3(0,14,0)-cam.global_basis.z*12
 		# street lamp lights near the camera at night

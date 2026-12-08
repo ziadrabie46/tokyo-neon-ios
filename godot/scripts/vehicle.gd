@@ -1,4 +1,5 @@
 class_name Vehicle extends Node3D
+var burnt:=false
 # A car / bike: model, wheels, the same arcade driving model as the web version, and lane-following AI for traffic.
 
 const CFG:={
@@ -120,6 +121,7 @@ func set_pose():
 
 # ---------------- driving (port of the web version) ----------------
 func drive(thr:float,steer:float,hb:bool,dt:float,wet:float)->float:
+	if burnt: thr=0;steer=0;hb=true
 	var bike:bool=m.type=="bike"
 	var fx:=sin(h);var fz:=cos(h);var lx:=fz;var lz:=-fx
 	var fwd:=vx*fx+vz*fz;var lat:=vx*lx+vz*lz;var pf:=fwd

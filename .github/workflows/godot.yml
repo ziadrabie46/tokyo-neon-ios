@@ -1,15 +1,20 @@
-name: Build Godot version
-# Builds the Godot 4.7 port (godot/) for Windows, Linux, Web and Android.
+name: Build & publish (Godot)
+# Builds the Godot 4.7 version (godot/) for Windows, Linux, Web, Android and iOS and publishes it to itch.io
+# on the main channels (windows, linux, html5, android, ios), replacing the old web-engine builds.
 on:
   workflow_dispatch:
   push:
     branches: [main]
     paths: ['godot/**', '.github/workflows/godot.yml']
+permissions:
+  contents: write
+env:
+  GD_VER: 4.7-stable
+  GD_TPL: 4.7.stable
 jobs:
-  build:
+  desktop-web-android:
     runs-on: ubuntu-latest
     env:
-      GD_VER: 4.7-stable
       BUTLER_API_KEY: ${{ secrets.BUTLER_API_KEY }}
       ITCH_TARGET: ${{ vars.ITCH_TARGET || 'ziadgg/tokyoneon' }}
     steps:
@@ -23,21 +28,18 @@ jobs:
           curl -sSL -o gd.zip https://github.com/godotengine/godot/releases/download/$GD_VER/Godot_v${GD_VER}_linux.x86_64.zip
           unzip -q gd.zip && mv Godot_v${GD_VER}_linux.x86_64 godot-bin && chmod +x godot-bin
           curl -sSL -o tpl.tpz https://github.com/godotengine/godot/releases/download/$GD_VER/Godot_v${GD_VER}_export_templates.tpz
-          T=~/.local/share/godot/export_templates/${GD_VER/-/.}; mkdir -p $T
-          unzip -q tpl.tpz -d tpl && mv tpl/templates/* $T/
-      - name: Android signing (debug keystore) + SDK path
+          T=~/.local/share/godot/export_templates/$GD_TPL; mkdir -p $T
+          unzip -q tpl.tpz -d tpl && mv tpl/templates/* $T/ && rm -rf tpl tpl.tpz
+      - name: Android signing key + SDK path
         run: |
-          keytool -genkeypair -v -keystore debug.keystore -storepass android -alias androiddebugkey -keypass android -keyalg RSA -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
+          keytool -genkeypair -keystore $PWD/tn.keystore -storepass tokyoneon -alias tokyoneon -keypass tokyoneon -keyalg RSA -validity 10000 -dname "CN=Tokyo Neon,O=ziadgg,C=EG"
+          echo "GODOT_ANDROID_KEYSTORE_RELEASE_PATH=$PWD/tn.keystore" >> $GITHUB_ENV
+          echo "GODOT_ANDROID_KEYSTORE_RELEASE_USER=tokyoneon" >> $GITHUB_ENV
+          echo "GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD=tokyoneon" >> $GITHUB_ENV
           mkdir -p ~/.config/godot
-          cat > ~/.config/godot/editor_settings-4.7.tres <<EOF
-          [gd_resource type="EditorSettings" format=3]
-          [resource]
-          export/android/android_sdk_path = "$ANDROID_SDK_ROOT"
-          export/android/java_sdk_path = "$JAVA_HOME"
-          export/android/debug_keystore = "$PWD/debug.keystore"
-          export/android/debug_keystore_user = "androiddebugkey"
-          export/android/debug_keystore_pass = "android"
-          EOF
+          for f in editor_settings-4.tres editor_settings-4.7.tres; do
+            printf '[gd_resource type="EditorSettings" format=3]\n\n[resource]\nexport/android/android_sdk_path = "%s"\nexport/android/java_sdk_path = "%s"\n' "$ANDROID_SDK_ROOT" "$JAVA_HOME" > ~/.config/godot/$f
+          done
       - name: Export
         working-directory: godot
         run: |
@@ -46,17 +48,77 @@ jobs:
           ../godot-bin --headless --export-release Windows build/windows/TokyoNeon.exe
           ../godot-bin --headless --export-release Linux build/linux/TokyoNeon.x86_64
           ../godot-bin --headless --export-release Web build/web/index.html
-          ../godot-bin --headless --export-debug Android build/android/TokyoNeon-Godot.apk || echo "android export failed"
+          ../godot-bin --headless --export-release Android build/android/TokyoNeon.apk || echo "::warning::android export failed"
           ls -la build/*
       - uses: actions/upload-artifact@v4
         with:
           name: TokyoNeon-Godot
           path: godot/build
-      - name: Upload to itch.io (godot channels)
+      - name: GitHub release (latest builds)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd godot/build
+          (cd windows && zip -q9 ../TokyoNeon-Windows.zip TokyoNeon.exe)
+          (cd linux && zip -q9 ../TokyoNeon-Linux.zip TokyoNeon.x86_64)
+          zip -qr9 TokyoNeon-Web.zip web
+          F="TokyoNeon-Windows.zip TokyoNeon-Linux.zip TokyoNeon-Web.zip"; [ -f android/TokyoNeon.apk ] && F="$F android/TokyoNeon.apk"
+          gh release delete godot-latest -y --cleanup-tag || true
+          gh release create godot-latest $F --title "Tokyo Neon (Godot 4.7)" --notes "Latest Godot builds" --prerelease
+      - name: Upload to itch.io (replaces the old builds on the same channels)
         if: ${{ env.BUTLER_API_KEY != '' && env.ITCH_TARGET != '' }}
         run: |
           curl -sSL -o butler.zip https://broth.itch.zone/butler/linux-amd64/LATEST/archive/default
           unzip -q -o butler.zip -d butler && chmod +x butler/butler
-          ./butler/butler push godot/build/windows "$ITCH_TARGET:godot-windows" --userversion "${{ github.run_number }}"
-          ./butler/butler push godot/build/linux "$ITCH_TARGET:godot-linux" --userversion "${{ github.run_number }}"
-          if [ -f godot/build/android/TokyoNeon-Godot.apk ]; then ./butler/butler push godot/build/android/TokyoNeon-Godot.apk "$ITCH_TARGET:godot-android" --userversion "${{ github.run_number }}"; fi
+          V="godot-${{ github.run_number }}"
+          ./butler/butler push godot/build/windows "$ITCH_TARGET:windows" --userversion "$V"
+          ./butler/butler push godot/build/linux "$ITCH_TARGET:linux" --userversion "$V"
+          ./butler/butler push godot/build/web "$ITCH_TARGET:html5" --userversion "$V"
+          if [ -f godot/build/android/TokyoNeon.apk ]; then ./butler/butler push godot/build/android/TokyoNeon.apk "$ITCH_TARGET:android" --userversion "$V"; fi
+
+  ios:
+    runs-on: macos-15
+    timeout-minutes: 45
+    env:
+      BUTLER_API_KEY: ${{ secrets.BUTLER_API_KEY }}
+      ITCH_TARGET: ${{ vars.ITCH_TARGET || 'ziadgg/tokyoneon' }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Godot + export templates
+        run: |
+          curl -sSL -o gd.zip https://github.com/godotengine/godot/releases/download/$GD_VER/Godot_v${GD_VER}_macos.universal.zip
+          unzip -q gd.zip
+          curl -sSL -o tpl.tpz https://github.com/godotengine/godot/releases/download/$GD_VER/Godot_v${GD_VER}_export_templates.tpz
+          T="$HOME/Library/Application Support/Godot/export_templates/$GD_TPL"; mkdir -p "$T"
+          unzip -q tpl.tpz -d tpl && mv tpl/templates/* "$T/"
+      - name: Export Xcode project
+        working-directory: godot
+        run: |
+          GD="$GITHUB_WORKSPACE/Godot.app/Contents/MacOS/Godot"
+          "$GD" --headless --import || true
+          mkdir -p build/ios
+          "$GD" --headless --export-release iOS build/ios/TokyoNeon.xcodeproj || true
+          ls -la build/ios
+      - name: Build unsigned IPA
+        working-directory: godot/build/ios
+        run: |
+          xcodebuild -project TokyoNeon.xcodeproj -scheme TokyoNeon -sdk iphoneos -configuration Release \
+            -derivedDataPath dd CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" DEVELOPMENT_TEAM="" build
+          mkdir -p Payload && cp -R dd/Build/Products/Release-iphoneos/*.app Payload/
+          zip -qry TokyoNeon.ipa Payload
+      - uses: actions/upload-artifact@v4
+        with:
+          name: TokyoNeon-Godot-ipa
+          path: godot/build/ios/TokyoNeon.ipa
+      - name: Publish IPA to the ipa branch
+        run: |
+          mkdir -p out && cp godot/build/ios/TokyoNeon.ipa out/TokyoNeon.ipa && cd out
+          git init -q -b ipa && git config user.name github-actions && git config user.email github-actions@users.noreply.github.com
+          git add TokyoNeon.ipa && git commit -qm "Godot build ${GITHUB_RUN_NUMBER}"
+          git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" ipa
+      - name: Upload to itch.io
+        if: ${{ env.BUTLER_API_KEY != '' && env.ITCH_TARGET != '' }}
+        run: |
+          curl -sSL -o butler.zip https://broth.itch.zone/butler/darwin-amd64/LATEST/archive/default
+          unzip -q -o butler.zip -d butler && chmod +x butler/butler
+          ./butler/butler push godot/build/ios/TokyoNeon.ipa "$ITCH_TARGET:ios" --userversion "godot-${{ github.run_number }}"

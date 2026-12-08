@@ -11,7 +11,7 @@ func setup(c:City,n:int):
 		var id:String=Chars.PEDS[i%Chars.PEDS.size()]
 		var m:=Chars.make(id,Chars.HEIGHT.get(id,1.75)*randf_range(.94,1.05));add_child(m)
 		var ap:=Chars.animate(m)
-		var p:={"m":m,"ap":ap,"b":null,"t":0.0,"dir":1.0,"spd":randf_range(1.1,1.5),"down":0.0,"off":randf_range(-1.6,-.6),"idle":0.0}
+		var p:={"m":m,"ap":ap,"b":null,"t":0.0,"dir":1.0,"spd":randf_range(1.1,1.5),"down":0.0,"off":randf_range(-1.6,-.6),"idle":0.0,"fear":0.0}
 		list.append(p)
 
 func _place(p:Dictionary,near:Vector3):
@@ -57,6 +57,7 @@ func update(dt:float,pl:Vector3,cars:Array)->int:
 				p.down=6.0;m.rotation.x=-PI/2*.95;m.position.y=.3;(p.ap as AnimationPlayer).pause();hits+=1;break
 			if d<9: flee=true
 		if p.down>0: continue
+		if p.fear>0: p.fear-=dt;flee=true;p.idle=0.0
 		var spd:float=p.spd*(2.6 if flee else 1.0)
 		if p.idle>0:
 			p.idle-=dt;(p.ap as AnimationPlayer).play("idle",.3);continue
@@ -70,3 +71,28 @@ func update(dt:float,pl:Vector3,cars:Array)->int:
 		else: ap.play("walk",.3);ap.speed_scale=spd/1.3
 		m.visible=Vector2(m.position.x-pl.x,m.position.z-pl.z).length()<140
 	return hits
+
+# shot / punched: falls over and stays down a while, then a new person spawns elsewhere
+func kill(p:Dictionary,d:Vector3):
+	if p.down>0: return
+	var m:Node3D=p.m
+	p.down=12.0;m.rotation=Vector3(-PI/2*.95,atan2(-d.x,-d.z),0);m.position+=Vector3(d.x,0,d.z)*.4;m.position.y=.22;(p.ap as AnimationPlayer).pause()
+
+# gunfire: everyone near runs away (direction picked by the ring walk)
+func panic(at:Vector3,r:float):
+	for p in list:
+		var m:Node3D=p.m
+		if p.down>0: continue
+		var v:=m.position-at;v.y=0
+		if v.length()<r:
+			p.fear=randf_range(5,9)
+			# run away from the shot along the ring
+			var dv:Array=_ring(p.b,p.t,p.off) if p.b!=null else [Vector3.ZERO,Vector2.ZERO]
+			var dd:Vector2=dv[1]
+			p.dir=1.0 if dd.dot(Vector2(v.x,v.z))>=0 else -1.0
+
+func near_count(at:Vector3,r:float)->int:
+	var n:=0
+	for p in list:
+		if p.down<=0 and (p.m as Node3D).visible and ((p.m as Node3D).position-at).length()<r: n+=1
+	return n
