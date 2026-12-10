@@ -132,7 +132,7 @@ func _solve()->String:
 				var cc:Vehicle=MS.chase_car
 				if cc and is_instance_valid(cc):
 					var fw:=Vector3(sin(cc.h),0,cos(cc.h))
-					_move(cc.position-fw*(cc.L+2.0))
+					_move(cc.position-fw*4.0+Vector3(fw.z,0,-fw.x)*2.6)
 			"collect":
 				var tgt=null
 				for it in MS.items:
