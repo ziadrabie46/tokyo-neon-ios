@@ -21,7 +21,7 @@ func _ready():
 	var n_story:int=M.missions.story_list().size();var n_ch2:int=M.missions.ch2_list().size();var n_ch4:int=M.missions.ch4_list().size()
 	print("campaign: story %d, ch2/3 %d, ch4 %d"%[n_story,n_ch2,n_ch4])
 	var guard:=0
-	while (G.story<n_story or G.ch2<n_ch2 or G.ch4<n_ch4) and guard<60:
+	while (G.story<n_story or G.ch2<n_ch2 or G.ch4<n_ch4) and guard<45:
 		guard+=1
 		await _one_mission()
 	ok(G.story==n_story,"story finished %d/%d"%[G.story,n_story])
@@ -68,7 +68,7 @@ func _move(p:Vector3):
 	var c:Vehicle=M.player.car
 	if c:
 		c.position=Vector3(p.x,p.y if c.m.type=="plane" else c.position.y,p.z);c.speed=0.0
-		if c.m.type=="plane": c.set("pitch",0.0)
+		if c.m.type=="plane": c.pitch=0.0;c.roll=0.0;c.alt=p.y;c.thr_set=0.0
 	M.player.position=p if not c else c.position
 
 func _one_mission():
@@ -157,5 +157,8 @@ func _solve()->String:
 		await frames(1)
 	M.missions.message.disconnect(cb)
 	if fail_msg!="": return "FAILED: "+fail_msg
-	if MS.active(): return "TIMEOUT kind=%s i=%s"%[MS.cur.get("kind",""),str(MS.cur.get("i",""))]
+	if MS.active():
+		var kk:=str(MS.cur.get("kind",""));var ii:=str(MS.cur.get("i",""))
+		MS.fail("test timeout");return "TIMEOUT kind=%s i=%s"%[kk,ii]
+	if false: return "TIMEOUT kind=%s i=%s"%[MS.cur.get("kind",""),str(MS.cur.get("i",""))]
 	return ""
