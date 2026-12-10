@@ -309,7 +309,7 @@ func _done():
 	var was_story:bool=cur.story;var def:Dictionary=cur.get("def",{})
 	for it in items: it.queue_free()
 	items.clear()
-	if chase_car: chase_car.queue_free();chase_car=null
+	if chase_car: main.cars.erase(chase_car);chase_car.queue_free();chase_car=null
 	var gift:String=cur.get("gift","")
 	var ch4i:int=int(cur.get("ch4",-1));var ch:int=int(cur.get("ch2",-1));var wmi:int=int(cur.get("wm",-1));var loan:String=cur.get("loan","")
 	if cur.kind=="combat": main.weapons.clear_enemies(true)
@@ -346,7 +346,7 @@ func fail(why:String):
 	marker.visible=false;ring.visible=false
 	for it in items: it.queue_free()
 	items.clear()
-	if chase_car: chase_car.queue_free();chase_car=null
+	if chase_car: main.cars.erase(chase_car);chase_car.queue_free();chase_car=null
 	if cur.get("kind","")=="escape": _clear_police()
 	cur={};job={}
 
@@ -354,10 +354,7 @@ func _spawn_thief(k:="hazer"):
 	var v:=Vehicle.new();main.world.add_child(v);v.setup(k,city);v.ai_init()
 	var pp:Vector3=main.player.position
 	# start on a lane near the player
-	for t in 30:
-		v.ai_init()
-		var d:=Vector2(v.position.x-pp.x,v.position.z-pp.z).length()
-		if d>40 and d<90: break
+	v.ai_init_near(pp,40.0,90.0)
 	v.ai.cruise=19.0;chase_car=v;main.cars.append(v)
 
 func _spawn_items():

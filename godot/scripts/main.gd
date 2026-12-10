@@ -214,6 +214,10 @@ func _process(dt:float):
 		else: player.update(dt,IN)
 	else:
 		player.update(dt,{"mx":0.0,"my":0.0,"cx":0.0,"cy":0.0,"run":false,"jump_p":false,"gas":0.0,"brake":1.0,"steer":0.0,"hb":false,"wet":0.0})
+	# safety net: never touch a car that was freed somewhere else
+	for v in cars:
+		if not is_instance_valid(v): cars=cars.filter(func(x): return is_instance_valid(x));break
+	if my_car!=null and not is_instance_valid(my_car): my_car=null
 	var outside:bool=interiors.inside==null
 	if outside:
 		_traffic(dt)
@@ -477,6 +481,45 @@ func _audio():
 	beep=AudioStreamPlayer.new();beep.volume_db=-6;add_child(beep)
 	for i in 8:
 		var p:=AudioStreamPlayer.new();add_child(p);sfx_pool.append(p)
+	# voice-over: pre-generated lines (dev/voice_gen.py) + loudness envelopes for lip sync
+	vo=AudioStreamPlayer.new();add_child(vo)
+	if FileAccess.file_exists("res://voice/env.json"):
+		var d=JSON.parse_string(FileAccess.get_file_as_string("res://voice/env.json"))
+		if d is Dictionary: vo_env=d
+
+# ---------------------------------------------------------------- voice-over + lip sync
+var vo:AudioStreamPlayer
+var vo_env:={}
+var vo_key:=""
+var vo_len:=0.0
+var talker:Node3D
+func _jaw_of(n:Node3D)->JawMod:
+	if n==null or not is_instance_valid(n): return null
+	if n.has_meta("jawm"): return n.get_meta("jawm")
+	var sk:=Chars.skel_of(n)
+	if sk==null: return null
+	var m:=JawMod.new();sk.add_child(m);n.set_meta("jawm",m);return m
+func _vo_say(vid:String,txt:String):
+	vo.stop();vo_key="";vo_len=0.0
+	var k:=(vid+"|"+txt).md5_text();var path:="res://voice/%s.ogg"%k
+	if float(G.settings.get("vo",100))<=0 or not ResourceLoader.exists(path): return
+	var s:AudioStream=load(path)
+	vo.stream=s;vo.volume_db=linear_to_db(maxf(.0001,float(G.settings.get("vo",100))/100.0));vo.play()
+	vo_key=k;vo_len=s.get_length()
+func _vo_level()->float:
+	# 0..1 mouth opening for the current line: real loudness when we have audio, a talking rhythm otherwise
+	if vo_key!="" and vo.playing and vo_env.has(vo_key):
+		var e:String=vo_env[vo_key];var i:=int(vo.get_playback_position()*30.0)
+		if i>=0 and i<e.length(): return clampf(float("0123456789abcdefghij".find(e[i]))/19.0,0,1)
+		return 0.0
+	if vo_key=="" and dlg_lines.size()>dlg_i:
+		var est:=maxf(1.6,str(dlg_lines[dlg_i]).length()*.06)
+		if dlg_t<est: return clampf((sin(dlg_t*17.0)*.5+.5)*(sin(dlg_t*5.3)*.35+.65),0,1)
+	return 0.0
+func _jaw_all(v:float,who:Node3D):
+	for n in [player.model if player else null,friend]:
+		var m:=_jaw_of(n)
+		if m: m.open=v if n==who else 0.0
 
 func _engine_audio():
 	if not engine_pb: return
@@ -967,12 +1010,15 @@ func _dlg_show():
 	var col:String=str(Chars.PCH.get(fid,{"col":"#f0c419"}).col)
 	sub_l.text="[center][b][color=%s]%s:[/color][/b] %s[/center]"%[col,nm,fmt(l.substr(2) if me else l)]
 	dlg_t=0.0
+	talker=player.model if me else friend
+	_vo_say(fid,fmt(l.substr(2) if me else l))
 
 func _dlg_next():
 	if not in_dialog: return
 	dlg_i+=1
 	if dlg_i>=dlg_lines.size():
 		in_dialog=false;sub_l.visible=false;skip_b.visible=false;sub_l.text=""
+		vo.stop();vo_key="";_jaw_all(0.0,null)
 		var tw:=create_tween().set_parallel(true);tw.tween_property(cine_top,"size:y",0.0,.4);tw.tween_property(cine_bot,"size:y",0.0,.4)
 		if cut_on:
 			fade(func(): pass)
@@ -989,7 +1035,9 @@ func _dialog_update(dt:float):
 	cine_bot.position.y=get_viewport().get_visible_rect().size.y-cine_bot.size.y
 	dlg_t+=dt
 	var L:String=dlg_lines[dlg_i]
-	if dlg_t>maxf(3.4,L.length()*.07)+.5: _dlg_next();return
+	_jaw_all(_vo_level(),talker)
+	var dur:=(vo_len+.75) if vo_key!="" else maxf(3.4,L.length()*.07)+.5
+	if dlg_t>dur: _dlg_next();return
 	if not cut_on or not friend: return
 	var A:=friend.position;var B:=player.position
 	var spkA:=not L.begins_with("p:")
@@ -1167,6 +1215,9 @@ func _open_settings():
 	var rv:=HSlider.new();rv.min_value=0;rv.max_value=100;rv.value=float(G.settings.get("radio",70));rv.custom_minimum_size=Vector2(180,24)
 	rv.value_changed.connect(func(v): G.settings.radio=v;G.save_game();extras._radio_apply())
 	_srow(box,"الراديو",rv)
+	var vv:=HSlider.new();vv.min_value=0;vv.max_value=100;vv.value=float(G.settings.get("vo",100));vv.custom_minimum_size=Vector2(180,24)
+	vv.value_changed.connect(func(v): G.settings.vo=v;G.save_game();if vo: vo.volume_db=linear_to_db(maxf(.0001,v/100.0)))
+	_srow(box,"صوت الكلام",vv)
 	var sens:=HSlider.new();sens.min_value=40;sens.max_value=200;sens.value=float(G.settings.get("sens",100));sens.custom_minimum_size=Vector2(180,24)
 	sens.value_changed.connect(func(v): G.settings.sens=v;G.save_game())
 	_srow(box,"حساسية الكاميرا",sens)

@@ -82,3 +82,14 @@ On GitHub, `.github/workflows/godot.yml` builds all of them automatically.
 - AgX tonemapping + colour adjustment, darker/less purple night ambient, slightly wet roads at night, detailed shop windows.
 - Driving camera looks ahead at speed; smoother on-foot acceleration; touch stick pushed fully = run; key hints fade after a few seconds.
 - `dev/t_perf.tscn` prints draws/objects/triangles at fixed spots (env `Q`, `TAG`); `dev/t_tris.tscn` breaks triangles down by node.
+
+## Voice-over & lip sync
+- Every dialog line is voiced (459 clips in `voice/`, ~9 MB). Each character has its own neural voice:
+  Zigoon = Egyptian male (Shakir), Lojeh = Egyptian female (Salma), Ken = Lebanese male, Grandpa Hassan = older/deeper,
+  Tanaka = Jordanian, Karim = Syrian, Yuki = Lebanese female. Lines that say the player's name exist once per name.
+- Clips are keyed by `md5(voice_id + "|" + final text)`; regenerate after changing dialog with
+  `godot --headless --path . res://dev/dump_lines.tscn` then `python3 dev/voice_gen.py /tmp/lines.json`.
+- `voice/env.json` holds each clip's loudness at 30 Hz; `scripts/jaw_mod.gd` (a SkeletonModifier3D) opens the
+  speaker's jaw with it (Lojeh/Zigoon have jaw bones; other rigs get a small head nod). Volume: Settings → صوت الكلام.
+- A talk line advances when its clip ends (plus a short pause); skip still works at any time.
+- `dev/t_play.tscn` plays the whole campaign from a new game (talk → skip → do the objective) and prints PASS/FAIL per mission.

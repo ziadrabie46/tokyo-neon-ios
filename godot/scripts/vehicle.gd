@@ -352,6 +352,22 @@ func ai_init():
 	ai={"i":i,"j":j,"dir":d,"next":nd[randi()%nd.size()],"t":randf()*City.PITCH*.8,"cruise":8.0 if m.has("bus") else 9.0+randf()*5,"wait":0.0}
 	var p:=lane_p(i,j,d,ai.t);position=Vector3(p.x,0,p.y);h=atan2(float(DV[d].x),float(DV[d].y));speed=ai.cruise;rotation.y=h
 
+# like ai_init but on a lane dmin..dmax metres from `near` (falls back to the closest lane beyond dmin)
+func ai_init_near(near:Vector3,dmin:float,dmax:float):
+	var good:=[];var best:=[];var bd:=INF
+	for i in City.N+1:
+		for j in City.N+1:
+			for d in dirs_at(i,j,-1):
+				for t in [.2,.4,.6]:
+					var p:=lane_p(i,j,d,t*City.PITCH);var dd:=Vector2(p.x-near.x,p.y-near.z).length()
+					if dd>=dmin and dd<=dmax: good.append([i,j,d,t])
+					elif dd>dmin and dd<bd: bd=dd;best=[i,j,d,t]
+	var c:Array=good[randi()%good.size()] if not good.is_empty() else best
+	if c.is_empty(): ai_init();return
+	var d:int=c[2];var nd:=dirs_at(int(c[0])+DV[d].x,int(c[1])+DV[d].y,(d+2)%4)
+	ai={"i":c[0],"j":c[1],"dir":d,"next":nd[randi()%nd.size()],"t":float(c[3])*City.PITCH,"cruise":9.0+randf()*5,"wait":0.0}
+	var p:=lane_p(c[0],c[1],d,ai.t);position=Vector3(p.x,0,p.y);h=atan2(float(DV[d].x),float(DV[d].y));speed=ai.cruise;rotation.y=h
+
 func ai_target(s:float)->Vector2:
 	if s<=City.PITCH: return lane_p(ai.i,ai.j,ai.dir,s)
 	var dv:Vector2i=DV[ai.dir]
