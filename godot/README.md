@@ -73,3 +73,12 @@ On GitHub, `.github/workflows/godot.yml` builds all of them automatically.
 - `anims/`: animations baked by `scripts/bake_anims.gd`.
 - `fonts/`: the Cairo font (OFL).
 - `dev/`: test tools (they are not exported).
+
+## Performance & look update
+- Distance culling (visibility ranges) for peds, cars, props, trees, signs and lucky cats; scaled by the quality setting (`Chars.VR_K`).
+- Car models are baked into one mesh per material at load (cached per model); wheels stay separate.
+- Interiors only render while you're inside; lamp poles use 8-sided cylinders; mesh LOD threshold rises on mid/low.
+- Result (high, home street): 2494 → ~900 draw calls, 3.36M → 0.6M triangles. Low: 1233 → ~545 draws, 725k → 142k triangles.
+- AgX tonemapping + colour adjustment, darker/less purple night ambient, slightly wet roads at night, detailed shop windows.
+- Driving camera looks ahead at speed; smoother on-foot acceleration; touch stick pushed fully = run; key hints fade after a few seconds.
+- `dev/t_perf.tscn` prints draws/objects/triangles at fixed spots (env `Q`, `TAG`); `dev/t_tris.tscn` breaks triangles down by node.

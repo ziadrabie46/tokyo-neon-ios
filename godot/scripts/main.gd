@@ -88,9 +88,11 @@ func _ready():
 	cam=Camera3D.new();cam.far=7000;cam.fov=64;world.add_child(cam);cam.current=true
 	get_viewport().scaling_3d_scale={"high":1.0,"mid":.8,"low":.62}.get(quality,1.0)
 	if quality!="high": get_viewport().msaa_3d=Viewport.MSAA_DISABLED
+	Chars.VR_K={"high":1.0,"mid":.8,"low":.62}.get(quality,1.0)
+	get_viewport().mesh_lod_threshold={"high":1.0,"mid":2.0,"low":4.0}.get(quality,1.0)
 	city=City.new();city.name="City";world.add_child(city);city.build_all(quality)
 	_show_loading("بنحط المحلات والشجر…");await get_tree().process_frame
-	city.spawn_props()
+	city.spawn_props();city.vrange_labels()
 	city.places["cross"]=Vector2(City.rc(City.SN.x)+11,City.rc(City.SN.y)+11)
 	sky=SkyCycle.new();world.add_child(sky);sky.setup(quality,city)
 	_show_loading("بنجهز الناس والعربيات…");await get_tree().process_frame
@@ -101,16 +103,16 @@ func _ready():
 	var ntraf:int={"high":40,"mid":26,"low":14}.get(quality,26)
 	for i in ntraf:
 		var v:=Vehicle.new();world.add_child(v);v.setup(Vehicle.TRAF[i%Vehicle.TRAF.size()],city);v.ai_init();cars.append(v)
-	trains=Trains.new();world.add_child(trains);trains.setup(quality)
-	peds=Peds.new();world.add_child(peds);peds.setup(city,{"high":40,"mid":24,"low":12}.get(quality,24))
-	fx=FX.new();world.add_child(fx);fx.setup(quality)
-	weapons=Weapons.new();world.add_child(weapons);weapons.setup(self,city,fx)
+	trains=Trains.new();trains.name="Trains";world.add_child(trains);trains.setup(quality)
+	peds=Peds.new();peds.name="Peds";world.add_child(peds);peds.setup(city,{"high":40,"mid":24,"low":12}.get(quality,24))
+	fx=FX.new();fx.name="FX";world.add_child(fx);fx.setup(quality)
+	weapons=Weapons.new();weapons.name="Weapons";world.add_child(weapons);weapons.setup(self,city,fx)
 	_show_loading("بنجهز المحلات من جوه…");await get_tree().process_frame
-	interiors=Interiors.new();world.add_child(interiors);interiors.setup(self,city)
-	missions=Missions.new();world.add_child(missions);missions.setup(self,city)
+	interiors=Interiors.new();interiors.name="Interiors";world.add_child(interiors);interiors.setup(self,city)
+	missions=Missions.new();missions.name="Missions";world.add_child(missions);missions.setup(self,city)
 	missions.message.connect(func(a,b): msg(a,b,3.0))
 	missions.finished.connect(func(_r): _place_friend())
-	extras=Extras.new();world.add_child(extras);extras.setup(self,city)
+	extras=Extras.new();extras.name="Extras";world.add_child(extras);extras.setup(self,city)
 	_spawn_my_car()
 	_make_friend()
 	_audio();_apply_vol()
@@ -358,7 +360,7 @@ func _read_input(dt:float):
 	if absf(jy)>.15: my=jy
 	if joy_id>=0: mx=joy_vec.x;my=-joy_vec.y
 	IN.mx=mx;IN.my=my
-	IN.run=Input.is_key_pressed(KEY_SHIFT) or Input.is_joy_button_pressed(0,JOY_BUTTON_LEFT_SHOULDER) or tbtn.get("run",false)
+	IN.run=Input.is_key_pressed(KEY_SHIFT) or Input.is_joy_button_pressed(0,JOY_BUTTON_LEFT_SHOULDER) or tbtn.get("run",false) or (joy_id>=0 and joy_vec.length()>.93)
 	var rt:=Input.get_joy_axis(0,JOY_AXIS_TRIGGER_RIGHT);var lt:=Input.get_joy_axis(0,JOY_AXIS_TRIGGER_LEFT)
 	IN.gas=maxf(maxf(my,0),rt);IN.brake=maxf(maxf(-my,0),lt)
 	IN.steer=mx;IN.hb=Input.is_key_pressed(KEY_SPACE) or Input.is_joy_button_pressed(0,JOY_BUTTON_B) or tbtn.get("hb",false)
@@ -752,10 +754,11 @@ func _draw_dash():
 	dash.draw_string_outline(UI.font_b,Vector2(dash.size.x/2-w3/2,dash.size.x+10),nm,HORIZONTAL_ALIGNMENT_LEFT,-1,fs2,3,Color(0,0,0,.8))
 	dash.draw_string(UI.font_b,Vector2(dash.size.x/2-w3/2,dash.size.x+10),nm,HORIZONTAL_ALIGNMENT_LEFT,-1,fs2,Color("#cfc8e8") if c.m.type!="plane" else UI.GREEN)
 
+var keys_t:=9.0
 func _keys(list:Array):
 	var sig:=str(list)
 	if sig==keys_sig: return
-	keys_sig=sig
+	keys_sig=sig;keys_t=9.0
 	for ch in keysbar.get_children(): ch.queue_free()
 	for it in list:
 		var p:=PanelContainer.new();p.add_theme_stylebox_override("panel",UI.box(Color(0,0,0,.45),8,9,3));p.mouse_filter=Control.MOUSE_FILTER_IGNORE
@@ -812,6 +815,7 @@ func _hud(dt:float):
 			var L2:=[["WASD","مشي"],["Shift","جري"],["Space","نط"],["E","تفاعل"],["F","اركب"],["M","الخريطة"],["P","موبايل"],["K","كاميرا"],["Esc","إيقاف"]]
 			if weapons.cur_w()!="" or not G.wp.own.is_empty(): L2.insert(3,["كليك","ضرب"]);L2.insert(4,["Q","سلاح"])
 			_keys(L2)
+	keys_t-=dt;keysbar.modulate.a=clampf(keys_t,.28,1.0)
 	if touch_ui: tbtn_vis()
 
 func _act_text()->String:

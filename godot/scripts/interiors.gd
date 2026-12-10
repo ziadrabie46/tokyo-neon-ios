@@ -23,6 +23,7 @@ func setup(m:Node,c:City):
 	light2=OmniLight3D.new();light2.omni_range=30;light2.light_energy=0;add_child(light2)
 	_konbini();_ramen();_flower();_cafe();_museum();_home();_guns()
 	_city_doors()
+	visible=false
 
 # ---------------------------------------------------------------- building helpers
 func _mat(col:Color,metal:=0.0,rough:=.7,emit:=0.0)->StandardMaterial3D:
@@ -254,14 +255,14 @@ func spot_near(p:Vector3):
 func enter(kind:String):
 	var R:Dictionary=rooms[kind];var P:Player=main.player
 	back=P.position;back_yaw=P.yaw+PI
-	inside=R;P.position=Vector3(float(R.ox),0,float(R.oz)+float(R.d)/2-1.6);P.yaw=PI;P.cam_yaw=0;P.vel=Vector3.ZERO
+	inside=R;visible=true;P.position=Vector3(float(R.ox),0,float(R.oz)+float(R.d)/2-1.6);P.yaw=PI;P.cam_yaw=0;P.vel=Vector3.ZERO
 	light.global_position=Vector3(float(R.ox),float(R.h)-.4,float(R.oz)-float(R.d)/5);light.light_color=R.lamp;light.light_energy=float(R.li);light.omni_range=maxf(float(R.w),float(R.d))*1.1
 	light2.global_position=Vector3(float(R.ox),float(R.h)-.4,float(R.oz)+float(R.d)/4);light2.light_color=R.lamp;light2.light_energy=float(R.li)*.8;light2.omni_range=light.omni_range
 	main.sky.set_inside(true);main.msg(str(R.name),"",1.6);main.sfx("door")
 
 func leave(silent:=false):
 	if inside==null: return
-	var P:Player=main.player;inside=null;P.seat=null
+	var P:Player=main.player;inside=null;visible=false;P.seat=null
 	P.position=back;P.yaw=back_yaw;P.cam_yaw=back_yaw+PI
 	light.light_energy=0;light2.light_energy=0;main.sky.set_inside(false)
 	if not silent: main.sfx("door")

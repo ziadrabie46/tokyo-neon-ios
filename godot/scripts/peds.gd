@@ -9,7 +9,7 @@ func setup(c:City,n:int):
 	city=c;count=n
 	for i in n:
 		var id:String=Chars.PEDS[i%Chars.PEDS.size()]
-		var m:=Chars.make(id,Chars.HEIGHT.get(id,1.75)*randf_range(.94,1.05));add_child(m)
+		var m:=Chars.make(id,Chars.HEIGHT.get(id,1.75)*randf_range(.94,1.05));add_child(m);Chars.vrange(m,90.0)
 		var ap:=Chars.animate(m)
 		var p:={"m":m,"ap":ap,"b":null,"t":0.0,"dir":1.0,"spd":randf_range(1.1,1.5),"down":0.0,"off":randf_range(-1.6,-.6),"idle":0.0,"fear":0.0}
 		list.append(p)

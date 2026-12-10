@@ -20,7 +20,8 @@ func setup(quality:String,c:City):
 	we=WorldEnvironment.new();env=Environment.new();we.environment=env;add_child(we)
 	var sky:=Sky.new();skym=ProceduralSkyMaterial.new();sky.sky_material=skym;env.sky=sky;env.background_mode=Environment.BG_SKY
 	env.ambient_light_source=Environment.AMBIENT_SOURCE_COLOR;env.ambient_light_sky_contribution=.45;env.reflected_light_source=Environment.REFLECTION_SOURCE_SKY
-	env.tonemap_mode=Environment.TONE_MAPPER_ACES;env.tonemap_exposure=1.05;env.tonemap_white=6.0
+	env.tonemap_mode=Environment.TONE_MAPPER_AGX;env.tonemap_exposure=1.05;env.tonemap_white=8.0
+	env.adjustment_enabled=true;env.adjustment_contrast=1.07;env.adjustment_saturation=1.14;env.adjustment_brightness=1.0
 	env.glow_enabled=true;env.glow_intensity=.9;env.glow_strength=1.05;env.glow_bloom=.06;env.glow_hdr_threshold=1.05;env.glow_blend_mode=Environment.GLOW_BLEND_MODE_SOFTLIGHT
 	env.set_glow_level(0,0.0);env.set_glow_level(1,1.0);env.set_glow_level(2,1.0);env.set_glow_level(3,.8);env.set_glow_level(4,.5);env.set_glow_level(5,.3)
 	env.fog_enabled=true;env.fog_mode=Environment.FOG_MODE_EXPONENTIAL;env.fog_density=.0018;env.fog_sky_affect=.35;env.fog_aerial_perspective=.4
@@ -77,12 +78,12 @@ func update(dt:float,cam:Camera3D):
 	skym.sky_horizon_color=Color("#9cc4ea").lerp(Color("#2a1640"),night).lerp(Color("#ff8a5a"),dusk*.7).lerp(Color("#6a6a78"),cloud*.5*day)
 	skym.ground_horizon_color=skym.sky_horizon_color;skym.ground_bottom_color=Color("#1a1420")
 	skym.sun_angle_max=30;skym.sky_energy_multiplier=lerpf(.35,1.0,day)
-	env.ambient_light_color=Color("#5a4a8a").lerp(Color("#9ab0d8"),day).lerp(Color("#ffb08a"),dusk*.3)
-	env.ambient_light_energy=lerpf(.9,1.05,day)
+	env.ambient_light_color=Color("#4a4470").lerp(Color("#9ab0d8"),day).lerp(Color("#ffb08a"),dusk*.3)
+	env.ambient_light_energy=lerpf(.62,1.05,day)
 	env.fog_light_color=Color("#8aa0c0").lerp(Color("#2a1640"),night).lerp(Color("#ff9a6a"),dusk*.4)
 	env.fog_density=.0012+float(w.fog)+rain_amt*.0025+night*.0008
 	env.glow_intensity=lerpf(.45,1.0,night)
-	env.tonemap_exposure=lerpf(1.25,1.0,day)
+	env.tonemap_exposure=lerpf(1.35,1.15,day)
 	if city: city.set_night(night)
 	rain.emitting=rain_amt>.1 and not inside
 	if inside: env.ambient_light_color=Color("#c8c0b8");env.ambient_light_energy=.55;env.fog_density=0.0
@@ -106,4 +107,4 @@ func update(dt:float,cam:Camera3D):
 	# wet roads when it rains
 	for k in ["road","side"]:
 		var n:=city.get_node_or_null(k) as MeshInstance3D
-		if n: (n.material_override as StandardMaterial3D).roughness=lerpf(.8,.25,rain_amt)
+		if n: (n.material_override as StandardMaterial3D).roughness=lerpf(lerpf(.8,.5,night),.18,rain_amt)

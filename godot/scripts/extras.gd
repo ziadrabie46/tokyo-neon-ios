@@ -165,7 +165,7 @@ func _cat_mesh()->Node3D:
 	sp.call(.07,Vector3(-.2,.36,.12),gold)
 	sp.call(.075,Vector3(.21,.86,.06),gold)          # raised paw
 	sp.call(.05,Vector3(0,.5,.21),red)               # bell
-	var arm:=MeshInstance3D.new();var cy:=CylinderMesh.new();cy.top_radius=.055;cy.bottom_radius=.065;cy.height=.3;arm.mesh=cy;arm.position=Vector3(.21,.7,.05);arm.material_override=gold;root.add_child(arm)
+	var arm:=MeshInstance3D.new();var cy:=CylinderMesh.new();cy.top_radius=.055;cy.bottom_radius=.065;cy.height=.3;cy.radial_segments=10;cy.rings=0;arm.mesh=cy;arm.position=Vector3(.21,.7,.05);arm.material_override=gold;root.add_child(arm)
 	for s in [-1,1]:
 		var e:=MeshInstance3D.new();var pm:=PrismMesh.new();pm.size=Vector3(.12,.14,.08);e.mesh=pm;e.position=Vector3(s*.12,.86,0);e.rotation.z=-s*.25;e.material_override=gold;root.add_child(e)
 	return root
@@ -182,7 +182,7 @@ func _spawn_cats():
 	pts.append(Vector2(city.places.home)+Vector2(-6,-2))
 	for i in pts.size():
 		var p:Vector2=pts[i]
-		var n:=_cat_mesh();n.scale=Vector3.ONE*1.3;n.position=Vector3(p.x,city.ground_y(p.x,p.y)+.05,p.y);add_child(n)
+		var n:=_cat_mesh();n.scale=Vector3.ONE*1.3;n.position=Vector3(p.x,city.ground_y(p.x,p.y)+.05,p.y);add_child(n);Chars.vrange(n,70.0)
 		n.visible=not G.cats.has(i)
 		cats.append({"n":n,"i":i,"p":p})
 

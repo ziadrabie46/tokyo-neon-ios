@@ -73,7 +73,8 @@ func _walk(dt:float,IN:Dictionary):
 	if running: stamina=maxf(0,stamina-dt*.08)
 	else: stamina=minf(1,stamina+dt*.12)
 	var tv:=wish.normalized()*spd if wish.length()>.05 else Vector3.ZERO
-	vel.x=move_toward(vel.x,tv.x,dt*(30.0 if on_ground else 6.0));vel.z=move_toward(vel.z,tv.z,dt*(30.0 if on_ground else 6.0))
+	var acc:=(24.0 if tv.length()>.1 else 34.0) if on_ground else 6.0
+	vel.x=move_toward(vel.x,tv.x,dt*acc);vel.z=move_toward(vel.z,tv.z,dt*acc)
 	if IN.jump_p and on_ground: vel.y=5.2;on_ground=false;_play("jump",.1,1.3)
 	vel.y-=18.0*dt
 	var nx:=position.x+vel.x*dt;var nz:=position.z+vel.z*dt
@@ -112,12 +113,16 @@ func _drive(dt:float,IN:Dictionary):
 	if imp>8: shake=minf(1,imp*.03);crashed.emit(imp)
 	position=car.position;yaw=car.h
 
+var look_ahead:=Vector3.ZERO
 var cam_lock:=false   # dev/cinematics: leave the camera alone
 func _camera(dt:float):
 	if cam_lock: return
 	var target:Vector3;var dist:=cam_dist;var h:=1.7
 	if car:
-		target=car.position+Vector3(0,1.2,0);h=1.9+car.L*.08
+		# look a little ahead of the car at speed so corners open up
+		var fw:=Vector3(sin(car.h),0,cos(car.h))
+		look_ahead=look_ahead.lerp(fw*clampf(car.speed*.09,-1.5,3.5),minf(1,dt*3))
+		target=car.position+Vector3(0,1.2,0)+look_ahead;h=1.9+car.L*.08
 		# swing behind the car when not looking around
 		if cam_free_t<=0:
 			cam_yaw=lerp_angle(cam_yaw,car.h+PI,minf(1,dt*(2.6 if absf(car.speed)>3 else .6)))

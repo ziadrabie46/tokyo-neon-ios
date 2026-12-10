@@ -73,6 +73,15 @@ static func _xf_to(from:Node3D,to:Node3D)->Transform3D:
 		n=n.get_parent()
 	return t
 
+# distance culling: hide every mesh under n beyond d metres (scaled by quality via VR_K)
+static var VR_K:=1.0
+static func vrange(n:Node,d:float,no_shadow_small:=false):
+	for g in n.find_children("*","GeometryInstance3D",true,false):
+		var gi:=g as GeometryInstance3D
+		gi.visibility_range_end=d*VR_K;gi.visibility_range_end_margin=6.0
+		if no_shadow_small and gi is MeshInstance3D and (gi as MeshInstance3D).mesh and (gi as MeshInstance3D).get_aabb().get_longest_axis_size()<.35:
+			gi.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
 static func _aabb(n:Node3D)->AABB:
 	var a:=AABB();var first:=true
 	for mi in n.find_children("*","MeshInstance3D",true,false):

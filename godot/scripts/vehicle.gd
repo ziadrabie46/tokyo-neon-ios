@@ -111,7 +111,73 @@ func setup(k:String,c:City):
 			wb=maxf(wb,absf(Chars._xf_to(body,wn).origin.z))
 	if wheels.size(): wr=float(wheels[0].r)*float(t.s)
 	if wb<=1.3: wb=L*.3
+	_merge_body(inst,t)
 	_add_lights()
+	Chars.vrange(self,200.0,true)
+
+# perf: bake every non-wheel part of the model into one mesh (one surface per material), cached per model.
+# ~35 draw calls per car become ~6-12.
+func _merge_body(inst:Node3D,t:Dictionary):
+	var wn:=[]
+	for w in wheels: wn.append(w.n)
+	var parts:=[]
+	for mi in inst.find_children("*","MeshInstance3D",true,false):
+		var ok:bool=(mi as MeshInstance3D).mesh!=null and (mi as MeshInstance3D).skin==null
+		for w in wn:
+			if w==mi or (w as Node).is_ancestor_of(mi): ok=false
+		var n:Node=mi
+		while ok and n!=inst:
+			if n is Node3D and not (n as Node3D).visible: ok=false
+			n=n.get_parent()
+		if ok: parts.append(mi)
+	if parts.size()<3: return
+	if not t.has("merged"):
+		var groups:={};var order:=[]
+		for mi in parts:
+			var mm:MeshInstance3D=mi;var xf:=Chars._xf_to(inst,mm)
+			var nb:=xf.basis.inverse().transposed();var flip:=xf.basis.determinant()<0
+			for s in mm.mesh.get_surface_count():
+				if mm.mesh.surface_get_primitive_type(s)!=Mesh.PRIMITIVE_TRIANGLES: continue
+				var a:=mm.mesh.surface_get_arrays(s);var mat:=mm.get_active_material(s)
+				var has:=[a[Mesh.ARRAY_NORMAL]!=null,a[Mesh.ARRAY_TANGENT]!=null,a[Mesh.ARRAY_TEX_UV]!=null,a[Mesh.ARRAY_TEX_UV2]!=null,a[Mesh.ARRAY_COLOR]!=null]
+				var key:=str(mat.get_instance_id() if mat else 0)+str(has)
+				if not groups.has(key):
+					groups[key]={"mat":mat,"has":has,"v":PackedVector3Array(),"n":PackedVector3Array(),"tg":PackedFloat32Array(),"uv":PackedVector2Array(),"uv2":PackedVector2Array(),"c":PackedColorArray(),"i":PackedInt32Array()};order.append(key)
+				var g:Dictionary=groups[key];var base:int=(g.v as PackedVector3Array).size()
+				var V:PackedVector3Array=a[Mesh.ARRAY_VERTEX]
+				for v in V: g.v.append(xf*v)
+				if has[0]:
+					for v in (a[Mesh.ARRAY_NORMAL] as PackedVector3Array): g.n.append((nb*v).normalized())
+				if has[1]:
+					var T:PackedFloat32Array=a[Mesh.ARRAY_TANGENT]
+					for k in range(0,T.size(),4):
+						var tv:=(xf.basis*Vector3(T[k],T[k+1],T[k+2])).normalized()
+						g.tg.append(tv.x);g.tg.append(tv.y);g.tg.append(tv.z);g.tg.append(-T[k+3] if flip else T[k+3])
+				if has[2]: g.uv.append_array(a[Mesh.ARRAY_TEX_UV])
+				if has[3]: g.uv2.append_array(a[Mesh.ARRAY_TEX_UV2])
+				if has[4]: g.c.append_array(a[Mesh.ARRAY_COLOR])
+				var I=a[Mesh.ARRAY_INDEX]
+				if I==null or (I as PackedInt32Array).is_empty():
+					I=PackedInt32Array();for k in V.size(): I.append(k)
+				var I2:PackedInt32Array=I
+				for k in range(0,I2.size(),3):
+					if flip: g.i.append(base+I2[k]);g.i.append(base+I2[k+2]);g.i.append(base+I2[k+1])
+					else: g.i.append(base+I2[k]);g.i.append(base+I2[k+1]);g.i.append(base+I2[k+2])
+		var am:=ArrayMesh.new()
+		for key in order:
+			var g:Dictionary=groups[key];var arr:=[];arr.resize(Mesh.ARRAY_MAX)
+			arr[Mesh.ARRAY_VERTEX]=g.v;arr[Mesh.ARRAY_INDEX]=g.i
+			if g.has[0]: arr[Mesh.ARRAY_NORMAL]=g.n
+			if g.has[1]: arr[Mesh.ARRAY_TANGENT]=g.tg
+			if g.has[2]: arr[Mesh.ARRAY_TEX_UV]=g.uv
+			if g.has[3]: arr[Mesh.ARRAY_TEX_UV2]=g.uv2
+			if g.has[4]: arr[Mesh.ARRAY_COLOR]=g.c
+			am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arr)
+			am.surface_set_material(am.get_surface_count()-1,g.mat)
+		t.merged=am
+	var mi2:=MeshInstance3D.new();mi2.name="Merged";mi2.mesh=t.merged;inst.add_child(mi2)
+	for mi in parts:
+		(mi as MeshInstance3D).mesh=null;(mi as Node3D).visible=false
 
 func _add_lights():
 	# head/tail light glow quads at the car's nose and back

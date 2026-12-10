@@ -138,7 +138,12 @@ func _facade(wall:String,lit:Array,p:float,glass:bool)->Array:
 	var sy:=15*32;a.fill_rect(Rect2i(0,sy,W,32),Color("#14101c"))
 	for c in 4:
 		var X:=c*64+4;var col:=Color(pick(lit))
-		e.fill_rect(Rect2i(X,sy+10,56,20),col*.85);a.fill_rect(Rect2i(X,sy+10,56,20),Color("#3a3020"))
+		a.fill_rect(Rect2i(X,sy+10,56,20),Color("#3a3020"))
+		for yy in 20: e.fill_rect(Rect2i(X,sy+10+yy,56,1),col*lerpf(.75,.35,float(yy)/20.0))
+		e.fill_rect(Rect2i(X,sy+16,56,1),col*.15);e.fill_rect(Rect2i(X,sy+22,56,1),col*.15)    # shelves
+		for k in int(rr(1,4)):                                                                    # shoppers / goods
+			var px:=X+int(rr(3,50));e.fill_rect(Rect2i(px,sy+15,3,15),Color(0,0,0));e.fill_rect(Rect2i(px,sy+13,3,2),Color(0,0,0))
+		for k in 3: e.fill_rect(Rect2i(X+14+k*14,sy+10,1,20),Color(0,0,0));a.fill_rect(Rect2i(X+14+k*14,sy+10,1,20),Color("#202028"))  # mullions
 		var aw:=Color(pick(["#ff2e88","#29e7ff","#ffd23f","#c0392b","#f5f5f5"]))
 		a.fill_rect(Rect2i(X-2,sy+3,60,6),aw);e.fill_rect(Rect2i(X-2,sy+3,60,6),aw*.5)
 	a.generate_mipmaps();e.generate_mipmaps()
@@ -599,7 +604,7 @@ func _lamps():
 			while t<e:
 				lamps.append(Vector3(rc(i)+ROAD/2+.6,7.2,t));lamps.append(Vector3(t,7.2,rc(i)-ROAD/2-.6))
 				t+=26.0
-	var mm:=MultiMesh.new();mm.transform_format=MultiMesh.TRANSFORM_3D;var pole:=CylinderMesh.new();pole.top_radius=.09;pole.bottom_radius=.13;pole.height=7.4;mm.mesh=pole
+	var mm:=MultiMesh.new();mm.transform_format=MultiMesh.TRANSFORM_3D;var pole:=CylinderMesh.new();pole.top_radius=.09;pole.bottom_radius=.13;pole.height=7.4;pole.radial_segments=8;pole.rings=0;mm.mesh=pole
 	mm.instance_count=lamps.size()
 	var mh:=MultiMesh.new();mh.transform_format=MultiMesh.TRANSFORM_3D;var head:=BoxMesh.new();head.size=Vector3(.5,.18,1.3);mh.mesh=head;mh.instance_count=lamps.size()
 	for i in lamps.size():
@@ -625,6 +630,7 @@ func spawn_props():
 		var s:=w/maxf(.1,maxf(aabb.size.x,aabb.size.z)) if id!="vend" else 1.9/maxf(.1,aabb.size.y)
 		n.scale=Vector3.ONE*s;n.rotation.y=p[2]+YAW.get(id,0.0)
 		n.position=p[1]-Vector3(0,aabb.position.y*s,0)
+		vrange_prop(n,id)
 	for t in trees:
 		var id:String=t[0]
 		if not cache.has(id): cache[id]=load("res://models/%s.glb"%id)
@@ -632,6 +638,17 @@ func spawn_props():
 		var aabb:=Chars._aabb(n);var target:float={"cherry":7.5,"oak":8.0,"palm":9.0}[id]*t[3]
 		var s:=target/maxf(.1,aabb.size.y);n.scale=Vector3.ONE*s;n.rotation.y=t[2]
 		n.position=t[1]-Vector3(aabb.get_center().x*s,aabb.position.y*s,aabb.get_center().z*s)
+		Chars.vrange(n,320.0,true)
+
+# signs: cull far away (big landmark signs keep a longer range)
+func vrange_labels():
+	for l in find_children("*","Label3D",true,false):
+		var lb:=l as Label3D
+		var big:=lb.pixel_size*lb.font_size>.9
+		lb.visibility_range_end=(520.0 if big else 230.0)*Chars.VR_K;lb.visibility_range_end_margin=10.0
+
+func vrange_prop(n:Node3D,id:String):
+	Chars.vrange(n,110.0 if id=="vend" else 340.0,true)
 
 # a random point on a sidewalk of a district
 func spot(d:String)->Vector2:
@@ -650,4 +667,4 @@ func spot(d:String)->Vector2:
 
 func set_night(k:float):
 	# k: 0 day .. 1 night. Windows and neon brighten at night.
-	for m in window_mats: (m as StandardMaterial3D).emission_energy_multiplier=lerpf(.35,1.9,k)
+	for m in window_mats: (m as StandardMaterial3D).emission_energy_multiplier=lerpf(.3,1.25,k)
