@@ -80,6 +80,28 @@ func ch2_list()->Array:
 			"fw":true,"e":["مبروك علينا!","p:من أول يوم في طوكيو وأنا عارف إنها هتبقى إنتي.","بص فوق… الألعاب النارية دي عشانّا!"],"fin":2},
 	]
 
+# chapter 4 (after the wedding): "ليالي الياكوزا"
+func ch4_list()->Array:
+	var P:Dictionary=city.places;var home:Vector2=P.home;var hb:=home+Vector2(7,-1)
+	var pier:=Vector2(City.BEACH.x0+24,City.PIER.z+22)
+	return [
+		{"t":"رسالة غريبة","lines":["{p}… لقيت الجواب ده تحت باب البيت. مكتوب فيه: «الدين لسه مخلصش».","p:العصابة تاني؟ مش معقول.","مكتوب كمان إن فيه حد مستنيك فوق برج ميناتو.","p:هروح أشوف مين. خليكي هنا ومتفتحيش لحد."],
+			"make":func(): return {"kind":"seq","pts":[{"p":P.tower,"t":"روح لبرج ميناتو واستنى (3 ثواني)","hold":3,"time":150},{"p":city.spot("akiba"),"t":"الراجل قال: «المخزن في أكيهابارا». روح بسرعة","time":140}],"reward":12000},
+			"e":["المحل فاضي… بس فيه خريطة على الحيطة عليها علامة عند الميناء.","p:الميناء؟ يبقى ده المكان اللي بيخبّوا فيه حاجتهم."]},
+		{"t":"مطاردة الفينكس","lines":["{p}! عربية فينكس سودا كانت واقفة قدام البيت من ساعة، ولسه ماشية!","p:هو ده اللي ساب الجواب. مش هيفلت مني."],
+			"make":func(): return {"kind":"chase","car":"phoenix","timer":130,"reward":16000},
+			"e":["p:اعترف… قال إن زعيم الياكوزا «ريو» عايز ياخد محل جدو حسن.","محل جدو حسن؟! ده تعب عمره كله!"]},
+		{"t":"سباق منتصف الليل","lines":["ريو بعتلك تحدّي: لو كسبت سباق منتصف الليل، هيسيب محل جدو حسن.","p:يبقى يجهّز نفسه للخسارة."],
+			"make":func(): return {"kind":"race","pts":route(12,City.SN.x,City.SN.y),"timer":140,"reward":20000},
+			"e":["كسبت! بس ريو مش هيلتزم بكلمته… أنا عارفاه.","p:يبقى نروحله إحنا. الميناء."]},
+		{"t":"مخزن الميناء","lines":["رجالة ريو متجمعين على الشط جنب رصيف الميناء.","p:مش هسيبهم يقرّبوا من حد فينا تاني."],
+			"make":func(): return {"kind":"combat","at":pier,"waves":[[5,"pistol"],[5,"smg"],[3,"rifle",{"boss":true}]],"reward":32000,"diff":1.35,"arm":true},
+			"e":["p:ريو وقع… والشرطة جاية على الصوت!","اهرب يا {p}! وأنا هقابلك في البيت."]},
+		{"t":"ليلة الحرية","lines":["p:الشرطة ورايا!","ابعد عنهم وتعالى على البيت… كله هيبقى تمام."],
+			"make":func(): return {"kind":"escape","timer":0,"reward":45000,"gift":"phoenix"},
+			"fw":true,"e":["خلاص… جدو حسن اتصل وقال إن المحل رجعله، والشرطة قبضت على ريو.","p:طوكيو رجعت أمان تاني.","وعربية الفينكس دي بقت بتاعتك، هدية من جدو حسن!"],"fin":3},
+	]
+
 # missions from the gun shop owner
 func wm_list()->Array:
 	var P:Dictionary=city.places
@@ -147,6 +169,8 @@ func active()->bool: return not cur.is_empty()
 func start(def:Dictionary,is_story:=true):
 	cur=(def.make as Callable).call();cur["def"]=def;cur["story"]=is_story;cur["i"]=0;timer=float(cur.get("timer",0));hold=0.0
 	if def.has("ch2"): cur["ch2"]=def.ch2
+	if def.has("ch4"): cur["ch4"]=def.ch4
+	if main.extras and main.extras.busy(): main.extras.stop_gig()
 	if def.has("wm"): cur["wm"]=def.wm;cur["diff"]=[1.0,1.1,1.2,1.35,1.5][mini(4,int(def.wm))]
 	cur["title"]=str(def.t);cur["combat"]=cur.kind=="combat";cur["st"]=false;cur["wi"]=0;cur["frHp"]=100.0
 	if cur.has("give"): main.give_vehicle(cur.give,true)
@@ -287,12 +311,13 @@ func _done():
 	items.clear()
 	if chase_car: chase_car.queue_free();chase_car=null
 	var gift:String=cur.get("gift","")
-	var ch:int=int(cur.get("ch2",-1));var wmi:int=int(cur.get("wm",-1));var loan:String=cur.get("loan","")
+	var ch4i:int=int(cur.get("ch4",-1));var ch:int=int(cur.get("ch2",-1));var wmi:int=int(cur.get("wm",-1));var loan:String=cur.get("loan","")
 	if cur.kind=="combat": main.weapons.clear_enemies(true)
 	cur={}
 	G.add_money(reward)
 	if was_story: G.story+=1
 	if ch>=0: G.ch2=maxi(G.ch2,ch+1)
+	if ch4i>=0: G.ch4=maxi(G.ch4,ch4i+1)
 	if wmi>=0: G.wm=maxi(G.wm,wmi+1)
 	if loan!="": main.msg_later("المسدس هدية!","صاحب المحل سابهولك · خلّي بالك منه",3.0)
 	if gift!="" and Weapons.WDEF.has(gift):
@@ -306,7 +331,8 @@ func _done():
 		var fin:int=int(def.get("fin",0))
 		main.dialog(def.e,func():
 			if fin==1: main.msg("الفصل التاني خلص!","الفصل التالت مستنيك في البيت: الفرح!",4)
-			if fin==2: main.msg("الفصل التالت خلص!","ألف مبروك! كمّل حياتك في طوكيو",4))
+			if fin==2: main.msg("الفصل التالت خلص!","الفصل الرابع مستنيك: ليالي الياكوزا",4)
+			if fin==3: main.msg("الفصل الرابع خلص!","إنت دلوقتي ملك ليل طوكيو",4))
 	elif def.has("make"):
 		var probe:Dictionary=(def.make as Callable).call()
 		if probe.has("end"): main.dialog(probe.end,null)

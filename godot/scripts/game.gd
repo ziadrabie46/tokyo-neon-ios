@@ -17,6 +17,18 @@ var wm:=0         # gun-shop missions done
 var ch2:=0        # chapter 2/3 missions done
 var fest_seen:=-1
 var settings:={"quality":"high","music":1.0}
+# v3 ("big update")
+var cats:Array=[]       # lucky cats found (indices)
+var props:Array=[]      # properties owned (keys)
+var ach:Array=[]        # achievements unlocked (keys)
+var tune:Dictionary={}  # car key -> {eng:0..3, nitro:bool, neon:"#hex"|"" , paint:"#hex"|""}
+var stat:Dictionary={"taxi":0,"deliv":0,"drift":0.0,"dist":0.0,"earned":0,"photos":0,"nitro":0.0,"top":0.0,"cats":0}
+var ch4:int=0           # chapter 4 missions done
+var radio:int=0         # radio station (0 = off)
+var daily:String=""     # last daily reward date
+var streak:int=0
+var ver:int=0           # last "what's new" seen
+var last_pay_day:int=-1
 const SAVE:="user://tokyo_neon_save.json"
 
 func _ready():
@@ -25,7 +37,8 @@ func _ready():
 		settings.quality="mid"
 
 func save_game():
-	var d:={"money":money,"minute":minute,"day":day,"story":story,"char":char_id,"owned":owned,"jobs":jobs_done,"settings":settings,"wp":wp,"arm":arm,"med":med,"kills":kills,"wm":wm,"ch2":ch2,"hp":hp}
+	var d:={"money":money,"minute":minute,"day":day,"story":story,"char":char_id,"owned":owned,"jobs":jobs_done,"settings":settings,"wp":wp,"arm":arm,"med":med,"kills":kills,"wm":wm,"ch2":ch2,"hp":hp,
+		"cats":cats,"props":props,"ach":ach,"tune":tune,"stat":stat,"ch4":ch4,"radio":radio,"daily":daily,"streak":streak,"ver":ver,"lpd":last_pay_day}
 	var f:=FileAccess.open(SAVE,FileAccess.WRITE)
 	if f: f.store_string(JSON.stringify(d))
 
@@ -40,11 +53,22 @@ func load_game():
 	var w=d.get("wp",null)
 	if typeof(w)==TYPE_DICTIONARY and w.has("own"): wp=w;wp.cur=int(wp.get("cur",0))
 	arm=float(d.get("arm",0));med=int(d.get("med",0));kills=int(d.get("kills",0));wm=int(d.get("wm",0));ch2=int(d.get("ch2",0));hp=maxf(30,float(d.get("hp",100)))
+	cats=d.get("cats",[]);props=d.get("props",[]);ach=d.get("ach",[]);ch4=int(d.get("ch4",0));radio=int(d.get("radio",0))
+	daily=str(d.get("daily",""));streak=int(d.get("streak",0));ver=int(d.get("ver",0));last_pay_day=int(d.get("lpd",-1))
+	var tu=d.get("tune",{})
+	if typeof(tu)==TYPE_DICTIONARY: tune=tu
+	var stt=d.get("stat",{})
+	if typeof(stt)==TYPE_DICTIONARY: stat.merge(stt,true)
 	var s=d.get("settings",{})
 	if typeof(s)==TYPE_DICTIONARY: settings.merge(s,true)
 
 func add_money(v:int):
 	money+=v
+	if v>0: stat.earned=int(stat.get("earned",0))+v
+
+func reset_v3():
+	cats=[];props=[];ach=[];tune={};ch4=0;radio=0;last_pay_day=-1
+	stat={"taxi":0,"deliv":0,"drift":0.0,"dist":0.0,"earned":0,"photos":0,"nitro":0.0,"top":0.0,"cats":0}
 
 func hour()->float: return minute/60.0
 func is_night()->bool: return minute<6.0*60 or minute>19.0*60

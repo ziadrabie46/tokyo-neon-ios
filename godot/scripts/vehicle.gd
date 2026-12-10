@@ -63,6 +63,13 @@ var city:City
 var lights:Array=[]
 var brake_mat:StandardMaterial3D
 var player_driven:=false
+# tuning (player cars): engine level, nitro, neon underglow, paint
+var tune:Dictionary={}
+var nitro:=1.0          # charge 0..1
+var boosting:=false
+var want_boost:=false
+var neon_l:OmniLight3D
+var neon_q:MeshInstance3D
 
 static func prep(k:String)->Dictionary:
 	if TPL.has(k): return TPL[k]
@@ -115,6 +122,52 @@ func _add_lights():
 		var q:=MeshInstance3D.new();var qm:=BoxMesh.new();qm.size=Vector3(.32,.12,.04);q.mesh=qm;q.material_override=hm;q.position=Vector3(s*W*.34,.72 if not bike else .9,L/2-.02);body.add_child(q);lights.append(q)
 		var b:=MeshInstance3D.new();var bm:=BoxMesh.new();bm.size=Vector3(.32,.1,.04);b.mesh=bm;b.material_override=brake_mat;b.position=Vector3(s*W*.36,.8 if not bike else .8,-L/2+.02);body.add_child(b)
 
+# apply paint / neon from a tune dict (player cars only)
+func apply_tune(t:Dictionary):
+	tune=t
+	var paint:String=str(t.get("paint",""))
+	if paint!="": _paint(Color(paint))
+	var neon:String=str(t.get("neon",""))
+	if neon_l: neon_l.queue_free();neon_l=null
+	if neon_q: neon_q.queue_free();neon_q=null
+	if neon!="" and m.type=="car":
+		var c:=Color(neon)
+		neon_l=OmniLight3D.new();neon_l.light_color=c;neon_l.light_energy=1.1;neon_l.omni_range=maxf(L,3.5)*.7;neon_l.position=Vector3(0,.12,0);neon_l.shadow_enabled=false;body.add_child(neon_l)
+		neon_q=MeshInstance3D.new();var pm:=PlaneMesh.new();pm.size=Vector2(W*1.05,L*.92);neon_q.mesh=pm
+		var nm:=StandardMaterial3D.new();nm.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED;nm.albedo_color=Color(c.r*2,c.g*2,c.b*2,.55);nm.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA
+		var g:=Gradient.new();g.colors=PackedColorArray([Color(1,1,1,1),Color(1,1,1,0)]);var gt:=GradientTexture2D.new();gt.gradient=g;gt.fill=GradientTexture2D.FILL_RADIAL;gt.fill_from=Vector2(.5,.5);gt.fill_to=Vector2(1,.5);nm.albedo_texture=gt
+		neon_q.material_override=nm;neon_q.position=Vector3(0,.04,0);neon_q.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF;body.add_child(neon_q)
+
+# the body paint is the opaque material that covers most of the car's length
+func _paint(col:Color):
+	var best=null;var best_v:=0.0
+	var by:={}
+	for mi in body.find_children("*","MeshInstance3D",true,false):
+		var mm:MeshInstance3D=mi
+		if mm==neon_q or mm.mesh==null: continue
+		var ab:=Chars._xf_to(body,mm)*mm.mesh.get_aabb()
+		for si in mm.mesh.get_surface_count():
+			var mat=mm.get_surface_override_material(si)
+			if mat==null: mat=mm.mesh.surface_get_material(si)
+			if not (mat is StandardMaterial3D) or (mat as StandardMaterial3D).transparency!=BaseMaterial3D.TRANSPARENCY_DISABLED: continue
+			if not by.has(mat): by[mat]=AABB(ab.position,ab.size)
+			else: by[mat]=(by[mat] as AABB).merge(ab)
+	for mat in by:
+		if str((mat as Resource).resource_name).to_lower().contains("body"): best=mat;break
+	if best==null:
+		for mat in by:
+			var a:AABB=by[mat];var v:=a.size.x*a.size.y*a.size.z
+			if v>best_v: best_v=v;best=mat
+	if best==null: return
+	var nm:StandardMaterial3D=(best as StandardMaterial3D).duplicate();nm.albedo_color=col;nm.metallic=maxf(nm.metallic,.45);nm.roughness=minf(nm.roughness,.35)
+	for mi in body.find_children("*","MeshInstance3D",true,false):
+		var mm:MeshInstance3D=mi
+		if mm.mesh==null: continue
+		for si in mm.mesh.get_surface_count():
+			var mat=mm.get_surface_override_material(si)
+			if mat==null: mat=mm.mesh.surface_get_material(si)
+			if mat==best: mm.set_surface_override_material(si,nm)
+
 func set_pose():
 	position=Vector3(position.x,city.ground_y(position.x,position.z)*0.0,position.z)
 	rotation.y=h
@@ -126,6 +179,10 @@ func drive(thr:float,steer:float,hb:bool,dt:float,wet:float)->float:
 	var fx:=sin(h);var fz:=cos(h);var lx:=fz;var lz:=-fx
 	var fwd:=vx*fx+vz*fz;var lat:=vx*lx+vz*lz;var pf:=fwd
 	var mx:float=m.max;var ac:float=m.acc;var br:float=m.brk
+	var eng:=float(tune.get("eng",0));mx*=1.0+.07*eng;ac*=1.0+.13*eng
+	boosting=want_boost and bool(tune.get("nitro",false)) and nitro>0.02 and thr>0 and not burnt
+	if boosting: ac*=1.8;mx*=1.18;nitro=maxf(0,nitro-dt/3.5)
+	elif tune.get("nitro",false): nitro=minf(1,nitro+dt/14.0)
 	if thr>0:
 		if fwd<-.5: fwd+=br*.25*dt
 		else: fwd+=ac*.45*thr*dt*maxf(0,1-pow(fwd/mx,2))

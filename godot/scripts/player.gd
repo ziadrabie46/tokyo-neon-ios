@@ -123,7 +123,7 @@ func _camera(dt:float):
 			cam_yaw=lerp_angle(cam_yaw,car.h+PI,minf(1,dt*(2.6 if absf(car.speed)>3 else .6)))
 			cam_pitch=lerpf(cam_pitch,-.16,minf(1,dt*2))
 		dist=cam_dist+minf(3.0,absf(car.speed)*.05)
-		cam.fov=lerpf(cam.fov,66.0+minf(16.0,absf(car.speed)*.3),minf(1,dt*3))
+		cam.fov=lerpf(cam.fov,66.0+minf(16.0,absf(car.speed)*.3)+(12.0 if car.boosting else 0.0),minf(1,dt*3))
 	else:
 		target=position+Vector3(0,1.55,0);cam.fov=lerpf(cam.fov,64.0 if not aim else 52.0,minf(1,dt*6))
 		if aim:

@@ -19,6 +19,27 @@ The first open takes a minute or two while Godot imports the models.
 - Keyboard, gamepad and touch controls (joystick and buttons), a minimap and a full map, and auto-save.
 - Settings: graphics quality, weather, controls.
 
+### The big update
+- **Phone** (top button or P): taxi, delivery, side jobs, call your car, properties, achievements, stats, radio, camera, what's new.
+- **Taxi and delivery shifts**:
+  - Taxi: pick up passengers waiting on the pavement and drop them off before the timer runs out. Faster trips earn bigger tips.
+  - Delivery: collect orders from ramen shops, cafés and konbinis and deliver them by scooter.
+- **Neon Garage** (next to the petrol station):
+  - 3 engine stages and nitro (Shift / N).
+  - 7 paint colours and 5 underglow colours.
+  - Repairs.
+- **Properties**: 6 places for sale around the city, each paying an income every in-game day.
+- **30 lucky cats**: golden maneki-neko hidden all over Tokyo. There is a bonus for every 10 you find, and they show on the radar when you are close.
+- **22 achievements**, each with a money reward.
+- **Car radio**: 3 stations.
+  - Neon FM (synthwave).
+  - Tokyo Lo-Fi.
+  - Cairo Beat (electro shaabi on a maqsum rhythm).
+  - R, or the "راديو" button, changes station.
+- **Photo mode** (K): free camera, filters, time of day and saving the photo.
+- **Daily reward** that grows with each day in a row.
+- **Chapter 4 – ليالي الياكوزا (Yakuza Nights)**: 5 new missions after the wedding.
+
 ## Controls (keyboard)
 | Key | Action |
 |---|---|
@@ -29,6 +50,10 @@ The first open takes a minute or two while Godot imports the models.
 | E | Talk / interact |
 | M | Map |
 | J | Side jobs |
+| P | Phone |
+| K | Photo mode |
+| Shift / N | Nitro (in a car) |
+| R | Radio (in a car) |
 | Esc | Pause |
 
 ## Exporting
@@ -41,7 +66,9 @@ On GitHub, `.github/workflows/godot.yml` builds all of them automatically.
   - `player.gd`: the player;
   - `vehicle.gd`: cars;
   - `missions.gd`: missions;
-  - `main.gd`: the game and its interface.
+  - `main.gd`: the game and its interface;
+  - `extras.gd`: the phone, taxi/delivery, garage, properties, cats, achievements, radio and photo mode.
+- `music/`: the radio stations (generated with `dev/radio_gen.py`).
 - `models/`: the 3D models (glb).
 - `anims/`: animations baked by `scripts/bake_anims.gd`.
 - `fonts/`: the Cairo font (OFL).

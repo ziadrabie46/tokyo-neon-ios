@@ -6,9 +6,10 @@ const TINT:={"museum":"#5a5240","skytree":"#2a3a52","shrine":"#6a2a22","stadium"
 	"shinjuku":"#2a3352","akiba":"#3a2a4a","shibuya":"#4a2a3c","ginza":"#4a4430","roppongi":"#2e3a30","park":"#2f6b3a","tower":"#5a2a1a"}
 const ICOL:={"bank":"#c9a227","guns":"#b8322a","home":"#3a9a4a","konbini":"#2a7ad0","ramen":"#d0482a","flower":"#d04a8a","cafe":"#7a4a2a","museum":"#8a7a5a",
 	"shrine":"#c0302a","stadium":"#3a8a3a","gas":"#b02a3a","parking":"#2a5ab0","court":"#d07a2a","ferris":"#c0388a","airport":"#7a4ac0","dealer":"#2a8aa0",
-	"tower":"#d05a2a","skytree":"#3a7ab0","park":"#3a8a4a","story":"#e0a800","job":"#2a8ad0","pin":"#d0306a","hospital":"#d8d8d8"}
+	"tower":"#d05a2a","skytree":"#3a7ab0","park":"#3a8a4a","story":"#e0a800","job":"#2a8ad0","pin":"#d0306a","hospital":"#d8d8d8",
+	"taxi":"#e0b000","prop":"#2e9a7a","prop_own":"#3a9a4a","garage":"#5a4ad0","cat":"#d8a800","deliv":"#d0482a"}
 const LEGEND:=[["home","البيت"],["story","القصة"],["job","المهمة"],["guns","محل السلاح"],["dealer","معرض العربيات"],["hospital","المستشفى"],
-	["konbini","كونبيني"],["ramen","رامن"],["cafe","كافيه"],["flower","ورد"],["airport","المطار"],["pin","علامتك"]]
+	["konbini","كونبيني"],["ramen","رامن"],["cafe","كافيه"],["flower","ورد"],["airport","المطار"],["garage","ورشة نيون"],["prop","عقار للبيع"],["prop_own","عقارك"],["taxi","زبون / طلب"],["pin","علامتك"]]
 
 # draw the world part; T maps world (x,z) -> canvas point; k = pixels per metre
 static func base(c:CanvasItem,T:Callable,k:float,W:float,H:float,city:City):
@@ -78,6 +79,11 @@ static func icon(c:CanvasItem,p:Vector2,t:String,s:float,col=null):
 		"story": c.draw_colored_polygon(UI.star_pts(Vector2(0,.5),7.5),w)
 		"hospital": c.draw_rect(Rect2(-1.8,-6,3.6,12),Color("#d0302a"));c.draw_rect(Rect2(-6,-1.8,12,3.6),Color("#d0302a"))
 		"pin","job": c.draw_circle(Vector2(0,-.5),3,w)
+		"taxi": c.draw_rect(Rect2(-6,-1,12,5),w);c.draw_rect(Rect2(-3.5,-4,7,3),w);c.draw_rect(Rect2(-1.5,-6.5,3,2),w);c.draw_circle(Vector2(-3.5,4.5),1.5,Color(.2,.2,.2));c.draw_circle(Vector2(3.5,4.5),1.5,Color(.2,.2,.2))
+		"deliv": c.draw_rect(Rect2(-5,-5,10,10),w,false,lw);c.draw_line(Vector2(-5,-1),Vector2(5,-1),w,lw);c.draw_line(Vector2(0,-5),Vector2(0,-1),w,lw)
+		"prop","prop_own": c.draw_colored_polygon(PackedVector2Array([Vector2(-6,0),Vector2(0,-6),Vector2(6,0)]),w);c.draw_rect(Rect2(-4.5,0,9,6),w);c.draw_rect(Rect2(-1.2,2,2.4,4),bg)
+		"garage": c.draw_line(Vector2(-5,5),Vector2(2,-2),w,2.6);c.draw_arc(Vector2(3.5,-3.5),3,0,TAU,12,w,2.2);c.draw_rect(Rect2(2.5,-6.5,2,3),bg)
+		"cat": c.draw_circle(Vector2(0,1.5),4.5,w);c.draw_colored_polygon(PackedVector2Array([Vector2(-4.5,-1),Vector2(-3.5,-6.5),Vector2(-1,-2.5)]),w);c.draw_colored_polygon(PackedVector2Array([Vector2(4.5,-1),Vector2(3.5,-6.5),Vector2(1,-2.5)]),w);c.draw_circle(Vector2(-1.6,1),.8,bg);c.draw_circle(Vector2(1.6,1),.8,bg)
 		_: c.draw_circle(Vector2.ZERO,3,w)
 	c.draw_set_transform(Vector2.ZERO,0,Vector2.ONE)
 
