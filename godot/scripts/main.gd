@@ -191,6 +191,8 @@ func _place_friend():
 func _process(dt:float):
 	dt=minf(dt,.05)
 	if not sky or not player: return
+	# bottom banner (Android only): never over menus, panels, cut-scenes, photo mode or the death screen
+	Ads.set_wanted(started and not paused and panel_box==null and not in_dialog and extras!=null and not extras.photo and not weapons.dead and interiors.inside==null)
 	if not started:
 		if city and cam:
 			menu_t+=dt*.05

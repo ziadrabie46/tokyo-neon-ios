@@ -93,3 +93,11 @@ On GitHub, `.github/workflows/godot.yml` builds all of them automatically.
   speaker's jaw with it (Lojeh/Zigoon have jaw bones; other rigs get a small head nod). Volume: Settings → صوت الكلام.
 - A talk line advances when its clip ends (plus a short pause); skip still works at any time.
 - `dev/t_play.tscn` plays the whole campaign from a new game (talk → skip → do the objective) and prints PASS/FAIL per mission.
+
+## Ads (Android, AdMob banner)
+- Plugin: `addons/admob` (poingstudios/godot-admob-plugin v5.1.0, Android binaries only; iOS disabled).
+- `scripts/ads.gd` (autoload `Ads`): bottom banner, Android only, no-op elsewhere. Hidden in menus, dialogs, photo mode, death screen and interiors.
+- `LIVE=false` uses Google's test banner. CI flips it to `true` only for the Play `.aab` (`build/android/TokyoNeon.aab`); the itch/GitHub APK keeps test ads.
+- App ID is in `project.godot` (`[admob]`); banner unit ID is in `ads.gd`.
+- Never tap your own live ads; add your device as an AdMob test device.
+- Play uploads need a stable key: set repo secrets `ANDROID_KEYSTORE_B64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`. Without them CI signs with a throwaway key.

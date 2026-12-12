@@ -1,0 +1,58 @@
+extends Node
+# Ads autoload (Android only). A bottom banner from AdMob, shown while you play and hidden in menus / cut-scenes.
+# Everything here is a safe no-op on web, desktop, iOS and in dev runs (the AdMob plugin only exists in Android builds).
+#
+# IDs: the real ones are AdMob's "ca-app-pub-<publisher>/<unit>" values. While LIVE is false the official Google
+# test banner is used, so tapping it never counts as an invalid click on the real account. Flip LIVE to true only for
+# the build you upload to Play Console (see README "Ads").
+
+const LIVE := false
+
+const BANNER_TEST := "ca-app-pub-3940256099942544/6300978111"        # Google's public test banner (Android)
+const BANNER_LIVE := "ca-app-pub-2537561385253096/7370892274"        # Tokyo Neon banner
+
+var banner:AdView
+var ready_ads:=false
+var want:=false          # the game wants the banner visible right now
+var shown:=false
+var failed_t:=0.0
+
+func supported()->bool:
+	return OS.get_name()=="Android" and Engine.has_singleton("PoingGodotAdMob")
+
+func _ready():
+	if not supported(): return
+	var cfg:=RequestConfiguration.new()
+	cfg.max_ad_content_rating=RequestConfiguration.MAX_AD_CONTENT_RATING_T    # teen: this game has weapons and violence
+	cfg.tag_for_child_directed_treatment=RequestConfiguration.TagForChildDirectedTreatment.FALSE
+	cfg.tag_for_under_age_of_consent=RequestConfiguration.TagForUnderAgeOfConsent.FALSE
+	MobileAds.set_request_configuration(cfg)
+	var cb:=OnInitializationCompleteListener.new()
+	cb.on_initialization_complete=func(_status:InitializationStatus):
+		ready_ads=true
+		_make_banner()
+	MobileAds.initialize(cb)
+
+func _make_banner():
+	if banner: return
+	banner=AdView.new(BANNER_LIVE if LIVE else BANNER_TEST,AdSize.BANNER,AdPosition.BOTTOM)
+	banner.ad_listener.on_ad_failed_to_load=func(_e:LoadAdError): failed_t=30.0
+	banner.ad_listener.on_ad_loaded=func(): failed_t=0.0;_apply()
+	banner.load_ad(AdRequest.new())
+	banner.hide();shown=false
+
+# main.gd calls this every frame with whether a banner is OK right now
+func set_wanted(v:bool):
+	if v==want: return
+	want=v;_apply()
+
+func _apply():
+	if not banner or not ready_ads: return
+	if want and not shown: banner.show();shown=true
+	elif not want and shown: banner.hide();shown=false
+
+func _process(dt:float):
+	# retry a failed load after a pause
+	if failed_t>0.0:
+		failed_t-=dt
+		if failed_t<=0.0 and banner: banner.load_ad(AdRequest.new())

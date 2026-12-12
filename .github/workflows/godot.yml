@@ -31,11 +31,24 @@ jobs:
           T=~/.local/share/godot/export_templates/$GD_TPL; mkdir -p $T
           unzip -q tpl.tpz -d tpl && mv tpl/templates/* $T/ && rm -rf tpl tpl.tpz
       - name: Android signing key + SDK path
+        env:
+          KS_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+          KS_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KS_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
         run: |
-          keytool -genkeypair -keystore $PWD/tn.keystore -storepass tokyoneon -alias tokyoneon -keypass tokyoneon -keyalg RSA -validity 10000 -dname "CN=Tokyo Neon,O=ziadgg,C=EG"
+          if [ -n "$KS_B64" ] && [ -n "$KS_PASS" ] && [ -n "$KS_ALIAS" ]; then
+            # stable upload key from repo secrets (needed for Google Play updates)
+            echo "$KS_B64" | base64 -d > $PWD/tn.keystore
+            echo "::add-mask::$KS_PASS"
+            echo "GODOT_ANDROID_KEYSTORE_RELEASE_USER=$KS_ALIAS" >> $GITHUB_ENV
+            echo "GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD=$KS_PASS" >> $GITHUB_ENV
+            echo "STABLE_KEY=1" >> $GITHUB_ENV
+          else
+            keytool -genkeypair -keystore $PWD/tn.keystore -storepass tokyoneon -alias tokyoneon -keypass tokyoneon -keyalg RSA -validity 10000 -dname "CN=Tokyo Neon,O=ziadgg,C=EG"
+            echo "GODOT_ANDROID_KEYSTORE_RELEASE_USER=tokyoneon" >> $GITHUB_ENV
+            echo "GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD=tokyoneon" >> $GITHUB_ENV
+          fi
           echo "GODOT_ANDROID_KEYSTORE_RELEASE_PATH=$PWD/tn.keystore" >> $GITHUB_ENV
-          echo "GODOT_ANDROID_KEYSTORE_RELEASE_USER=tokyoneon" >> $GITHUB_ENV
-          echo "GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD=tokyoneon" >> $GITHUB_ENV
           mkdir -p ~/.config/godot
           for f in editor_settings-4.tres editor_settings-4.7.tres; do
             printf '[gd_resource type="EditorSettings" format=3]\n\n[resource]\nexport/android/android_sdk_path = "%s"\nexport/android/java_sdk_path = "%s"\n' "$ANDROID_SDK_ROOT" "$JAVA_HOME" > ~/.config/godot/$f
@@ -48,7 +61,24 @@ jobs:
           ../godot-bin --headless --export-release Windows build/windows/TokyoNeon.exe
           ../godot-bin --headless --export-release Linux build/linux/TokyoNeon.x86_64
           ../godot-bin --headless --export-release Web build/web/index.html
-          ../godot-bin --headless --export-release Android build/android/TokyoNeon.apk || echo "::warning::android export failed"
+          # Android: gradle build (needed by the AdMob plugin). versionCode grows with every run.
+          sed -i "s/^version\/code=.*/version\/code=$((100 + ${{ github.run_number }}))/" export_presets.cfg
+          T=~/.local/share/godot/export_templates/$GD_TPL
+          mkdir -p android/build && unzip -q -o $T/android_source.zip -d android/build && echo -n "$GD_TPL" > android/.build_version && chmod +x android/build/gradlew
+          # 1) APK for itch.io / GitHub: Google TEST ads (LIVE=false)
+          ../godot-bin --headless --export-release Android build/android/TokyoNeon.apk || {
+            echo "::warning::gradle android export failed, falling back to plain APK"
+            sed -i 's/^gradle_build\/use_gradle_build=true/gradle_build\/use_gradle_build=false/' export_presets.cfg
+            ../godot-bin --headless --export-release Android build/android/TokyoNeon.apk || echo "::warning::android export failed"
+            sed -i 's/^gradle_build\/use_gradle_build=false/gradle_build\/use_gradle_build=true/' export_presets.cfg
+          }
+          # 2) AAB for Google Play: REAL ads (LIVE=true)
+          sed -i 's/^const LIVE := false/const LIVE := true/' scripts/ads.gd
+          sed -i 's/^gradle_build\/export_format=0/gradle_build\/export_format=1/' export_presets.cfg
+          rm -rf android/build/build
+          ../godot-bin --headless --export-release Android build/android/TokyoNeon.aab || echo "::warning::aab export failed"
+          sed -i 's/^const LIVE := true/const LIVE := false/' scripts/ads.gd
+          sed -i 's/^gradle_build\/export_format=1/gradle_build\/export_format=0/' export_presets.cfg
           ls -la build/*
       - uses: actions/upload-artifact@v4
         with:
