@@ -83,25 +83,101 @@ func solid(x:float,z:float,r:float)->bool:
 		if x>o[0]-r and x<o[1]+r and z>o[2]-r and z<o[3]+r: return true
 	return false
 
+# ---------------------------------------------------------------- decoration helpers
+var _font:Font
+func label(txt:String,pos:Vector3,yaw:float,px:float,col:Color,emit:=true)->Label3D:
+	if _font==null: _font=load("res://fonts/cairo-arabic-900-normal.woff2")
+	var l:=Label3D.new();l.text=txt;l.font=_font;l.font_size=64;l.pixel_size=px;l.modulate=col*(1.6 if emit else 1.0);l.modulate.a=1
+	l.shaded=false;l.position=pos;l.rotation.y=yaw;l.outline_size=0;add_child(l);return l
+
+# skirting board + coloured band around the four walls of a room
+func trim(R:Dictionary,base:Color,band:Color,band_y:=1.05,band_h:=.16):
+	var ox:float=R.ox;var oz:float=R.oz;var hw:float=float(R.w)/2;var hd:float=float(R.d)/2
+	for y in [[0.0,.14,base],[band_y,band_y+band_h,band]]:
+		var a:float=y[0];var b:float=y[1];var c:Color=y[2]
+		box(ox-hw,ox+hw,oz-hd,oz-hd+.05,a,b,c,0,.6);box(ox-hw,ox-hw+.05,oz-hd,oz+hd,a,b,c,0,.6);box(ox+hw-.05,ox+hw,oz-hd,oz+hd,a,b,c,0,.6);box(ox-hw,ox+hw,oz+hd-.05,oz+hd,a,b,c,0,.6)
+
+# framed picture / poster on a wall. yaw: 0 = on a wall facing +z (back wall), PI = facing -z, +-PI/2 = side walls
+func poster(x:float,y:float,z:float,yaw:float,w:float,h:float,col:Color,frame:=Color("#222226")):
+	var n:=Vector3(sin(yaw),0,cos(yaw))
+	var f:=MeshInstance3D.new();var b:=BoxMesh.new();b.size=Vector3(w+.12,h+.12,.05);f.mesh=b;f.material_override=_mat(frame,.3,.5);f.position=Vector3(x,y,z)+n*.03;f.rotation.y=yaw;add_child(f)
+	var q:=MeshInstance3D.new();var qm:=QuadMesh.new();qm.size=Vector2(w,h);q.mesh=qm;q.material_override=_mat(col,0,.6,.35);q.position=Vector3(x,y,z)+n*.065;q.rotation.y=yaw;add_child(q)
+
+# glowing "window" so rooms do not feel like sealed boxes
+func window(x:float,y:float,z:float,yaw:float,w:float,h:float,col:=Color("#bfe0ff")):
+	var n:=Vector3(sin(yaw),0,cos(yaw))
+	var f:=MeshInstance3D.new();var b:=BoxMesh.new();b.size=Vector3(w+.2,h+.2,.06);f.mesh=b;f.material_override=_mat(Color("#2a2a2e"),.3,.5);f.position=Vector3(x,y,z)+n*.03;f.rotation.y=yaw;add_child(f)
+	var q:=MeshInstance3D.new();var qm:=QuadMesh.new();qm.size=Vector2(w,h);q.mesh=qm;q.material_override=_mat(col,0,.2,1.3);q.position=Vector3(x,y,z)+n*.07;q.rotation.y=yaw;add_child(q)
+
+func plant(x:float,z:float,sc:=1.0):
+	cyl(x,.25*sc,z,.26*sc,.2*sc,.5*sc,Color("#7a4a30"),0,.7)
+	for k in 5:
+		var a:=k*TAU/5.0
+		var l:=cyl(x+cos(a)*.14*sc,.78*sc,z+sin(a)*.14*sc,.0,.2*sc,.7*sc,Color("#3a9a4a").darkened(randf()*.25),0,.7)
+		l.rotation=Vector3(sin(a)*.35,0,-cos(a)*.35)
+
+# a staff member standing at (x,z) looking towards (tx,tz)
+func staff(R:Dictionary,model:String,x:float,z:float,tx:float,tz:float)->Node3D:
+	var k:=Chars.make(model);k.position=Vector3(x,0,z);k.rotation.y=atan2(tx-x,tz-z);add_child(k)
+	var ap:=Chars.animate(k)
+	if ap and ap.has_animation("idle"): ap.play("idle")
+	return k
+
+# open shelving unit running along x (double sided) with products on every board
+func shelf_unit(R:Dictionary,x0:float,x1:float,z:float,rows:=4,hgt:=1.75,pal:Array=[]):
+	if pal.is_empty(): pal=[Color("#ff4a4a"),Color("#40a0ff"),Color("#ffd040"),Color("#50d070"),Color("#f4f4f4"),Color("#ff8a20"),Color("#d060ff"),Color("#8a5a3a")]
+	box(x0,x1,z-.03,z+.03,0,hgt,Color("#e4e6ea"),.2,.5)
+	box(x0-.04,x0,z-.3,z+.3,0,hgt,Color("#b8bcc4"),.3,.4);box(x1,x1+.04,z-.3,z+.3,0,hgt,Color("#b8bcc4"),.3,.4)
+	box(x0,x1,z-.3,z+.3,hgt,hgt+.04,Color("#b8bcc4"),.3,.4)
+	var mm:=MultiMesh.new();mm.transform_format=MultiMesh.TRANSFORM_3D;mm.use_colors=true;var bm:=BoxMesh.new();bm.size=Vector3(1,1,1);mm.mesh=bm
+	var L:=[];var C:=[]
+	for r in rows:
+		var y:=.12+r*((hgt-.25)/rows)
+		box(x0,x1,z-.3,z+.3,y,y+.03,Color("#cfd2d8"),.3,.4)
+		box(x0,x1,z-.31,z-.3,y,y+.06,Color("#ffd23f"),0,.6,.5);box(x0,x1,z+.3,z+.31,y,y+.06,Color("#ffd23f"),0,.6,.5)   # price rail
+		for sd in [-1,1]:
+			var x:=x0+.12
+			while x<x1-.1:
+				var wd:=randf_range(.14,.26);var ht:=randf_range(.18,.36);var dp:=randf_range(.14,.2)
+				L.append(Transform3D(Basis.from_scale(Vector3(wd,ht,dp)),Vector3(x+wd/2,y+.03+ht/2,z+sd*.17)))
+				C.append(pal[(L.size()*7+r*3)%pal.size()])
+				x+=wd+.03
+	mm.instance_count=L.size()
+	for i in L.size(): mm.set_instance_transform(i,L[i]);mm.set_instance_color(i,C[i])
+	var mi:=MultiMeshInstance3D.new();mi.multimesh=mm;var pm:=StandardMaterial3D.new();pm.vertex_color_use_as_albedo=true;pm.roughness=.45;mi.material_override=pm;add_child(mi)
+	ob(R,x0-.05,x1+.05,z-.33,z+.33)
+
 # ---------------------------------------------------------------- rooms
 func _konbini():
 	var R:=room("konbini","كونبيني 24 ساعة",IX0,IZ0,15,11,3.4,{"wall":Color("#c8ccd2"),"floor":"tile"})
 	var ox:float=R.ox;var oz:float=R.oz
 	var cols:=[Color("#ff4a4a"),Color("#40a0ff"),Color("#ffd040"),Color("#50d070"),Color.WHITE,Color("#ff8a20"),Color("#d060ff"),Color("#8a5a3a")]
-	for z in [oz-1.8,oz+1.2]:
-		box(ox-5.5,ox+2.5,z-.45,z+.45,0,1.7,Color("#d8dade"));ob(R,ox-5.6,ox+2.6,z-.5,z+.5)
-		var mm:=MultiMesh.new();mm.transform_format=MultiMesh.TRANSFORM_3D;mm.use_colors=true;var bm:=BoxMesh.new();bm.size=Vector3(.24,.3,.2);mm.mesh=bm
-		var L:=[]
-		for s in [-1,1]:
-			for y in [.35,.85,1.35]:
-				var x:=ox-5.3
-				while x<ox+2.4: L.append(Vector3(x,y+.15,z+s*.32));x+=.3
-		mm.instance_count=L.size()
-		for i in L.size(): mm.set_instance_transform(i,Transform3D(Basis(),L[i]));mm.set_instance_color(i,cols[i*7%cols.size()])
-		var mi:=MultiMeshInstance3D.new();mi.multimesh=mm;var pm:=StandardMaterial3D.new();pm.vertex_color_use_as_albedo=true;pm.roughness=.5;mi.material_override=pm;add_child(mi)
-	box(ox-7.4,ox+1,oz-5.5,oz-4.6,0,2.6,Color("#c8ccd2"),.5,.3);box(ox-7.3,ox+.9,oz-4.6,oz-4.55,.2,2.4,Color("#e8f4ff"),0,1,.9);ob(R,ox-7.5,ox+1.1,oz-5.5,oz-4.5)
-	box(ox+4.2,ox+7.5,oz-.2,oz+2.4,0,1.05,Color("#6a7a8a"));box(ox+4.6,ox+5.4,oz+.6,oz+1.2,1.05,1.45,Color("#222428"));ob(R,ox+4.1,ox+7.5,oz-.3,oz+2.5)
-	R.spots.append({"x":ox+3.5,"z":oz+1.1,"txt":"اشتري من الكاشير","fn":func(): shop_menu("konbini")})
+	trim(R,Color("#5a5e66"),Color("#2fbf5a"),1.1,.22)
+	for z in [oz-1.8,oz+1.2]: shelf_unit(R,ox-5.5,ox+2.5,z,4,1.75,cols)
+	for z in [oz-3.3,oz+2.7]: shelf_unit(R,ox-4.5,ox+.5,z,3,1.35,cols)
+	box(ox-7.4,ox+1,oz-5.5,oz-4.6,0,2.6,Color("#c8ccd2"),.5,.3);box(ox-7.3,ox+.9,oz-4.6,oz-4.55,.2,2.4,Color("#e8f4ff"),0,1,.9);ob(R,ox-7.5,ox+1.1,oz-5.5,oz-4.25)
+	# drinks fridge: shelves + bottles in front of the glow, door frames, cold light strip
+	var bm2:=MultiMesh.new();bm2.transform_format=MultiMesh.TRANSFORM_3D;bm2.use_colors=true;var cm:=CylinderMesh.new();cm.top_radius=.04;cm.bottom_radius=.045;cm.height=.26;cm.radial_segments=8;bm2.mesh=cm
+	var BL:=[];var BC:=[]
+	for y in [.4,.9,1.4,1.9]:
+		box(ox-7.3,ox+.9,oz-4.55,oz-4.3,y-.03,y,Color("#aab0b8"),.5,.3)
+		var x:=ox-7.2
+		while x<ox+.8: BL.append(Vector3(x,y+.13,oz-4.42));BC.append(cols[BL.size()*5%cols.size()]);x+=.13
+	bm2.instance_count=BL.size()
+	for i in BL.size(): bm2.set_instance_transform(i,Transform3D(Basis(),BL[i]));bm2.set_instance_color(i,BC[i])
+	var bmi:=MultiMeshInstance3D.new();bmi.multimesh=bm2;var bpm:=StandardMaterial3D.new();bpm.vertex_color_use_as_albedo=true;bpm.roughness=.2;bpm.metallic=.2;bmi.material_override=bpm;add_child(bmi)
+	for k in 6: box(ox-7.4+k*1.4-.03,ox-7.4+k*1.4+.03,oz-4.55,oz-4.45,.15,2.45,Color("#30343a"),.5,.3)
+	label("ONIGIRI · BENTO · DRINKS",Vector3(ox-3.2,3.0,oz-5.42),0,.011,Color("#2fff7a"))
+	label("24 ساعة",Vector3(ox+4.6,2.6,oz-5.42),0,.012,Color("#ffd23f"))
+	poster(ox+4.6,1.8,oz-5.43,0,1.2,1.6,Color("#ff5a7a"));poster(ox+6.2,1.8,oz-5.43,0,1.2,1.6,Color("#40a0ff"))
+	window(ox+7.46,1.9,oz-2.6,-PI/2,2.6,1.3);window(ox-7.46,1.9,oz+2.4,PI/2,2.6,1.3)
+	# cashier counter along z with the clerk behind it
+	box(ox+3.7,ox+4.5,oz-.2,oz+2.4,0,1.05,Color("#6a7a8a"),.3,.4);box(ox+3.68,ox+4.52,oz-.22,oz+2.42,1.05,1.1,Color("#e8f0f8"),.2,.3)
+	box(ox+3.9,ox+4.35,oz+.6,oz+1.2,1.1,1.35,Color("#222428"));box(ox+3.95,ox+4.3,oz+.65,oz+1.15,1.2,1.4,Color("#40e0a0"),0,.4,1.2);ob(R,ox+3.6,ox+4.6,oz-.3,oz+2.5)
+	box(ox+5.9,ox+7.4,oz-.4,oz+2.6,.0,2.0,Color("#d8dade"),.2,.4);for yy in [.5,1.0,1.5]: box(ox+5.9,ox+6.1,oz-.4,oz+2.6,yy,yy+.03,Color("#9aa0a8"))
+	staff(R,"jessica",ox+5.2,oz+1.1,ox+3,oz+1.1)
+	plant(ox-6.8,oz+4.7,1.1);plant(ox+6.8,oz+4.7,1.1)
+	R.spots.append({"x":ox+2.9,"z":oz+1.1,"txt":"اشتري من الكاشير","fn":func(): shop_menu("konbini")})
 
 func _ramen():
 	var R:=room("ramen","مطعم رامن",IX0+60,IZ0,13,9,3.2,{"wall":Color("#4a3424"),"ceil":Color("#2a1e16"),"lamp":Color("#ffd8a0"),"li":1.8,"floor":"dark"})
@@ -117,6 +193,20 @@ func _ramen():
 		var seat:={"x":x,"z":z,"h":PI,"y":.62,"ex":x,"ez":oz+1.2}
 		R.spots.append({"x":x,"z":oz+.75,"txt":"اقعد واطلب رامن (¥900)","fn":func(): sit_eat(seat,900,"رامن سخن! الصحة رجعت 100%")})
 	for k in 5: cyl(ox-4+k*2,2.75,oz-.6,.18,.18,.4,Color("#ff3a20"),0,1,2.0)
+	trim(R,Color("#1e1410"),Color("#c0392b"),1.0,.14)
+	# bowls + chopsticks on the bar, hanging banners, menu board, chef
+	for k in 6:
+		var bx:=ox-4.0+k*1.6;cyl(bx,1.17,oz-1.25,.17,.1,.1,Color("#f4f0e8"),0,.3);cyl(bx,1.215,oz-1.25,.15,.15,.02,Color("#d8892a"),0,.5)
+		box(bx+.12,bx+.13,oz-1.0,oz-.7,1.12,1.13,Color("#5a3a20"))
+	for k in 4:
+		var bx:=ox-4.5+k*3.0;box(bx-.45,bx+.45,oz-.55,oz-.5,1.9,2.5,Color("#b02a20"),0,.8,.15);box(bx-.45,bx+.45,oz-.55,oz-.5,1.85,1.9,Color("#1a1210"))
+		label("رامن",Vector3(bx,2.2,oz-.46),0,.007,Color("#fff0d0"),false)
+	box(ox-5.9,ox-3.3,oz+4.46,oz+4.5,1.2,2.8,Color("#14100c"),0,.8);box(ox-5.95,ox-3.25,oz+4.44,oz+4.46,1.15,2.85,Color("#8a5a32"))
+	label("المنيو",Vector3(ox-4.6,2.55,oz+4.4),PI,.007,Color("#ffd23f"))
+	label("رامن ١٠٠٪   ¥900\nجيوزا      ¥500\nشاي أخضر  ¥200",Vector3(ox-4.6,1.8,oz+4.4),PI,.0055,Color("#fff0d0"),false)
+	window(ox+6.45,1.8,oz+1.5,-PI/2,2.2,1.1,Color("#ffb066"));poster(ox+6.46,1.8,oz-2.6,-PI/2,1.0,1.4,Color("#e04a3a"))
+	staff(R,"paul",ox,oz-2.65,ox,oz+3)
+	for k in 3: cyl(ox-1+k*1.0,1.16,oz-4.0,.22,.2,.28,Color("#c8ccd4"),.7,.3)
 
 func _flower():
 	var R:=room("flower","محل ورد",IX0+120,IZ0,11,9,3.2,{"wall":Color("#c8c0b4"),"floor":"plain"})
@@ -133,13 +223,45 @@ func _flower():
 	var mi:=MultiMeshInstance3D.new();mi.multimesh=mm;var pm:=StandardMaterial3D.new();pm.vertex_color_use_as_albedo=true;pm.roughness=.6;mi.material_override=pm;add_child(mi)
 	ob(R,ox-5.5,ox-4.6,oz-4,oz+4);ob(R,ox+4.6,ox+5.5,oz-4,oz+4)
 	box(ox-1.6,ox+1.6,oz-3.6,oz-2.8,0,1,Color("#e8dcc8"));ob(R,ox-1.7,ox+1.7,oz-3.7,oz-2.7)
+	trim(R,Color("#8a7a6a"),Color("#ff7aa8"),1.0,.18)
+	# back-wall display shelves loaded with pots + hanging garlands + a neon sign
+	for y in [.9,1.6,2.3]:
+		box(ox-4.6,ox+4.6,oz-4.45,oz-4.0,y,y+.05,Color("#8a5a32"),0,.7)
+		var x:=ox-4.4
+		while x<ox+4.4:
+			var c:Color=fc[int(x*3.0+y*5.0+100.0)%fc.size()]
+			cyl(x,y+.18,oz-4.2,.13,.1,.26,Color("#c8a078"),0,.8);var fl:=MeshInstance3D.new();var sm2:=SphereMesh.new();sm2.radius=.14;sm2.height=.26;fl.mesh=sm2;fl.material_override=_mat(c,0,.6,.15);fl.position=Vector3(x,y+.42,oz-4.2);add_child(fl)
+			x+=.55
+	for k in 7:
+		var gx:=ox-4.5+k*1.5;box(gx-.01,gx+.01,oz-3.2+k%2*.6,oz-3.18+k%2*.6,2.5,3.2,Color("#2f7a3a"));cyl(gx,2.45,oz-3.19+k%2*.6,.14,.14,.2,fc[k%fc.size()],0,.6,.2)
+	label("محل ورد",Vector3(ox,3.0,oz-4.46),0,.012,Color("#ff7aa8"))
+	for k in 4: cyl(ox-1.2+k*.8,1.13,oz-3.2,.1,.08,.25,Color("#c8e4ff"),.1,.1)
+	for k in 4:
+		var c2:Color=fc[k%fc.size()];var bb:=MeshInstance3D.new();var bs:=SphereMesh.new();bs.radius=.13;bs.height=.22;bb.mesh=bs;bb.material_override=_mat(c2,0,.6,.15);bb.position=Vector3(ox-1.2+k*.8,1.36,oz-3.2);add_child(bb)
+	for tx in [-1.8,1.8]: box(ox+tx-.3,ox+tx+.3,oz+1.4,oz+2.0,0,.7,Color("#8a5a32"));cyl(ox+tx,.82,oz+1.7,.2,.16,.22,Color("#c8a078"),0,.7);var tb:=MeshInstance3D.new();var tbs:=SphereMesh.new();tbs.radius=.26;tbs.height=.44;tb.mesh=tbs;tb.material_override=_mat(fc[int(tx*5.0+10.0)%fc.size()],0,.6,.15);tb.position=Vector3(ox+tx,1.12,oz+1.7);add_child(tb);ob(R,ox+tx-.35,ox+tx+.35,oz+1.35,oz+2.05)
+	window(ox+5.46,1.8,oz+1.0,-PI/2,2.4,1.2);window(ox-5.46,1.8,oz+1.0,PI/2,2.4,1.2)
+	staff(R,"jessica",ox,oz-4.0,ox,oz+3)
 	R.spots.append({"x":ox,"z":oz-2,"txt":"اشتري ورد وهدايا","fn":func(): shop_menu("flower")})
 
 func _cafe():
 	var R:=room("cafe","كافيه",IX0+180,IZ0,14,10,3.3,{"wall":Color("#a8927a"),"lamp":Color("#ffe2b0"),"floor":"wood"})
 	var ox:float=R.ox;var oz:float=R.oz
-	box(ox-6.5,ox-3,oz-4.6,oz-3.6,0,1.05,Color("#4a3020"));box(ox-5.9,ox-3.7,oz-4.45,oz-3.75,1.05,1.55,Color("#fff0d0"),0,1,1.4);ob(R,ox-6.6,ox-2.9,oz-4.7,oz-3.5)
-	R.spots.append({"x":ox-4.8,"z":oz-2.8,"txt":"اطلب من الكاشير","fn":func(): shop_menu("cafe")})
+	trim(R,Color("#3a2618"),Color("#e0a050"),1.0,.14)
+	box(ox-6.4,ox-3.1,oz-3.5,oz-2.9,0,1.05,Color("#5a3a26"),0,.5);box(ox-6.5,ox-3.0,oz-3.55,oz-2.85,1.05,1.1,Color("#e8dcc8"),.1,.3);ob(R,ox-6.6,ox-2.9,oz-3.6,oz-2.8)
+	box(ox-6.4,ox-3.1,oz-4.92,oz-4.7,.0,.9,Color("#3a2618"));box(ox-6.4,ox-3.1,oz-4.92,oz-4.7,.9,.95,Color("#e8dcc8"))
+	box(ox-5.6,ox-4.8,oz-4.85,oz-4.5,.95,1.45,Color("#c8ccd4"),.8,.25);cyl(ox-5.2,1.62,oz-4.7,.12,.12,.2,Color("#30343a"),.6,.3)
+	for k in 4: box(ox-6.3+k*.35,ox-6.1+k*.35,oz-4.9,oz-4.75,1.5,1.7,Color("#e8dcc8"),0,.5)
+	for k in 8: cyl(ox-6.2+k*.4,1.55,oz-4.88,.1,.1,.18,Color.from_hsv(randf(),.15,.9),0,.5)
+	label("المنيو",Vector3(ox-4.75,2.8,oz-4.96),0,.009,Color("#ffd23f"))
+	label("لاتيه ¥500\nكيك ¥700\nماتشا ¥450",Vector3(ox-4.75,2.15,oz-4.96),0,.0055,Color("#fff0d0"),false)
+	for tp in [[1.0,-2.0],[4.5,-2.0],[1.0,1.8],[4.5,1.8]]:
+		var px:float=ox+tp[0];var pz:float=oz+tp[1]
+		box(px-.005,px+.005,pz-.005,pz+.005,2.0,3.3,Color("#222222"));cyl(px,1.92,pz,.18,.3,.22,Color("#ffcf7a"),0,.4,2.2)
+	plant(ox+6.4,oz-4.4,1.2);plant(ox-6.5,oz+4.4,1.2);plant(ox+6.4,oz+4.4,1.0)
+	window(ox+6.96,1.9,oz-1.0,-PI/2,3.0,1.3,Color("#ffe6b0"));window(ox-6.96,1.9,oz+1.5,PI/2,3.0,1.3,Color("#ffe6b0"))
+	poster(ox+2.8,1.9,oz-4.96,0,1.4,1.0,Color("#8a5a3a"));poster(ox+5.0,1.9,oz-4.96,0,1.0,1.0,Color("#d0a060"))
+	staff(R,"andrew",ox-4.75,oz-4.1,ox-4.75,oz+3)
+	R.spots.append({"x":ox-4.8,"z":oz-2.4,"txt":"اطلب من الكاشير","fn":func(): shop_menu("cafe")})
 	for tp in [[ox+1,oz-2],[ox+4.5,oz-2],[ox+1,oz+1.8],[ox+4.5,oz+1.8]]:
 		var tx:float=tp[0];var tz:float=tp[1]
 		cyl(tx,.76,tz,.5,.5,.05,Color("#f2efe8"),0,.3);box(tx-.05,tx+.05,tz-.05,tz+.05,0,.75,Color("#333333"))
@@ -179,6 +301,21 @@ func _museum():
 	for i in 3:
 		var x:=ox-9+i*9.0;box(x-.8,x+.8,oz+5-.8,oz+5+.8,0,1,Color("#2a2a30"));box(x-.75,x+.75,oz+5-.75,oz+5+.75,1,1.9,Color("#c8e4ff"),.1,.05,.3);ob(R,x-.9,x+.9,oz+4.1,oz+5.9)
 		cyl(x,1.25,oz+5,.18,.25,.5,Color.from_hsv(.08+i*.25,.7,.8),.6,.3)
+	trim(R,Color("#5a5448"),Color("#8a2a2a"),1.2,.25)
+	# columns, benches, rope posts round the T-rex, plaques, banners, guard
+	for k in 6:
+		for sx in [-1,1]:
+			var cx:float=ox+sx*15.2;var cz:float=oz-9.5+k*4.0;cyl(cx,4.0,cz,.45,.5,8.0,Color("#d8d0c0"),0,.7);cyl(cx,.15,cz,.62,.62,.3,Color("#9a927f"));cyl(cx,7.85,cz,.62,.62,.3,Color("#9a927f"));ob(R,cx-.6,cx+.6,cz-.6,cz+.6)
+	for k in 3: box(ox-2+k*2.0-.8,ox-2+k*2.0+.8,oz+8.0,oz+8.5,0,.45,Color("#6a4a30"));ob(R,ox-2.8+k*2.0,ox-1.2+k*2.0,oz+7.9,oz+8.6)
+	for a in 14:
+		var ang:=a*TAU/14.0;var rx:=ox+cos(ang)*8.4;var rz:=oz-3.0+sin(ang)*5.6
+		if rz>oz+1.6 and absf(rx-ox)<3.0: continue
+		cyl(rx,.5,rz,.04,.04,1.0,Color("#c8a040"),.8,.3);cyl(rx,1.02,rz,.08,.08,.05,Color("#c8a040"),.8,.3)
+	box(ox-1.4,ox+1.4,oz+1.0,oz+1.4,.0,.8,Color("#1a1a1e"));label("TYRANNOSAURUS REX",Vector3(ox,.65,oz+1.42),0,.006,Color("#ffd23f"))
+	label("متحف طوكيو الوطني",Vector3(ox,7.0,oz-11.85),0,.028,Color("#ffd23f"))
+	for k in 4: box(ox-13+k*8.6-.9,ox-13+k*8.6+.9,oz-11.9,oz-11.85,3.4,6.2,Color.from_hsv(.02+k*.07,.6,.55),0,.8,.2)
+	window(ox-15.9,4.5,oz+1.0,PI/2,5.0,2.5,Color("#cfe6ff"));window(ox+15.9,4.5,oz+1.0,-PI/2,5.0,2.5,Color("#cfe6ff"))
+	staff(R,"peter",ox+5.0,oz+9.5,ox,oz-3)
 	R.spots.append({"x":ox,"z":oz+1.5,"txt":"اقرا عن الديناصور","fn":func(): main.msg("تي-ريكس","عاش من 68 مليون سنة · طوله 12 متر",3)})
 
 func _home():
@@ -192,6 +329,16 @@ func _home():
 	box(ox+2,ox+4,oz-4.8,oz-4.2,0,.6,Color("#5a3a26"));ob(R,ox+1.4,ox+4.6,oz-5,oz-4.1)
 	# armory rack
 	box(ox-6.9,ox-6.6,oz+.5,oz+3.5,.5,2.6,Color("#3a3a40"),.5,.4);ob(R,ox-7,ox-6.4,oz+.4,oz+3.6)
+	trim(R,Color("#4a3a2c"),Color("#c0a070"),1.0,.1)
+	box(ox+1.6,ox+4.4,oz-.4,oz+.8,0,.04,Color("#7a2a3a"),0,.9)   # rug
+	box(ox+2.3,ox+3.7,oz-.1,oz+.5,.0,.4,Color("#5a3a26"));box(ox+2.2,ox+3.8,oz-.15,oz+.55,.4,.44,Color("#c8e4ff"),.1,.1,.2)
+	box(ox+5.9,ox+6.9,oz-1.0,oz+1.0,0,2.0,Color("#6a4a30"),0,.6);for yy in [.5,1.0,1.5]: box(ox+5.9,ox+6.9,oz-1.0,oz+1.0,yy,yy+.03,Color("#3a2618"))
+	for k in 12: box(ox+6.0+(k%3)*.28,ox+6.2+(k%3)*.28,oz-.9+k*.15,oz-.78+k*.15,.55+(k%3)*.5,.95+(k%3)*.5,Color.from_hsv(randf(),.5,.7))
+	ob(R,ox+5.8,ox+7.0,oz-1.1,oz+1.1)
+	box(ox-3.3,ox-2.9,oz-4.5,oz-4.1,0,.5,Color("#5a3a26"));cyl(ox-3.1,.85,oz-4.3,.14,.2,.3,Color("#ffcf7a"),0,.4,1.8)
+	plant(ox-6.5,oz+4.4,1.2);plant(ox+6.5,oz-4.4,1.1)
+	window(ox-.5,1.7,oz-4.96,0,2.6,1.4,Color("#8ab8ff"));window(ox+6.96,1.7,oz+3.2,-PI/2,2.4,1.3,Color("#8ab8ff"))
+	poster(ox-5.4,2.0,oz-4.96,0,.9,1.2,Color("#ff5aa8"));poster(ox-4.1,2.0,oz-4.96,0,.9,1.2,Color("#40d0ff"))
 	R.spots.append({"x":ox-5,"z":oz-3,"txt":"نام لحد الصبح (حفظ)","fn":func(): sleep()})
 	R.spots.append({"x":ox+3,"z":oz+1,"txt":"اقعد على الكنبة","fn":func(): main.player.sit({"x":ox+3,"z":oz+2.1,"h":PI,"y":.5,"ex":ox+3,"ez":oz+.8})})
 	R.spots.append({"x":ox-5.6,"z":oz+2,"txt":"مخزن السلاح","fn":func(): main.open_armory()})
@@ -212,6 +359,12 @@ func _guns():
 			if not g: continue
 			var s:=1.6 if ks[i]=="pistol" or ks[i]=="deagle" else 1.15
 			g.scale=Vector3.ONE*s;g.position=Vector3(ox-7.78,1.1+i*.42,oz+7+side*3.2);g.rotation=Vector3(0,(0.0 if side else PI)+PI/2,0);add_child(g)
+	trim(R,Color("#16181c"),Color("#ff3a3a"),1.4,.08)
+	label("محل السلاح",Vector3(ox,3.1,oz+7.4),0,.02,Color("#ff3a3a"))
+	label("GUNS · AMMO · ARMOR",Vector3(ox,2.55,oz+7.4),0,.009,Color("#ffd23f"))
+	box(ox-7.9,ox-7.8,oz+5.5,oz+10.5,.5,2.5,Color("#22252b"),.3,.5)   # peg-board behind the guns
+	for k in 3: poster(ox+7.86,1.9,oz+6.5+k*1.6,-PI/2,1.0,1.3,Color.from_hsv(.0+k*.08,.7,.6))
+	box(ox+4,ox+7.8,oz+4.4,oz+5.2,0,1.05,Color("#22252b"),.4,.4);box(ox+4,ox+7.8,oz+4.4,oz+5.2,1.05,1.1,Color("#c8e4ff"),.1,.05,.25);ob(R,ox+3.9,ox+7.9,oz+4.3,oz+5.3)
 	main.weapons.build_range(ox,oz)
 	# shop keeper
 	keeper=Chars.make("gordon");keeper.position=Vector3(ox-2.5,0,oz+5.9);keeper.rotation.y=PI;add_child(keeper);keeper_ap=Chars.animate(keeper);keeper_ap.play("idle")

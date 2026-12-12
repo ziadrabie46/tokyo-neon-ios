@@ -722,8 +722,8 @@ func _build_ui():
 	if touch: _touch_ui()
 	_build_bigmap()
 	# cinematic letterbox + subtitles (dialogs)
-	cine_top=ColorRect.new();cine_top.color=Color.BLACK;cine_top.set_anchors_preset(Control.PRESET_TOP_WIDE);cine_top.size.y=0;cine_top.mouse_filter=Control.MOUSE_FILTER_IGNORE;root_ui.add_child(cine_top)
-	cine_bot=ColorRect.new();cine_bot.color=Color.BLACK;cine_bot.set_anchors_preset(Control.PRESET_BOTTOM_WIDE);cine_bot.grow_vertical=Control.GROW_DIRECTION_BEGIN;cine_bot.size.y=0;cine_bot.mouse_filter=Control.MOUSE_FILTER_IGNORE;root_ui.add_child(cine_bot)
+	cine_top=ColorRect.new();cine_top.color=Color.BLACK;cine_top.set_anchors_preset(Control.PRESET_TOP_WIDE);cine_top.mouse_filter=Control.MOUSE_FILTER_IGNORE;root_ui.add_child(cine_top)
+	cine_bot=ColorRect.new();cine_bot.color=Color.BLACK;cine_bot.set_anchors_preset(Control.PRESET_BOTTOM_WIDE);cine_bot.grow_vertical=Control.GROW_DIRECTION_BEGIN;cine_bot.mouse_filter=Control.MOUSE_FILTER_IGNORE;root_ui.add_child(cine_bot)
 	sub_l=RichTextLabel.new();sub_l.bbcode_enabled=true;sub_l.fit_content=true;sub_l.scroll_active=false;sub_l.mouse_filter=Control.MOUSE_FILTER_IGNORE;sub_l.text_direction=Control.TEXT_DIRECTION_RTL
 	sub_l.add_theme_font_override("normal_font",UI.font_b);sub_l.add_theme_font_override("bold_font",UI.font_k);sub_l.add_theme_font_size_override("normal_font_size",21);sub_l.add_theme_font_size_override("bold_font_size",21)
 	sub_l.add_theme_color_override("font_shadow_color",Color(0,0,0,.9));sub_l.add_theme_constant_override("shadow_offset_y",2);sub_l.add_theme_constant_override("shadow_offset_x",0);sub_l.add_theme_constant_override("outline_size",5);sub_l.add_theme_color_override("font_outline_color",Color(0,0,0,.75))
@@ -899,6 +899,7 @@ func _touch_ui():
 		touch_ui.add_child(c);tb.append(B)
 
 func _joy_home():
+	if joy==null or joy_knob==null: return
 	var vs:=get_viewport().get_visible_rect().size
 	joy.position=Vector2(110-70,vs.y-120-70);joy_knob.position=Vector2(70-31,70-31);joy.modulate.a=.55
 
@@ -964,6 +965,7 @@ func _touch(e:InputEvent):
 					if str(B.hold)!="": tbtn[str(B.hold)]=true
 					if B.fn is Callable and (B.fn as Callable).is_valid(): (B.fn as Callable).call()
 					return
+			if joy==null or joy_knob==null: return   # touch UI not built (desktop): only dialog taps count
 			if e.position.x<vs.x*.44 and e.position.y>vs.y*.28 and joy_id<0:
 				joy_id=e.index;joy_center=e.position;joy.position=e.position-Vector2(70,70);joy.modulate.a=1.0;joy_vec=Vector2.ZERO;joy_knob.position=Vector2(39,39)
 			elif look_id<0: look_id=e.index;look_last=e.position
