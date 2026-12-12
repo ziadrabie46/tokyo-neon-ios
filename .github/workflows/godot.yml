@@ -64,7 +64,7 @@ jobs:
           # Android: gradle build (needed by the AdMob plugin). versionCode grows with every run.
           sed -i "s/^version\/code=.*/version\/code=$((100 + ${{ github.run_number }}))/" export_presets.cfg
           T=~/.local/share/godot/export_templates/$GD_TPL
-          mkdir -p android/build && unzip -q -o $T/android_source.zip -d android/build && echo -n "$GD_TPL" > android/.build_version && chmod +x android/build/gradlew
+          mkdir -p android/build && unzip -q -o $T/android_source.zip -d android/build && echo -n "$GD_TPL" > android/.build_version && chmod +x android/build/gradlew && touch android/build/.gdignore && find android/build -name '*.import' -delete
           # 1) APK for itch.io / GitHub: Google TEST ads (LIVE=false)
           ../godot-bin --headless --export-release Android build/android/TokyoNeon.apk || {
             echo "::warning::gradle android export failed, falling back to plain APK"
