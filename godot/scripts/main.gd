@@ -111,7 +111,7 @@ func _ready():
 	interiors=Interiors.new();interiors.name="Interiors";world.add_child(interiors);interiors.setup(self,city)
 	missions=Missions.new();missions.name="Missions";world.add_child(missions);missions.setup(self,city)
 	missions.message.connect(func(a,b): msg(a,b,3.0))
-	missions.finished.connect(func(_r): _place_friend())
+	missions.finished.connect(func(_r): _place_friend();get_tree().create_timer(4.0).timeout.connect(func(): Ads.mission_done(started and not paused and panel_box==null and not in_dialog and not weapons.dead)))
 	extras=Extras.new();extras.name="Extras";world.add_child(extras);extras.setup(self,city)
 	_spawn_my_car()
 	_make_friend()

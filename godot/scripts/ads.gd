@@ -9,6 +9,8 @@ extends Node
 const LIVE := false
 
 const BANNER_TEST := "ca-app-pub-3940256099942544/6300978111"        # Google's public test banner (Android)
+const INTER_TEST := "ca-app-pub-3940256099942544/1033173712"
+const INTER_LIVE := "ca-app-pub-2537561385253096/7713352258"
 const BANNER_LIVE := "ca-app-pub-2537561385253096/7370892274"        # Tokyo Neon banner
 
 var banner:AdView
@@ -16,6 +18,10 @@ var ready_ads:=false
 var want:=false          # the game wants the banner visible right now
 var shown:=false
 var failed_t:=0.0
+var inter:InterstitialAd
+var inter_loading:=false
+var last_inter:=-9999.0   # msec of the last interstitial
+var missions_since:=0
 
 func supported()->bool:
 	return OS.get_name()=="Android" and Engine.has_singleton("PoingGodotAdMob")
@@ -31,6 +37,7 @@ func _ready():
 	cb.on_initialization_complete=func(_status:InitializationStatus):
 		ready_ads=true
 		_make_banner()
+		_load_inter()
 	MobileAds.initialize(cb)
 
 func _make_banner():
@@ -56,3 +63,29 @@ func _process(dt:float):
 	if failed_t>0.0:
 		failed_t-=dt
 		if failed_t<=0.0 and banner: banner.load_ad(AdRequest.new())
+
+# interstitial: loaded in the background, shown only between missions (never mid-action),
+# at most every 2nd finished mission and never more than once per 4 minutes
+func _load_inter():
+	if inter or inter_loading or not ready_ads: return
+	inter_loading=true
+	var cb:=InterstitialAdLoadCallback.new()
+	cb.on_ad_loaded=func(ad:InterstitialAd):
+		inter_loading=false
+		inter=ad
+		inter.full_screen_content_callback.on_ad_dismissed_full_screen_content=func(): inter=null;_load_inter()
+		inter.full_screen_content_callback.on_ad_failed_to_show_full_screen_content=func(_e:AdError): inter=null;_load_inter()
+	cb.on_ad_failed_to_load=func(_e:LoadAdError):
+		inter_loading=false
+		await get_tree().create_timer(60.0).timeout
+		_load_inter()
+	InterstitialAdLoader.new().load(INTER_LIVE if LIVE else INTER_TEST,AdRequest.new(),cb)
+
+# main.gd calls this when a mission ends; ok=false if the player is busy
+func mission_done(ok:bool):
+	if not supported() or not ok: return
+	missions_since+=1
+	if missions_since<2 or not inter: return
+	if Time.get_ticks_msec()-last_inter<240000: return
+	missions_since=0;last_inter=Time.get_ticks_msec()
+	inter.show()

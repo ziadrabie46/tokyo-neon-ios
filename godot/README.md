@@ -98,6 +98,7 @@ On GitHub, `.github/workflows/godot.yml` builds all of them automatically.
 - Plugin: `addons/admob` (poingstudios/godot-admob-plugin v5.1.0, Android binaries only; iOS disabled).
 - `scripts/ads.gd` (autoload `Ads`): bottom banner, Android only, no-op elsewhere. Hidden in menus, dialogs, photo mode, death screen and interiors.
 - `LIVE=false` uses Google's test banner. CI flips it to `true` only for the Play `.aab` (`build/android/TokyoNeon.aab`); the itch/GitHub APK keeps test ads.
+- Interstitial (after every 2nd finished mission, max once per 4 min) uses the same LIVE flag.
 - App ID is in `project.godot` (`[admob]`); banner unit ID is in `ads.gd`.
 - Never tap your own live ads; add your device as an AdMob test device.
 - Play uploads need a stable key: set repo secrets `ANDROID_KEYSTORE_B64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`. Without them CI signs with a throwaway key.
