@@ -13,6 +13,8 @@ const INTER_TEST := "ca-app-pub-3940256099942544/1033173712"
 const INTER_LIVE := "ca-app-pub-2537561385253096/7713352258"
 const REWARD_TEST := "ca-app-pub-3940256099942544/5224354917"
 const REWARD_LIVE := "ca-app-pub-2537561385253096/7232784761"
+const OPEN_TEST := "ca-app-pub-3940256099942544/9257395921"
+const OPEN_LIVE := "ca-app-pub-2537561385253096/9708960207"
 const BANNER_LIVE := "ca-app-pub-2537561385253096/7370892274"        # Tokyo Neon banner
 
 var banner:AdView
@@ -24,6 +26,9 @@ var inter:InterstitialAd
 var inter_loading:=false
 var last_inter:=-9999.0   # msec of the last interstitial
 var missions_since:=0
+var opn:AppOpenAd
+var opn_loading:=false
+var left_at:=0.0
 var rew:RewardedAd
 var rew_loading:=false
 
@@ -43,6 +48,7 @@ func _ready():
 		_make_banner()
 		_load_inter()
 		_load_rew()
+		_load_open()
 	MobileAds.initialize(cb)
 
 func _make_banner():
@@ -119,3 +125,30 @@ func show_rewarded(on_reward:Callable):
 	var l:=OnUserEarnedRewardListener.new()
 	l.on_user_earned_reward=func(_i:RewardedItem): on_reward.call()
 	ad.show(l)
+
+# app-open ad: only when the player comes BACK to the game after >=60 s away
+# (never on a cold start), at most once per 4 minutes, never during a story dialog
+func _load_open():
+	if opn or opn_loading or not ready_ads: return
+	opn_loading=true
+	var cb:=AppOpenAdLoadCallback.new()
+	cb.on_ad_loaded=func(ad:AppOpenAd):
+		opn_loading=false
+		opn=ad
+	cb.on_ad_failed_to_load=func(_e:LoadAdError):
+		opn_loading=false
+		await get_tree().create_timer(60.0).timeout
+		_load_open()
+	AppOpenAdLoader.new().load(OPEN_LIVE if LIVE else OPEN_TEST,AdRequest.new(),cb)
+
+func _notification(what:int):
+	if not supported(): return
+	if what==NOTIFICATION_APPLICATION_PAUSED: left_at=Time.get_ticks_msec()
+	elif what==NOTIFICATION_APPLICATION_RESUMED:
+		var now:=Time.get_ticks_msec()
+		if left_at>0.0 and now-left_at>=60000.0 and opn and now-last_inter>=240000.0 and want:
+			var ad:=opn;opn=null;last_inter=now
+			ad.full_screen_content_callback.on_ad_dismissed_full_screen_content=func(): _load_open()
+			ad.full_screen_content_callback.on_ad_failed_to_show_full_screen_content=func(_e:AdError): _load_open()
+			ad.show()
+		elif not opn: _load_open()

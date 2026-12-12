@@ -100,6 +100,7 @@ On GitHub, `.github/workflows/godot.yml` builds all of them automatically.
 - `LIVE=false` uses Google's test banner. CI flips it to `true` only for the Play `.aab` (`build/android/TokyoNeon.aab`); the itch/GitHub APK keeps test ads.
 - Interstitial (after every 2nd finished mission, max once per 4 min) uses the same LIVE flag.
 - Rewarded ad: phone app "هدية" (+¥3,000), only shown when an ad is loaded.
+- App-open ad: only when returning to the game after 60 s or more away (not on cold start), shared 4-min cooldown with the interstitial.
 - App ID is in `project.godot` (`[admob]`); banner unit ID is in `ads.gd`.
 - Never tap your own live ads; add your device as an AdMob test device.
 - Play uploads need a stable key: set repo secrets `ANDROID_KEYSTORE_B64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`. Without them CI signs with a throwaway key.
