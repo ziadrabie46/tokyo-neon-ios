@@ -11,6 +11,8 @@ const LIVE := false
 const BANNER_TEST := "ca-app-pub-3940256099942544/6300978111"        # Google's public test banner (Android)
 const INTER_TEST := "ca-app-pub-3940256099942544/1033173712"
 const INTER_LIVE := "ca-app-pub-2537561385253096/7713352258"
+const REWARD_TEST := "ca-app-pub-3940256099942544/5224354917"
+const REWARD_LIVE := "ca-app-pub-2537561385253096/7232784761"
 const BANNER_LIVE := "ca-app-pub-2537561385253096/7370892274"        # Tokyo Neon banner
 
 var banner:AdView
@@ -22,6 +24,8 @@ var inter:InterstitialAd
 var inter_loading:=false
 var last_inter:=-9999.0   # msec of the last interstitial
 var missions_since:=0
+var rew:RewardedAd
+var rew_loading:=false
 
 func supported()->bool:
 	return OS.get_name()=="Android" and Engine.has_singleton("PoingGodotAdMob")
@@ -38,6 +42,7 @@ func _ready():
 		ready_ads=true
 		_make_banner()
 		_load_inter()
+		_load_rew()
 	MobileAds.initialize(cb)
 
 func _make_banner():
@@ -89,3 +94,28 @@ func mission_done(ok:bool):
 	if Time.get_ticks_msec()-last_inter<240000: return
 	missions_since=0;last_inter=Time.get_ticks_msec()
 	inter.show()
+
+# rewarded: the player chooses to watch (phone app "هدية"); reward is granted only when earned
+func _load_rew():
+	if rew or rew_loading or not ready_ads: return
+	rew_loading=true
+	var cb:=RewardedAdLoadCallback.new()
+	cb.on_ad_loaded=func(ad:RewardedAd):
+		rew_loading=false
+		rew=ad
+	cb.on_ad_failed_to_load=func(_e:LoadAdError):
+		rew_loading=false
+		await get_tree().create_timer(60.0).timeout
+		_load_rew()
+	RewardedAdLoader.new().load(REWARD_LIVE if LIVE else REWARD_TEST,AdRequest.new(),cb)
+
+func rewarded_ready()->bool: return supported() and rew!=null
+
+func show_rewarded(on_reward:Callable):
+	if not rew: return
+	var ad:=rew;rew=null
+	ad.full_screen_content_callback.on_ad_dismissed_full_screen_content=func(): _load_rew()
+	ad.full_screen_content_callback.on_ad_failed_to_show_full_screen_content=func(_e:AdError): _load_rew()
+	var l:=OnUserEarnedRewardListener.new()
+	l.on_user_earned_reward=func(_i:RewardedItem): on_reward.call()
+	ad.show(l)

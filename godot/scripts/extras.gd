@@ -489,6 +489,10 @@ func open_phone():
 		["كاميرا","وضع التصوير","#3a3b44",func(): main._close_panel();photo_mode(true)],
 		["الجديد","التحديث الكبير","#5a4ad0",open_news],
 	]
+	if Ads.rewarded_ready():   # Android only, when an ad is loaded
+		apps.append(["هدية","شوف إعلان وخد ¥3,000","#2e9a3a",func():
+			main._close_panel()
+			Ads.show_rewarded(func(): G.add_money(3000);G.save_game();main.msg("+¥3,000","شكراً على الدعم!",2.5))])
 	for a in apps:
 		var b:=Button.new();b.focus_mode=Control.FOCUS_NONE;b.custom_minimum_size=Vector2(132,96);b.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 		var col:=Color(str(a[2]))
