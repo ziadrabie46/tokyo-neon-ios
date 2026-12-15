@@ -29,6 +29,11 @@ const ACH:=[
 	["ch4","ملك الليل","خلّصت الفصل الرابع",20000],
 	["streak7","أسبوع ورا أسبوع","دخلت اللعبة 7 أيام ورا بعض",7000],
 	["kills50","ما تتهزش","هزمت 50 من العصابات",6000],
+	["race1","أول ميدالية","كسبت أول ميدالية في سباق أو تحدي",2500],
+	["gold3","سواق دهبي","كسبت 3 ميداليات دهب",12000],
+	["cams10","ضحية الرادار","اتصوّرت من 10 رادارات",6000],
+	["ch5","ملوك الأسفلت","خلّصت الفصل الخامس",30000],
+	["tune9","ميكانيكي الأحلام","ركّبت كل ترقيات العربية (موتور وإطارات وفرامل ومساعدين)",15000],
 ]
 const PROPS:=[
 	{"k":"apt","n":"شقة في شيبويا","d":"shibuya","pr":60000,"inc":2500},
@@ -43,6 +48,9 @@ const PAINT:=[["","الأصلي"],["#c8102e","أحمر"],["#111317","أسود"],
 const NEON:=[["","بدون"],["#ff2e88","بينك"],["#29e7ff","سماوي"],["#b56bff","بنفسجي"],["#7cff6b","أخضر"],["#ffd23f","دهبي"]]
 const ENG_PR:=[8000,18000,35000]
 const NITRO_PR:=25000
+const TYRE_PR:=[6000,14000,28000]
+const BRK_PR:=[5000,12000,24000]
+const SUSP_PR:=[5000,12000,24000]
 
 var garage_p:=Vector2.ZERO
 var cats:=[]            # [{n:Node3D, i:int}]
@@ -221,7 +229,7 @@ func _car_key()->String:
 	return ""
 
 func tune_of(k:String)->Dictionary:
-	if not G.tune.has(k): G.tune[k]={"eng":0,"nitro":false,"neon":"","paint":""}
+	if not G.tune.has(k): G.tune[k]={"eng":0,"nitro":false,"neon":"","paint":"","tyre":0,"brk":0,"susp":0}
 	return G.tune[k]
 
 func open_garage():
@@ -238,6 +246,15 @@ func open_garage():
 		box.add_child(UI.row("موتور مرحلة %d"%(i+1),"سرعة أعلى %d٪ · تسارع أعلى %d٪"%[7*(i+1),13*(i+1)],"" if done else "¥"+UI.money(int(ENG_PR[i])),"متركّب" if done else "ركّب",func():
 			if G.money<int(ENG_PR[i]) or lv!=i: return
 			G.add_money(-int(ENG_PR[i]));T.eng=i+1;_tuned(c,T);open_garage(),can))
+	main._h3(box,"التحكم (إطارات · فرامل · مساعدين)")
+	var parts:=[["tyre","إطارات","تماسك أعلى في اللفات والدرفت",TYRE_PR],["brk","فرامل","وقوف أسرع وثبات أكتر",BRK_PR],["susp","مساعدين","ثبات أعلى والذيل بيسيب أقل",SUSP_PR]]
+	for pt in parts:
+		var pk:String=pt[0];var prs:Array=pt[3];var plv:=int(T.get(pk,0))
+		for i in 3:
+			var pdone:=plv>i;var pcan:=plv==i and G.money>=int(prs[i])
+			box.add_child(UI.row("%s مرحلة %d"%[pt[1],i+1],str(pt[2]),"" if pdone else "¥"+UI.money(int(prs[i])),"متركّب" if pdone else "ركّب",func():
+				if G.money<int(prs[i]) or plv!=i: return
+				G.add_money(-int(prs[i]));T[pk]=i+1;_tuned(c,T);open_garage(),pcan))
 	main._h3(box,"نيترو")
 	var hn:bool=bool(T.nitro)
 	box.add_child(UI.row("نيترو","Shift أو N في العربية (زرار «نيترو» في الموبايل) · بيشحن لوحده","" if hn else "¥"+UI.money(NITRO_PR),"متركّب" if hn else "ركّب",func():
@@ -273,6 +290,7 @@ func busy()->bool: return not gig.is_empty()
 func start_gig(kind:String):
 	if main.missions.active() or not main.missions.job.is_empty(): main.msg("خلّص اللي في إيدك الأول","",1.6);return
 	if busy(): stop_gig();return
+	if main.races.active(): main.races.stop("",true)
 	if main.player.car==null:
 		if kind=="deliv": main.give_vehicle("scooter",true);main.msg("خد سكوتر الديليفري","",1.8)
 		else: main._call_car();main.msg("اركب عربيتك وابدأ الوردية","",2.2)
@@ -435,6 +453,13 @@ func _check():
 	if G.story>=main.missions.story_list().size(): unlock("story")
 	if G.ch2>=main.missions.ch2_list().size(): unlock("wedding")
 	if G.ch4>=main.missions.ch4_list().size(): unlock("ch4")
+	if G.ch5>=main.missions.ch5_list().size(): unlock("ch5")
+	if not G.races.is_empty(): unlock("race1")
+	if int(S.get("gold",0))>=3: unlock("gold3")
+	if int(S.get("cams",0))>=10: unlock("cams10")
+	for tk in G.tune:
+		var TT:Dictionary=G.tune[tk]
+		if int(TT.get("eng",0))>=3 and int(TT.get("tyre",0))>=3 and int(TT.get("brk",0))>=3 and int(TT.get("susp",0))>=3 and bool(TT.get("nitro",false)): unlock("tune9")
 	if G.streak>=7: unlock("streak7")
 	if G.kills>=50: unlock("kills50")
 
@@ -480,6 +505,7 @@ func open_phone():
 	var apps:=[
 		["تاكسي","اقفل الوردية" if busy() and gig.kind=="taxi" else "وصّل زباين واكسب","#e0b000",func(): main._close_panel();start_gig("taxi")],
 		["ديليفري","اقفل الوردية" if busy() and gig.kind=="deliv" else "وصّل أكل بالسكوتر","#d0482a",func(): main._close_panel();start_gig("deliv")],
+		["سباقات","ميداليات · درفت · رادار","#e0452a",func(): main.races.open_menu()],
 		["شغلانة","توصيلة سريعة","#2a8ad0",func(): main._close_panel();main._jobs()],
 		["عربيتك","تجيلك لحد عندك","#2a8aa0",func(): main._close_panel();main._call_car()],
 		["عقارات","%d من %d"%[G.props.size(),PROPS.size()],"#2e9a7a",open_props],
@@ -530,7 +556,18 @@ func open_stats():
 
 func open_news():
 	var box:VBoxContainer=main._open_panel("التحديث الكبير")
-	main._h3(box,"كل الجديد في طوكيو نيون")
+	main._h3(box,"الجديد في الإصدار ده · سواقة جديدة بالكامل")
+	for it in [["سواقة جديدة","ناقل حركة أوتوماتيك بـ5 سرعات وعداد لفات · الدرفت بيتحسب نقط وفلوس · الأرصفة والنجيلة والرمل بتأثّر على العربية"],
+		["أنواع الدفع","الفينكس دفع خلفي بيسيّح الذيل · الهيزر دفع رباعي ثابت · العربيات الصغيرة دفع أمامي"],
+		["كاميرات","V: كاميرا قريبة · بعيدة · من الكبوت · B: بص ورا · H: كلاكس · L: أنوار"],
+		["علامات الكاوتش","علامات على الأسفلت ودخان وتراب · أنوار العربية بالليل"],
+		["أزرار اللمس الجديدة","عجلة قيادة أو أسهم أو عصا · دواسات بنزين وفرامل · أشكال مختلفة لكل زرار وأيقونات · من الإعدادات تغيّر الحجم والشفافية"],
+		["سباقات وتحديات","من الموبايل: 3 سباقات وقت بميداليات · تحدي درفت · 14 رادار سرعة"],
+		["ورشة محدّثة","إطارات وفرامل ومساعدين (3 مراحل لكل واحد) بتحسّن التحكم فعلاً"],
+		["الفصل الخامس","ملوك الأسفلت: 5 مهمات سواقة جديدة بعد الفصل الرابع · هدية: كافيه ريسر"],
+		["5 إنجازات جديدة","ميداليات · الرادار · الفصل الخامس · ميكانيكي الأحلام"]]:
+		box.add_child(UI.row(str(it[0]),str(it[1]),"","",Callable()))
+	main._h3(box,"التحديث اللي قبله")
 	for it in [["الموبايل","زرار الموبايل فوق (أو P): تاكسي، ديليفري، عقارات، إنجازات، راديو، كاميرا"],
 		["وردية تاكسي","خد الزباين من الرصيف ووصّلهم قبل الوقت ما يخلص · بقشيش على السرعة"],
 		["وردية ديليفري","استلم من الرامن والكافيه ووصّل بالسكوتر"],

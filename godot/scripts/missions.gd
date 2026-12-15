@@ -102,6 +102,26 @@ func ch4_list()->Array:
 			"fw":true,"e":["خلاص… جدو حسن اتصل وقال إن المحل رجعله، والشرطة قبضت على ريو.","p:طوكيو رجعت أمان تاني.","وعربية الفينكس دي بقت بتاعتك، هدية من جدو حسن!"],"fin":3},
 	]
 
+func ch5_list()->Array:
+	var P:Dictionary=city.places
+	return [
+		{"t":"دعوة الملوك","lines":["{p}! سمعت إن «ملوك الأسفلت» بيدوّروا على سواق جديد.","p:ملوك الأسفلت؟ ده أكبر نادي سباقات شوارع في طوكيو!","لازم تحضّر عربيتك الأول: عدّي على ورشة نيون، وبعدين قابل كابتن الملوك في شيبويا."],
+			"make":func(): return {"kind":"seq","pts":[{"p":main.extras.garage_p,"t":"عدّي على ورشة نيون","time":160},{"p":city.spot("shibuya"),"t":"قابل كابتن الملوك في شيبويا","time":160}],"reward":14000},
+			"e":["الكابتن: «بتسوق حلو… بس الملوك مش بيمشوا في خط مستقيم.»","الكابتن: «اختبارك الأول: الدرفت. وريني الدخان.»"]},
+		{"t":"اختبار الدرفت","lines":["الكابتن بيقول: اجمع 2500 نقطة درفت وهو بيتفرج.","p:بسيطة. هولّع الكاوتش."],
+			"make":func(): return {"kind":"drift","need":2500,"timer":110,"reward":16000},
+			"e":["الكابتن: «مش بطال أبداً!» · «بس الدرفت للاستعراض… الملوك الحقيقيين بيكسبوا السباقات.»","p:السباق الجاي هيكون ليّ."]},
+		{"t":"سباق الكورنيش","lines":["الليلة في سباق الكورنيش: 11 نقطة تفتيش والوقت بيجري.","p:هعدّي من كل نقطة وأنا ماسك الدركسيون بإيدين من حديد."],
+			"make":func(): return {"kind":"race","pts":route(11,6,3),"timer":118,"reward":20000},
+			"e":["الكابتن: «الأول! مفيش حد غيرك وصل بالوقت ده.»","واحد من الملوك زعل… وعربيته الهيزر لسه بتلمع في الضلمة."]},
+		{"t":"مطاردة منتصف الليل","lines":["{p}! «ظافر» من الملوك خد عربيتك التجريبية وهرب بيها!","p:مش هسيبه. هوريه مين السواق هنا."],
+			"make":func(): return {"kind":"chase","car":"hazer","timer":125,"reward":24000},
+			"e":["ظافر: «خلاص! سلّمت. كنت عايز أشوفك بتسوق بس.»","p:المرة الجاية اسأل الأول."]},
+		{"t":"ملك الأسفلت","lines":["الكابتن بيقول: السباق الأخير. 15 نقطة تفتيش على طول المدينة كلها.","p:ده سباق الملوك… وأنا داخل أكسبه."],
+			"make":func(): return {"kind":"race","pts":route(15,3,6),"timer":150,"reward":40000,"gift":"caferacer"},
+			"fw":true,"e":["الكابتن: «ملك الأسفلت الجديد!»","وهو بيسلمك مفاتيح كافيه ريسر: «دي عربية الملوك. استاهلتها.»","p:الأسفلت ده بتاعنا دلوقتي."],"fin":4},
+	]
+
 # missions from the gun shop owner
 func wm_list()->Array:
 	var P:Dictionary=city.places
@@ -170,7 +190,9 @@ func start(def:Dictionary,is_story:=true):
 	cur=(def.make as Callable).call();cur["def"]=def;cur["story"]=is_story;cur["i"]=0;timer=float(cur.get("timer",0));hold=0.0
 	if def.has("ch2"): cur["ch2"]=def.ch2
 	if def.has("ch4"): cur["ch4"]=def.ch4
+	if def.has("ch5"): cur["ch5"]=def.ch5
 	if main.extras and main.extras.busy(): main.extras.stop_gig()
+	if main.races and main.races.active(): main.races.stop("",true)
 	if def.has("wm"): cur["wm"]=def.wm;cur["diff"]=[1.0,1.1,1.2,1.35,1.5][mini(4,int(def.wm))]
 	cur["title"]=str(def.t);cur["combat"]=cur.kind=="combat";cur["st"]=false;cur["wi"]=0;cur["frHp"]=100.0
 	if cur.has("give"): main.give_vehicle(cur.give,true)
@@ -190,13 +212,15 @@ func start(def:Dictionary,is_story:=true):
 			cur.st=true;message.emit(def_t(),"اضرب الأهداف! كليك شمال تضرب · كليك يمين تنشّن");return
 		"collect": _spawn_items()
 		"escape": _start_escape()
+		"drift":
+			cur.score=0.0;message.emit(def_t(),"اعمل درفت واكسب %d نقطة · Space أو زرار «درفت» وانت بتلف بسرعة"%int(cur.need));return
 	_point()
 
 func _point():
 	var k:String=cur.kind
 	if k=="collect":
 		message.emit(def_t(),"لمّ %d %s" % [items.size(),str(cur.get("what","فوانيس"))]);return
-	if k=="chase" or k=="escape": return
+	if k=="chase" or k=="escape" or k=="drift": return
 	var pts:Array=cur.pts
 	if cur.i>=pts.size(): _done();return
 	var pt:Dictionary=pts[cur.i]
@@ -205,6 +229,14 @@ func _point():
 	ring.visible=k=="flight" or k=="race"
 	if pt.has("p3"): ring.position=pt.p3;ring.rotation=Vector3(PI/2,0,0)
 	elif ring.visible: ring.position=Vector3(p.x,3.2,p.y)
+
+func drift_now()->float:
+	var live:=0.0;var c:Vehicle=main.player.car
+	if c and c.drift_pts>25.0: live=c.drift_pts
+	return float(cur.get("score",0.0))+live
+
+func on_bank(pts:int):
+	if not cur.is_empty() and cur.kind=="drift": cur.score=float(cur.get("score",0.0))+float(pts)
 
 func def_t()->String: return str(cur.def.t) if cur.has("def") else ""
 
@@ -220,6 +252,7 @@ func objective()->String:
 		if cur.get("protect",false): t+=" · %s %d%%"%[main.fr_name(),int(cur.frHp)]
 		if float(cur.get("timer2",0))>0: t+=" · ⏱ %d"%int(cur.timer2)
 		return t
+	if k=="drift": return "درفت: %d / %d نقطة"%[int(drift_now()),int(cur.need)]
 	if k=="chase": return "الحق الحرامي وقرّب منه" if cur.get("car","")=="" else "الحق العربية الرمادي وقرّب منها"
 	if k=="escape": return "ابعد عن الشرطة لحد ما النجوم تختفي (%d نجوم)"%stars
 	if k=="collect":
@@ -239,7 +272,7 @@ func target()->Variant:
 		for it in items:
 			if (it as Node3D).visible: return Vector2(it.position.x,it.position.z)
 		return cur.after.p if cur.has("after") else null
-	if cur.kind=="escape" or cur.kind=="range": return null
+	if cur.kind=="escape" or cur.kind=="range" or cur.kind=="drift": return null
 	if cur.kind=="combat": return cur.at if not cur.st else null
 	var pts:Array=cur.pts
 	return pts[cur.i].p if cur.i<pts.size() else null
@@ -292,6 +325,8 @@ func update(dt:float,pp:Vector3,in_car:bool,car:Vehicle):
 			if cur.st: marker.visible=false
 			if r=="ok": _done()
 			elif r!="": fail(r)
+		"drift":
+			if drift_now()>=float(cur.need): _done()
 		"range":
 			if main.interiors.inside==null or main.interiors.inside.kind!="guns": fail("خرجت من الميدان")
 		"escape":
@@ -311,13 +346,14 @@ func _done():
 	items.clear()
 	if chase_car: main.cars.erase(chase_car);chase_car.queue_free();chase_car=null
 	var gift:String=cur.get("gift","")
-	var ch4i:int=int(cur.get("ch4",-1));var ch:int=int(cur.get("ch2",-1));var wmi:int=int(cur.get("wm",-1));var loan:String=cur.get("loan","")
+	var ch5i:int=int(cur.get("ch5",-1));var ch4i:int=int(cur.get("ch4",-1));var ch:int=int(cur.get("ch2",-1));var wmi:int=int(cur.get("wm",-1));var loan:String=cur.get("loan","")
 	if cur.kind=="combat": main.weapons.clear_enemies(true)
 	cur={}
 	G.add_money(reward)
 	if was_story: G.story+=1
 	if ch>=0: G.ch2=maxi(G.ch2,ch+1)
 	if ch4i>=0: G.ch4=maxi(G.ch4,ch4i+1)
+	if ch5i>=0: G.ch5=maxi(G.ch5,ch5i+1)
 	if wmi>=0: G.wm=maxi(G.wm,wmi+1)
 	if loan!="": main.msg_later("المسدس هدية!","صاحب المحل سابهولك · خلّي بالك منه",3.0)
 	if gift!="" and Weapons.WDEF.has(gift):
@@ -332,7 +368,8 @@ func _done():
 		main.dialog(def.e,func():
 			if fin==1: main.msg("الفصل التاني خلص!","الفصل التالت مستنيك في البيت: الفرح!",4)
 			if fin==2: main.msg("الفصل التالت خلص!","الفصل الرابع مستنيك: ليالي الياكوزا",4)
-			if fin==3: main.msg("الفصل الرابع خلص!","إنت دلوقتي ملك ليل طوكيو",4))
+			if fin==3: main.msg("الفصل الرابع خلص!","إنت دلوقتي ملك ليل طوكيو",4)
+			if fin==4: main.msg("الفصل الخامس خلص!","إنت دلوقتي ملك الأسفلت · التحديات في الموبايل مستنياك",4))
 	elif def.has("make"):
 		var probe:Dictionary=(def.make as Callable).call()
 		if probe.has("end"): main.dialog(probe.end,null)

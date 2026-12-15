@@ -175,7 +175,7 @@ func _act_label():
 	var t:="تفاعل";var ic:="tap"
 	match M.near_action:
 		"car": t="اركب";ic="car"
-		"talk","ch2","ch4": t="اتكلم";ic="talk"
+		"talk","ch2","ch4","ch5": t="اتكلم";ic="talk"
 		"door": t="ادخل";ic="door"
 		"dealer": t="المعرض";ic="car"
 		"garage": t="الورشة";ic="wrench"

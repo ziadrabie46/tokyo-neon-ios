@@ -40,12 +40,30 @@ The first open takes a minute or two while Godot imports the models.
 - **Daily reward** that grows with each day in a row.
 - **Chapter 4 – ليالي الياكوزا (Yakuza Nights)**: 5 new missions after the wedding.
 
+### Driving & touch update
+- **New driving model**:
+  - 5-speed automatic gearbox with an RPM gauge and shift cuts; reverse.
+  - Drive layouts per car: rear-wheel drive kicks the tail out under power (Phoenix), all-wheel drive stays planted (Hazer), front-wheel drive pushes wide.
+  - Surfaces matter: road, pavement, grass, sand and car-park lots change grip and drag.
+  - Counter-steer assist for the player, and the tail breaks loose with steering lock, speed, throttle, trail-braking, rain and off-road.
+- **Drift scoring**: slide angle × speed builds a multiplier (up to ×6); banked on exit for score + money.
+- Tyre marks on the asphalt, dust off-road, smoke, and headlights at night.
+- **Cameras**: V cycles chase / far / bonnet (hood); B looks back; H horn (AI traffic reacts); L headlights.
+- **Touch controls v2** (`scripts/touch_ui.gd`):
+  - Shaped, colour-coded buttons with icons drawn in code: diamond (jump), pill (run), hexagon (fire, drift), pedals (gas/brake), trapezoid, skewed and pentagon pads, arrow pads, octagon.
+  - Steering wheel, arrow pads or floating stick for cars (Settings); a D-pad cross for the plane.
+  - Size, opacity and haptics sliders in Settings; layouts keep clear of the HUD.
+- **Street events** (Phone → سباقات): 3 time-trial races with bronze/silver/gold medals, a drift attack, and 14 speed cameras around the city.
+- **Neon Garage**: tyres, brakes and suspension (3 stages each) that really change handling.
+- **Chapter 5 – ملوك الأسفلت (Asphalt Kings)**: 5 driving missions (incl. a new drift mission type) after chapter 4.
+- 27 achievements.
+
 ## Controls (keyboard)
 | Key | Action |
 |---|---|
 | WASD / arrows | Move / drive |
 | Shift | Run (on foot) / climb (plane) |
-| Space | Jump / handbrake |
+| Space | Jump / handbrake (drift) |
 | F or Enter | Get in / out of a car |
 | E | Talk / interact |
 | M | Map |
@@ -54,6 +72,10 @@ The first open takes a minute or two while Godot imports the models.
 | K | Photo mode |
 | Shift / N | Nitro (in a car) |
 | R | Radio (in a car) |
+| V | Camera: chase / far / bonnet |
+| B | Look back (hold) |
+| H | Horn |
+| L | Headlights |
 | Esc | Pause |
 
 ## Exporting
@@ -67,7 +89,9 @@ On GitHub, `.github/workflows/godot.yml` builds all of them automatically.
   - `vehicle.gd`: cars;
   - `missions.gd`: missions;
   - `main.gd`: the game and its interface;
-  - `extras.gd`: the phone, taxi/delivery, garage, properties, cats, achievements, radio and photo mode.
+  - `extras.gd`: the phone, taxi/delivery, garage, properties, cats, achievements, radio and photo mode;
+  - `races.gd`: time-trial races, drift attack and speed cameras;
+  - `touch_ui.gd`: the phone touch controls.
 - `music/`: the radio stations (generated with `dev/radio_gen.py`).
 - `models/`: the 3D models (glb).
 - `anims/`: animations baked by `scripts/bake_anims.gd`.

@@ -13,20 +13,21 @@ func ok(c:bool,what:String):
 
 func _ready():
 	Engine.time_scale=3.0
-	G.money=5000;G.story=0;G.ch2=0;G.ch4=0;G.wm=0;G.owned=["kiri"];G.wp={"own":{},"sl":["",""],"cur":0};G.hp=100;G.minute=19*60;G.day=0
+	G.money=5000;G.story=0;G.ch2=0;G.ch4=0;G.ch5=0;G.wm=0;G.owned=["kiri"];G.wp={"own":{},"sl":["",""],"cur":0};G.hp=100;G.minute=19*60;G.day=0
 	G.char_id=OS.get_environment("CH") if OS.get_environment("CH")!="" else "zigoon";G.ver=3;G.daily=Time.get_date_string_from_system();G.reset_v3()
 	M=load("res://main.tscn").instantiate();add_child(M)
 	while M.menu==null: await get_tree().process_frame
 	M._play();await frames(5);M._close_panel()
-	var n_story:int=M.missions.story_list().size();var n_ch2:int=M.missions.ch2_list().size();var n_ch4:int=M.missions.ch4_list().size()
-	print("campaign: story %d, ch2/3 %d, ch4 %d"%[n_story,n_ch2,n_ch4])
+	var n_story:int=M.missions.story_list().size();var n_ch2:int=M.missions.ch2_list().size();var n_ch4:int=M.missions.ch4_list().size();var n_ch5:int=M.missions.ch5_list().size()
+	print("campaign: story %d, ch2/3 %d, ch4 %d, ch5 %d"%[n_story,n_ch2,n_ch4,n_ch5])
 	var guard:=0
-	while (G.story<n_story or G.ch2<n_ch2 or G.ch4<n_ch4) and guard<45:
+	while (G.story<n_story or G.ch2<n_ch2 or G.ch4<n_ch4 or G.ch5<n_ch5) and guard<55:
 		guard+=1
 		await _one_mission()
 	ok(G.story==n_story,"story finished %d/%d"%[G.story,n_story])
 	ok(G.ch2==n_ch2,"chapter 2+3 finished %d/%d"%[G.ch2,n_ch2])
 	ok(G.ch4==n_ch4,"chapter 4 finished %d/%d"%[G.ch4,n_ch4])
+	ok(G.ch5==n_ch5,"chapter 5 finished %d/%d"%[G.ch5,n_ch5])
 	await frames(30)
 	ok(not M.friend.get_node("Star").visible,"no more story star on the friend")
 	print("money ",G.money," owned ",G.owned)
@@ -38,7 +39,8 @@ func _ready():
 func _title()->String:
 	if G.story<M.missions.story_list().size(): return "story %d %s"%[G.story,M.missions.story_list()[G.story].t]
 	if G.ch2<M.missions.ch2_list().size(): return "ch2 %d %s"%[G.ch2,M.missions.ch2_list()[G.ch2].t]
-	return "ch4 %d %s"%[G.ch4,M.missions.ch4_list()[G.ch4].t]
+	if G.ch4<M.missions.ch4_list().size(): return "ch4 %d %s"%[G.ch4,M.missions.ch4_list()[G.ch4].t]
+	return "ch5 %d %s"%[G.ch5,M.missions.ch5_list()[G.ch5].t]
 
 func _skip():
 	# skip the talk: a real tap on the skip button on even missions, the button signal otherwise
@@ -78,7 +80,7 @@ func _one_mission():
 	M._place_friend();await frames(2)
 	M.player.position=M.friend.position+Vector3(1.6,0,0);await frames(4)
 	var na:String=M.near_action
-	if na not in ["talk","ch2","ch4"]:
+	if na not in ["talk","ch2","ch4","ch5"]:
 		ok(false,title+": friend not interactable (near_action='%s')"%na);G.story+=0;await frames(5)
 		# fall back: start it directly so the run can go on
 		return await _force(title)
@@ -89,9 +91,9 @@ func _one_mission():
 	if not M.missions.active():
 		ok(false,title+": mission did not start after skip (in_dialog=%s)"%M.in_dialog);return
 	var kind:String=M.missions.cur.kind
-	var before:=[G.story,G.ch2,G.ch4]
+	var before:=[G.story,G.ch2,G.ch4,G.ch5]
 	var res:=await _solve()
-	var after:=[G.story,G.ch2,G.ch4]
+	var after:=[G.story,G.ch2,G.ch4,G.ch5]
 	# end-of-mission talk (if any): skip it too
 	await frames(4)
 	if M.in_dialog: await _skip()
@@ -101,7 +103,8 @@ func _force(title:String):
 	var def:Dictionary
 	if G.story<M.missions.story_list().size(): def=M.missions.story_list()[G.story];M.missions.start(def)
 	elif G.ch2<M.missions.ch2_list().size(): def=M.missions.ch2_list()[G.ch2];def["ch2"]=G.ch2;M.missions.start(def,false)
-	else: def=M.missions.ch4_list()[G.ch4];def["ch4"]=G.ch4;M.missions.start(def,false)
+	elif G.ch4<M.missions.ch4_list().size(): def=M.missions.ch4_list()[G.ch4];def["ch4"]=G.ch4;M.missions.start(def,false)
+	else: def=M.missions.ch5_list()[G.ch5];def["ch5"]=G.ch5;M.missions.start(def,false)
 	var r:=await _solve()
 	await frames(4)
 	if M.in_dialog: await _skip()
@@ -127,6 +130,9 @@ func _solve()->String:
 					var p:Vector2=pt.p;var tg:=Vector3(p.x,0,p.y)
 					if k=="flight" and pt.has("p3"): tg=pt.p3
 					_move(tg)
+			"drift":
+				await _in_car()
+				if M.player.car: M.missions.on_bank(int(cur.need)+10)
 			"chase":
 				await _in_car()
 				var cc:Vehicle=MS.chase_car

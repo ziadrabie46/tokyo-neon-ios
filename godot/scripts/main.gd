@@ -13,6 +13,7 @@ var interiors:Interiors
 var fx:FX
 var trains:Trains
 var extras:Extras
+var races:Races
 var fw_show:={}
 var aim_toggle:=false
 var sfx_pool:=[]
@@ -112,6 +113,7 @@ func _ready():
 	missions.message.connect(func(a,b): msg(a,b,3.0))
 	missions.finished.connect(func(_r): _place_friend();get_tree().create_timer(4.0).timeout.connect(func(): Ads.mission_done(started and not paused and panel_box==null and not in_dialog and not weapons.dead)))
 	extras=Extras.new();extras.name="Extras";world.add_child(extras);extras.setup(self,city)
+	races=Races.new();races.name="Races";world.add_child(races);races.setup(self,city)
 	_spawn_my_car()
 	_make_friend()
 	_audio();_apply_vol()
@@ -182,7 +184,7 @@ func _make_friend():
 func _place_friend():
 	var L:=missions.story_list()
 	if G.story>=L.size():
-		var h:Vector2=city.places.home;friend.position=Vector3(h.x+7,.18,h.y-1);friend.get_node("Star").visible=G.ch2<missions.ch2_list().size() or G.ch4<missions.ch4_list().size();return
+		var h:Vector2=city.places.home;friend.position=Vector3(h.x+7,.18,h.y-1);friend.get_node("Star").visible=G.ch2<missions.ch2_list().size() or G.ch4<missions.ch4_list().size() or G.ch5<missions.ch5_list().size();return
 	var at:Vector2=L[G.story].at
 	friend.position=Vector3(at.x,city.ground_y(at.x,at.y),at.y);friend.get_node("Star").visible=true
 
@@ -232,6 +234,7 @@ func _process(dt:float):
 	trains.update(dt,cam)
 	_effects(dt)
 	missions.update(dt,player.position,player.car!=null,player.car)
+	races.update(dt,player.position,player.car)
 	if missions.police.size() and outside: missions.police_drive(dt,player.position,IN.wet)
 	sky.update(dt,cam)
 	if city.ferris: city.ferris.rotate_x(dt*.05)
@@ -305,6 +308,8 @@ func _friend(dt:float):
 		near_action="ch2"
 	elif d.length()<3.2 and not player.car and not missions.active() and G.story>=missions.story_list().size() and G.ch2>=missions.ch2_list().size() and G.ch4<missions.ch4_list().size():
 		near_action="ch4"
+	elif d.length()<3.2 and not player.car and not missions.active() and G.story>=missions.story_list().size() and G.ch2>=missions.ch2_list().size() and G.ch4>=missions.ch4_list().size() and G.ch5<missions.ch5_list().size():
+		near_action="ch5"
 	elif not player.car and interiors.door_near(player.position)!=null:
 		near_action="door"
 	elif not player.car:
@@ -440,6 +445,10 @@ func _action():
 		var i4:int=G.ch4;var def4:Dictionary=missions.ch4_list()[i4];def4["ch4"]=i4
 		if extras.busy(): extras.stop_gig()
 		dialog(def4.lines,func(): missions.start(def4,false);msg(str(def4.t),"الفصل الرابع · ليالي الياكوزا",2.5))
+	elif near_action=="ch5":
+		var i5:int=G.ch5;var def5:Dictionary=missions.ch5_list()[i5];def5["ch5"]=i5
+		if extras.busy(): extras.stop_gig()
+		dialog(def5.lines,func(): missions.start(def5,false);msg(str(def5.t),"الفصل الخامس · ملوك الأسفلت",2.5))
 	elif near_action=="garage": extras.open_garage()
 	elif near_action.begins_with("prop:"): extras.open_prop(near_action.substr(5))
 	elif near_action=="dealer": _open_dealer()
@@ -454,6 +463,7 @@ func _call_car():
 	_spawn_my_car();msg("عربيتك جت!","",1.5)
 
 func _jobs():
+	if races.active(): races.stop("",true)
 	if missions.active() or not missions.job.is_empty(): msg("خلّص اللي في إيدك الأول","",1.5);return
 	missions.start_job()
 
@@ -627,6 +637,7 @@ func _effects(dt:float):
 	if c and c.last_drift>0.0:
 		var pts:=int(c.last_drift);c.last_drift=0.0
 		var pay:=int(pts/12.0)
+		races.on_bank(pts);missions.on_bank(pts)
 		if pay>0:
 			G.add_money(pay);G.stat.drift=float(G.stat.drift)+float(pts)*.02
 			drift_bank_txt="درفت  %d  ·  +¥%s"%[pts,UI.money(pay)];drift_bank_t=2.6
@@ -889,13 +900,18 @@ func _hud(dt:float):
 		if G.story<L.size(): mt="القصة · "+str(L[G.story].t);ob="روح عند "+fr_name()+" (النجمة الدهبي على الخريطة)"
 		elif G.ch2<C.size(): mt=("الفصل التالت · " if G.ch2>=5 else "الفصل التاني · ")+str(C[G.ch2].t);ob=fr_name()+" مستنياك جنب البيت"
 		elif G.ch4<missions.ch4_list().size(): mt="الفصل الرابع · "+str(missions.ch4_list()[G.ch4].t);ob=fr_name()+" مستنياك جنب البيت"
+		elif G.ch5<missions.ch5_list().size(): mt="الفصل الخامس · "+str(missions.ch5_list()[G.ch5].t);ob=fr_name()+" مستنياك جنب البيت"
 		else: mt="طوكيو بتاعتك";ob="الموبايل: تاكسي، ديليفري، عقارات · دوّر على قطط الحظ الدهبي"
 	if extras.busy() and not missions.active():
 		var go:=extras.gig_objective();mt=str(go[0]);ob=str(go[1])
+	if races.active() and not missions.active():
+		var ro:=races.objective();mt=str(ro[0]);ob=str(ro[1])
 	l_mt.text=mt;l_md.text=ob
 	l_timer.text=("%d:%02d"%[int(missions.timer)/60,int(missions.timer)%60]) if missions.active() and missions.timer>0 else ""
 	if extras.busy() and int(extras.gig.stage)==1 and not missions.active(): l_timer.text="%d:%02d"%[int(extras.gig.t)/60,int(extras.gig.t)%60]
-	l_timer.add_theme_color_override("font_color",Color("#ff4a4a") if missions.timer<10 else UI.GOLD)
+	if races.active() and not missions.active():
+		var rt2:=int(races.objective()[2]);l_timer.text="%d:%02d"%[rt2/60,rt2%60]
+	l_timer.add_theme_color_override("font_color",Color("#ff4a4a") if (missions.active() and missions.timer<10) else UI.GOLD)
 	if msg_t>0:
 		msg_t-=dt;l_msg.modulate.a=clampf(msg_t*2,0,1);l_msub.modulate.a=l_msg.modulate.a
 	else: l_msg.modulate.a=0;l_msub.modulate.a=0
@@ -912,7 +928,7 @@ func _hud(dt:float):
 	if not touch:
 		if player.car and player.car.m.type=="plane": _keys([["W/S","سرعة"],["A/D","لف"],["Shift/Space","طلّع/نزّل"],["F","انزل"],["M","الخريطة"],["Esc","إيقاف"]])
 		elif player.car:
-			var KC:=[["W/S","بنزين/فرامل"],["A/D","دركسيون"],["Space","درفت"],["H","كلاكس"],["R","راديو"],["F","انزل"],["M","الخريطة"],["P","موبايل"],["Esc","إيقاف"]]
+			var KC:=[["W/S","بنزين/فرامل"],["A/D","دركسيون"],["Space","درفت"],["H","كلاكس"],["V","كاميرا"],["L","أنوار"],["R","راديو"],["F","انزل"],["M","الخريطة"],["P","موبايل"],["Esc","إيقاف"]]
 			if bool(player.car.tune.get("nitro",false)): KC.insert(3,["Shift","نيترو"])
 			_keys(KC)
 		else:
@@ -924,7 +940,7 @@ func _hud(dt:float):
 
 func _act_text()->String:
 	if near_action=="" or in_dialog: return ""
-	var pr:={"garage":"ورشة نيون (تيونينج)","ch4":"الفصل الرابع: اتكلم مع "+fr_name(),"talk":"اتكلم مع "+fr_name(),"ch2":("الفصل التالت (الفرح): " if G.ch2>=5 else "الفصل التاني: ")+"اتكلم مع "+fr_name(),"dealer":"معرض العربيات","car":"اركب العربية"}
+	var pr:={"garage":"ورشة نيون (تيونينج)","ch5":"الفصل الخامس: اتكلم مع "+fr_name(),"ch4":"الفصل الرابع: اتكلم مع "+fr_name(),"talk":"اتكلم مع "+fr_name(),"ch2":("الفصل التالت (الفرح): " if G.ch2>=5 else "الفصل التاني: ")+"اتكلم مع "+fr_name(),"dealer":"معرض العربيات","car":"اركب العربية"}
 	if near_action=="door": var dd=interiors.door_near(player.position);return str(dd.txt) if dd!=null else ""
 	if near_action=="spot": var sp=interiors.spot_near(player.position);return str(sp.txt) if sp!=null else ""
 	if near_action.begins_with("food:"): return "كُل (¥800)"
@@ -1066,8 +1082,8 @@ func _play():
 	cam.global_position=player.position+Vector3(0,3,5)
 	if G.story==0: msg("أهلاً في طوكيو!","روح للنجمة الدهبي واتكلم مع "+fr_name(),4)
 	extras.daily()
-	if G.ver<3:
-		G.ver=3;G.save_game()
+	if G.ver<4:
+		G.ver=4;G.save_game()
 		if G.story>0 or G.ch2>0: get_tree().create_timer(1.2).timeout.connect(func(): if started and panel_box==null and not in_dialog: extras.open_news())
 
 func _toggle_pause():
@@ -1206,7 +1222,7 @@ func _open_help():
 			box.add_child(UI.row(str(it[0]),str(it[1]),"","",Callable()))
 	_h3(box,"الكيبورد")
 	var g:=GridContainer.new();g.columns=2;g.add_theme_constant_override("h_separation",18);g.add_theme_constant_override("v_separation",8);box.add_child(g)
-	for it in [["WASD","مشي / سواقة"],["Shift","جري"],["Space","نط · درفت"],["E","تفاعل / اتكلم / ادخل"],["F","اركب / انزل"],["H","كلاكس"],["كليك شمال","ضرب"],["كليك يمين","نشان"],["Q","غيّر السلاح"],["R","عمّر"],["1","عربيتك"],["J","شغلانة"],["M","الخريطة"],["P","الموبايل"],["K","وضع التصوير"],["Shift / N","نيترو (في العربية)"],["R","راديو (في العربية)"],["Esc","إيقاف"]]:
+	for it in [["WASD","مشي / سواقة"],["Shift","جري"],["Space","نط · درفت"],["E","تفاعل / اتكلم / ادخل"],["F","اركب / انزل"],["H","كلاكس"],["كليك شمال","ضرب"],["كليك يمين","نشان"],["Q","غيّر السلاح"],["R","عمّر"],["1","عربيتك"],["J","شغلانة"],["M","الخريطة"],["P","الموبايل"],["K","وضع التصوير"],["Shift / N","نيترو (في العربية)"],["R","راديو (في العربية)"],["V","كاميرا العربية (قريبة · بعيدة · كبوت)"],["B","بص ورا (اضغط)"],["L","أنوار العربية"],["Esc","إيقاف"]]:
 		var hb:=HBoxContainer.new();hb.add_theme_constant_override("separation",8);hb.size_flags_horizontal=Control.SIZE_EXPAND_FILL;hb.alignment=BoxContainer.ALIGNMENT_END
 		var l:=UI.label(str(it[1]),14,Color.WHITE,1);hb.add_child(l)
 		var kp:=PanelContainer.new();kp.add_theme_stylebox_override("panel",UI.box(Color("#e8e8e8"),3,7,0));hb.add_child(kp)
@@ -1365,6 +1381,8 @@ func _markers(c:Control,T:Callable,W:float,H:float,r:float,edge:bool):
 	if extras.busy(): var gp:Vector2=extras.gig.p;mark.call(gp.x,gp.y,"taxi" if extras.gig.kind=="taxi" else "deliv",null,r*1.3)
 	var tg=missions.target()
 	if tg!=null: mark.call(tg.x,tg.y,"job",Color("#e0a800"),r*1.35)
+	var rtg=races.target()
+	if rtg!=null: mark.call(rtg.x,rtg.y,"job",Color("#29e7ff"),r*1.35)
 	if wpt!=null: mark.call(wpt.x,wpt.y,"pin",null,r*1.15)
 
 func _toggle_map():
