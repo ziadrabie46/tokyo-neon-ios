@@ -69,6 +69,19 @@ static func dist_of(x:float,z:float)->String:
 	if x>E2: return "beach"
 	return district(clampi(int(floor((x+HALF)/PITCH)),0,N-1),clampi(int(floor((z+HALF)/PITCH)),0,N-1))
 
+# ground under (x,z): 0 road, 1 pavement, 2 grass (park), 3 sand (beach), 4 other lot
+static func surface(x:float,z:float)->int:
+	if x>E2: return 3 if z<=E2 else 0
+	if z>E2: return 0
+	var ox:=absf(fposmod(x+HALF+PITCH/2.0,PITCH)-PITCH/2.0)   # distance to the nearest road centre line (x)
+	var oz:=absf(fposmod(z+HALF+PITCH/2.0,PITCH)-PITCH/2.0)
+	var d:=minf(ox,oz)
+	if d<=ROAD/2.0: return 0
+	if d<=ROAD/2.0+SIDE: return 1
+	var bx:=clampi(int(floor((x+HALF)/PITCH)),0,N-1);var bz:=clampi(int(floor((z+HALF)/PITCH)),0,N-1)
+	if district(bx,bz)=="park": return 2
+	return 4
+
 # is the point (x,z) with radius r blocked? (same rules as the web version)
 func solid(x:float,z:float,r:float)->bool:
 	var E:=E2-1

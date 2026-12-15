@@ -793,6 +793,7 @@ func _hud_update(dt:float):
 		l_wp.text=str(WDEF[k].n)
 		l_am.text="—" if WDEF[k].get("melee",false) else ("..." if rl>0 else "%d / %d"%[int(s.mg),int(s.am)])
 	else: l_wp.text="";l_am.text=""
+	if main.player.car!=null: l_wp.text="";l_am.text=""
 	_wbar_update()
 	var P:Player=main.player
 	xh.visible=(drawn() and not WDEF[gun_k].get("melee",false) if gun_k!="" else false) or (P.car!=null and k!="" and not WDEF[k].get("melee",false) and not WDEF[k].two)

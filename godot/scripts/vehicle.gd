@@ -32,6 +32,14 @@ const CFG:={
 }
 const TRAF:=["kiri","taxi","negotiator","illinois","taxi","van","riverside","kiri","phoenix","truck","bus","taxi","negotiator","ambulance","illinois","kiri","van","bus","taxi","riverside","negotiator","truck","milano","carter","hazer","lightbody","fairsw","doutrive","milano","carter","taxi","fairsw","police","lasley","fairlt","bokaroo","canyon","lct07","armored","canyon","lasley"]
 
+# v4 handling profile: drv = which wheels are driven (rwd cars kick the tail out under power, fwd cars push wide),
+# stab = how forgiving the tail is (1 = stable, lower = tail-happy)
+const HAND:={
+	"phoenix":{"drv":"rwd","stab":.74},"hazer":{"drv":"awd","stab":1.12},"riverside":{"drv":"rwd","stab":.9},"doutrive":{"drv":"rwd","stab":.88},
+	"illinois":{"drv":"rwd","stab":.95},"negotiator":{"drv":"rwd","stab":.96},"fairlt":{"drv":"rwd","stab":.9},"lasley":{"drv":"rwd","stab":.92},
+	"lightbody":{"drv":"awd","stab":1.05},"bokaroo":{"drv":"awd","stab":1.0},"police":{"drv":"rwd","stab":.95},"armored":{"drv":"awd","stab":1.2},
+	"truck":{"drv":"rwd","stab":1.2},"lct07":{"drv":"rwd","stab":1.2},"bus":{"drv":"rwd","stab":1.3},"van":{"drv":"rwd","stab":1.1},"canyon":{"drv":"rwd","stab":.98},"taxi":{"drv":"rwd","stab":.98}}
+
 static var TPL:={}   # key -> {scene, L, W, H}
 
 var key:String
@@ -70,6 +78,23 @@ var boosting:=false
 var want_boost:=false
 var neon_l:OmniLight3D
 var neon_q:MeshInstance3D
+# v4 driving state
+var drv:="fwd"
+var stab:=1.0
+var gear:=1
+var rpm:=.2             # 0..1
+var shift_t:=0.0
+var loose:=0.0          # 0..1 how far the tail has stepped out
+var slip_ang:=0.0       # angle between where the car points and where it travels (rad)
+var drifting:=false
+var drift_pts:=0.0
+var drift_mult:=1.0
+var drift_hold:=0.0
+var last_drift:=0.0     # points of the drift that just ended (main.gd reads and clears it)
+var surf:=0             # 0 road, 1 pavement, 2 grass, 3 sand, 4 lot
+var last_imp:=0.0
+var hl_on:=false
+var hl_spot:SpotLight3D
 
 static func prep(k:String)->Dictionary:
 	if TPL.has(k): return TPL[k]
@@ -86,6 +111,7 @@ static func prep(k:String)->Dictionary:
 
 func setup(k:String,c:City):
 	key=k;m=CFG[k];city=c;name=k
+	var H:Dictionary=HAND.get(k,{});drv=str(H.get("drv","fwd"));stab=float(H.get("stab",1.0))
 	var t:=prep(k)
 	body=Node3D.new();add_child(body)
 	var holder:=Node3D.new();body.add_child(holder)
@@ -188,6 +214,14 @@ func _add_lights():
 		var q:=MeshInstance3D.new();var qm:=BoxMesh.new();qm.size=Vector3(.32,.12,.04);q.mesh=qm;q.material_override=hm;q.position=Vector3(s*W*.34,.72 if not bike else .9,L/2-.02);body.add_child(q);lights.append(q)
 		var b:=MeshInstance3D.new();var bm:=BoxMesh.new();bm.size=Vector3(.32,.1,.04);b.mesh=bm;b.material_override=brake_mat;b.position=Vector3(s*W*.36,.8 if not bike else .8,-L/2+.02);body.add_child(b)
 
+# real headlights (one spot light) for the car the player is driving
+func set_headlights(on:bool):
+	hl_on=on
+	if on and hl_spot==null:
+		hl_spot=SpotLight3D.new();hl_spot.spot_range=46;hl_spot.spot_angle=34;hl_spot.spot_attenuation=.8;hl_spot.light_energy=3.2;hl_spot.light_color=Color(1,.96,.85)
+		hl_spot.shadow_enabled=false;hl_spot.position=Vector3(0,.8,L/2-.1);hl_spot.rotation=Vector3(deg_to_rad(-4),PI,0);body.add_child(hl_spot)
+	if hl_spot: hl_spot.visible=on
+
 # apply paint / neon from a tune dict (player cars only)
 func apply_tune(t:Dictionary):
 	tune=t
@@ -238,38 +272,79 @@ func set_pose():
 	position=Vector3(position.x,city.ground_y(position.x,position.z)*0.0,position.z)
 	rotation.y=h
 
-# ---------------- driving (port of the web version) ----------------
+# ---------------- driving v4: gearbox, power oversteer, trail-braking, counter-steer assist, surfaces, drift scoring ----------------
 func drive(thr:float,steer:float,hb:bool,dt:float,wet:float)->float:
 	if burnt: thr=0;steer=0;hb=true
 	var bike:bool=m.type=="bike"
+	var pd:=player_driven
 	var fx:=sin(h);var fz:=cos(h);var lx:=fz;var lz:=-fx
 	var fwd:=vx*fx+vz*fz;var lat:=vx*lx+vz*lz;var pf:=fwd
+	surf=City.surface(position.x,position.z)
+	var sg:float=[1.0,.93,.62,.5,.86][surf]          # grip on road, pavement, grass, sand, lot
+	var sd:float=[0.0,.015,.38,.62,.04][surf]        # extra rolling drag
 	var mx:float=m.max;var ac:float=m.acc;var br:float=m.brk
 	var eng:=float(tune.get("eng",0));mx*=1.0+.07*eng;ac*=1.0+.13*eng
+	br*=1.0+.1*float(tune.get("brk",0))
 	boosting=want_boost and bool(tune.get("nitro",false)) and nitro>0.02 and thr>0 and not burnt
 	if boosting: ac*=1.8;mx*=1.18;nitro=maxf(0,nitro-dt/3.5)
 	elif tune.get("nitro",false): nitro=minf(1,nitro+dt/14.0)
+	# --- automatic 5-speed box: pulls harder low in each gear, short torque cut on the shift
+	var ratio:=clampf(absf(fwd)/maxf(mx,1.0),0,1.2)
+	var g:=clampi(1+int(ratio*5.0),1,5)
+	if g!=gear:
+		if g>gear and pd: shift_t=.13
+		gear=g
+	shift_t=maxf(0,shift_t-dt)
+	var inband:=clampf(ratio*5.0-float(gear-1),0,1)
+	var rpm_t:=.2+(.78 if thr>0 else .5)*inband
+	if absf(fwd)<1.5 and thr>0: rpm_t=.3+.6*thr
+	rpm=lerpf(rpm,minf(rpm_t,1.0),minf(1,dt*(13.0 if rpm_t>rpm else 6.0)))
+	var tq:=(1.2-.46*inband)*(.4 if shift_t>0 else 1.0)
 	if thr>0:
 		if fwd<-.5: fwd+=br*.25*dt
-		else: fwd+=ac*.45*thr*dt*maxf(0,1-pow(fwd/mx,2))
+		else: fwd+=ac*.45*thr*dt*maxf(0,1-pow(fwd/mx,2))*tq
 	elif thr<0:
-		if fwd>.5: fwd-=br*.25*(1-wet*.3)*dt
-		else: fwd=maxf(-7,fwd-3*dt)
+		if fwd>.5: fwd-=br*.25*(1-wet*.3)*dt*(1.0 if surf<2 else .8)
+		else: fwd=maxf(-9,fwd-3.6*dt)
 	else:
 		fwd-=fwd*.03*dt+signf(fwd)*minf(absf(fwd),.5*dt)
 	fwd-=fwd*absf(fwd)*.0007*dt
+	fwd-=fwd*sd*dt
 	if hb: fwd-=signf(fwd)*minf(absf(fwd),3.5*dt)
-	var sp0:=absf(fwd);var grip:float=1.3 if (hb and not bike) else float(m.grip)*(1-wet*.12)*(1.4+minf(.7,sp0/45))
-	lat*=exp(-grip*dt)
-	st_in+=(steer-st_in)*minf(1,dt*(6.0 if absf(steer)>absf(st_in) else 11.0))
+	var sp0:=absf(fwd)
+	var grip_n:float=float(m.grip)*(1-wet*.12)*(1.4+minf(.7,sp0/45))*sg*(1.0+.07*float(tune.get("tyre",0)))
+	# --- steering (speed sensitive). The player gets a counter-steer assist when the tail slides.
+	var cmd:=steer
+	if pd and not bike and sp0>5.0 and absf(lat)>1.0:
+		var asst:=clampf(lat/maxf(sp0,6.0)*1.7,-.75,.75)
+		cmd=clampf(steer+asst*(1.0 if absf(steer)<.2 else .55),-1,1)
+	st_in+=(cmd-st_in)*minf(1,dt*(6.0 if absf(cmd)>absf(st_in) else 11.0))
 	var sp:=absf(fwd);var maxs:=(.5 if bike else .62)/(1+sp/21);var target:=st_in*maxs
 	steer_a+=(target-steer_a)*minf(1,dt*9)
-	var wbase:=maxf(1.2,2*wb);var yw:=fwd*tan(steer_a)/wbase*(1.5 if (hb and not bike) else 1.0)
-	var mu:=(1.05 if bike else .95)*(1-wet*.28)*(1.6 if (hb and not bike) else 1.0);var ym:=mu*9.81/maxf(absf(fwd),3)
+	var wbase:=maxf(1.2,2*wb);var yw0:=fwd*tan(steer_a)/wbase
+	var mu0:=(1.05 if bike else .95)*(1-wet*.28)*sg
+	# --- the tail steps out: handbrake, power oversteer (rwd/awd, big steering at speed), trail-braking, loose surfaces
+	var stab_e:=stab+.06*float(tune.get("susp",0))
+	var lock:=absf(st_in)
+	var spf:=clampf((sp0-11.0)/18.0,0,1)                 # nothing happens at parking speeds
+	var lt:=0.0
+	if hb and not bike: lt=1.0
+	elif pd and not bike and sp0>9.0:
+		if drv!="fwd" and thr>.55 and lock>.5: lt=clampf((lock-.5)*2.4*thr*spf/stab_e*(1.0 if drv=="rwd" else .6),0,.9)
+		if thr<-.4 and lock>.6 and sp0>16.0: lt=maxf(lt,clampf((lock-.6)*2.0*spf/stab_e,0,.6))
+		if wet>.3: lt*=1.0+wet*.45
+		if surf>=2: lt=maxf(lt,.3)
+	loose+=(lt-loose)*minf(1,dt*(9.0 if lt>loose else 2.4))
+	if bike: loose=0.0
+	var grip:float=1.35+(grip_n-1.35)*pow(1.0-loose,2.0)
+	lat*=exp(-grip*dt)
+	var yw:=yw0*(1.0+.4*loose)
+	var mu:=mu0*(1.0+1.7*loose);var ym:=mu*9.81/maxf(absf(fwd),3)
 	if absf(yw)>ym:
 		var ex:=absf(yw)-ym;yw=signf(yw)*ym;fwd-=signf(fwd)*minf(absf(fwd),ex*absf(fwd)*.15*dt)
 	vx=fx*fwd+lx*lat;vz=fz*fwd+lz*lat;h+=yw*dt
-	speed=fwd;slip=absf(lat)+(6.0 if (hb and sp>8) else 0.0)+(6.0 if (thr<0 and fwd>14) else 0.0)
+	speed=fwd;slip=absf(lat)+(6.0 if (hb and sp>8) else 0.0)+(6.0 if (thr<0 and fwd>14) else 0.0)+loose*4.0
+	slip_ang=atan2(lat,maxf(sp0,.5)) if sp0>1.0 else 0.0
 	if yawv!=0:
 		h+=yawv*dt;yawv*=exp(-2.6*dt)
 		if absf(yawv)<.03: yawv=0
@@ -280,6 +355,8 @@ func drive(thr:float,steer:float,hb:bool,dt:float,wet:float)->float:
 	elif not city.solid(position.x,nz,rad): position.z=nz;imp=absf(vx);vx*=-.05;vz*=.9
 	else: imp=v;vx*=-.06;vz*=-.06
 	if imp>6 and not bike: yawv=clampf(yawv+(randf()-.5)*imp*.08,-1.8,1.8)
+	last_imp=imp
+	_drift_score(pd and not bike,sp0,lat,imp,dt)
 	var acc:=(fwd-pf)/maxf(dt,1e-3)
 	if bike:
 		body.rotation.z+=(clampf(-atan(yw*sp/9.81),-.78,.78)-body.rotation.z)*minf(1,dt*6)
@@ -287,18 +364,37 @@ func drive(thr:float,steer:float,hb:bool,dt:float,wet:float)->float:
 		var tp:=clampf(-acc*.0032,-.07,.07);var tr:=clampf(yw*fwd*.012,-.1,.1)
 		vp+=((tp-rp)*75-vp*8)*dt;vr+=((tr-rr_)*60-vr*7)*dt;rp+=vp*dt;rr_+=vr*dt
 		if imp>3: vp-=imp*.06;vr+=(randf()-.5)*imp*.05
+		if surf>=2 and sp0>6: vp+=(randf()-.5)*sp0*.04;vr+=(randf()-.5)*sp0*.03   # bumpy off-road
 		body.rotation.x=rp;body.rotation.z=rr_
 	brake_mat.albedo_color=Color(4,.1,.1) if thr<0 or hb else Color(1.2,.04,.04)
 	_wheels(dt)
 	rotation.y=h
 	return imp
 
+# drift scoring: slide angle 11 deg+ at 7 m/s+ builds points and a growing multiplier; a short grace period keeps the chain alive
+func _drift_score(on:bool,sp0:float,lat:float,imp:float,dt:float):
+	if not on:
+		drifting=false;return
+	if imp>5.0:
+		drift_pts=0.0;drift_mult=1.0;drifting=false;drift_hold=0.0;return
+	if sp0>7.0 and absf(slip_ang)>.2 and absf(slip_ang)<1.45:
+		drifting=true;drift_hold=1.1
+		drift_mult=minf(6.0,drift_mult+dt*.35)
+		drift_pts+=absf(lat)*sp0*.9*drift_mult*dt
+	else:
+		drifting=false;drift_hold-=dt
+		if drift_hold<=0.0:
+			if drift_pts>40.0: last_drift=drift_pts
+			drift_pts=0.0;drift_mult=1.0
+
 func _wheels(dt:float):
 	# spin each wheel around its own axle (the axle is the wheel's thinnest axis)
 	spin+=speed*dt/maxf(.2,wr)
+	var sa:float=-steer_a if m.type=="car" else 0.0   # the model is mirrored for cars
 	for w in wheels:
 		var n:Node3D=w.n;var b:Basis=w.rest
-		n.basis=b*Basis(w.axle,spin)
+		if bool(w.front) and sa!=0.0: n.basis=Basis(Vector3.UP,sa)*b*Basis(w.axle,spin)
+		else: n.basis=b*Basis(w.axle,spin)
 
 # ---------------- flying (plane) ----------------
 var thr_set:=0.0

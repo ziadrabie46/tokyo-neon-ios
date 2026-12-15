@@ -51,6 +51,7 @@ var l_dist:Label
 var l_obj:Label
 var l_timer:Label
 var l_msg:Label
+var l_drift:Label
 var l_msub:Label
 var l_prompt:Label
 var l_speed:Label
@@ -64,9 +65,7 @@ var pause_menu:Control
 var panel_box:Control
 var loading:Control
 var l_load:Label
-var touch_ui:Control
-var joy:Control
-var joy_knob:Control
+var touch_ui:TouchUI
 var joy_id:=-1
 var joy_center:=Vector2.ZERO
 var joy_vec:=Vector2.ZERO
@@ -336,8 +335,10 @@ func _unhandled_input(e:InputEvent):
 			KEY_K when not in_dialog: extras.photo_mode(not extras.photo)
 			KEY_F,KEY_ENTER when not in_dialog: _act_car()
 			KEY_E: _action()
-			KEY_H: if player.car: sfx("horn")
 			KEY_M: _toggle_map()
+			KEY_V: _cycle_cam()
+			KEY_H: _horn()
+			KEY_L: _lights()
 			KEY_1: _call_car()
 			KEY_J: _jobs()
 			KEY_Q: weapons.cycle()
@@ -369,18 +370,40 @@ func _read_input(dt:float):
 	IN.run=Input.is_key_pressed(KEY_SHIFT) or Input.is_joy_button_pressed(0,JOY_BUTTON_LEFT_SHOULDER) or tbtn.get("run",false) or (joy_id>=0 and joy_vec.length()>.93)
 	var rt:=Input.get_joy_axis(0,JOY_AXIS_TRIGGER_RIGHT);var lt:=Input.get_joy_axis(0,JOY_AXIS_TRIGGER_LEFT)
 	IN.gas=maxf(maxf(my,0),rt);IN.brake=maxf(maxf(-my,0),lt)
-	IN.steer=mx;IN.hb=Input.is_key_pressed(KEY_SPACE) or Input.is_joy_button_pressed(0,JOY_BUTTON_B) or tbtn.get("hb",false)
+	IN.steer=mx
+	if touch_ui and touch_ui.steer_on(): IN.steer=touch_ui.steer
+	IN.hb=Input.is_key_pressed(KEY_SPACE) or Input.is_joy_button_pressed(0,JOY_BUTTON_B) or tbtn.get("hb",false)
 	IN.pitch=(1.0 if Input.is_key_pressed(KEY_SHIFT) or tbtn.get("up",false) else 0.0)-(1.0 if Input.is_key_pressed(KEY_SPACE) or tbtn.get("down",false) else 0.0)
 	var cap:=Input.mouse_mode==Input.MOUSE_MODE_CAPTURED and not paused and not in_dialog
 	var foot:=player.car==null
 	IN.fire=(cap and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT)) or (foot and rt>.5) or (not foot and Input.is_joy_button_pressed(0,JOY_BUTTON_RIGHT_SHOULDER) and false) or tbtn.get("fire",false)
 	IN.aim=(cap and Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT)) or (foot and lt>.5) or aim_toggle
 	if foot: IN.gas=maxf(my,0);IN.brake=maxf(-my,0)
+	player.look_back=(player.car!=null) and (Input.is_key_pressed(KEY_B) or tbtn.get("back",false))
 	if tbtn.get("gas",false): IN.gas=1.0
 	if tbtn.get("brake",false): IN.brake=1.0
 	if player.car: player.car.want_boost=(not foot) and (Input.is_key_pressed(KEY_SHIFT) or Input.is_key_pressed(KEY_N) or Input.is_joy_button_pressed(0,JOY_BUTTON_LEFT_SHOULDER) or tbtn.get("nitro",false)) and player.car.m.type!="plane"
 	var rx:=Input.get_joy_axis(0,JOY_AXIS_RIGHT_X);var ry:=Input.get_joy_axis(0,JOY_AXIS_RIGHT_Y)
 	IN.cx=mouse_d.x+(rx*900*dt if absf(rx)>.15 else 0.0);IN.cy=mouse_d.y+(ry*600*dt if absf(ry)>.15 else 0.0);mouse_d=Vector2.ZERO
+
+func _cycle_cam():
+	if not player.car or player.car.m.type=="plane": return
+	player.cam_mode=(player.cam_mode+1)%3
+	msg(Player.CAM_NAMES[player.cam_mode],"",1.0)
+
+var horn_t:=0.0
+func _horn():
+	if player.car==null or horn_t>0: return
+	horn_t=.35;sfx("horn")
+	# pedestrians and traffic ahead react to the horn
+	for v in cars:
+		var c:Vehicle=v
+		if c!=player.car and not c.ai.is_empty() and c.position.distance_to(player.car.position)<30: c.ai.wait=.0
+
+func _lights():
+	if player.car==null: return
+	var c:=player.car;c.hl_on=not c.hl_on;c.set_headlights(c.hl_on)
+	msg("الأنوار شغالة" if c.hl_on else "الأنوار مقفولة","",1.0)
 
 func _act_car():
 	if not started or paused or in_dialog: return
@@ -527,8 +550,11 @@ func _engine_audio():
 	if not engine_pb: return
 	var on:=player.car!=null
 	var sp:=absf(player.car.speed) if on else 0.0
+	var cr:=player.car.rpm if (on and player.car.m.type!="plane") else 0.0
 	var f:=40.0+fmod(sp*2.2,26.0)*3.0+sp*.9
+	if on and player.car.m.type!="plane": f=38.0+cr*135.0+float(player.car.gear)*4.0
 	var amp:=.16+minf(.2,IN.gas*.2) if on else 0.0
+	if on and player.car.boosting: amp+=.06
 	var n:=engine_pb.get_frames_available()
 	for i in n:
 		eng_phase=fmod(eng_phase+f/22050.0,1.0)
@@ -590,9 +616,20 @@ func _burnt_mat()->StandardMaterial3D:
 	return _bm
 
 var fx_t:=0.0
+var skid_t:=0.0
+var drift_show:=0.0
+var drift_bank_t:=0.0
+var drift_bank_txt:=""
 func _effects(dt:float):
 	fx_t+=dt
+	horn_t=maxf(0,horn_t-dt)
 	var c:=player.car
+	if c and c.last_drift>0.0:
+		var pts:=int(c.last_drift);c.last_drift=0.0
+		var pay:=int(pts/12.0)
+		if pay>0:
+			G.add_money(pay);G.stat.drift=float(G.stat.drift)+float(pts)*.02
+			drift_bank_txt="درفت  %d  ·  +¥%s"%[pts,UI.money(pay)];drift_bank_t=2.6
 	if c and c.m.type!="plane" and not c.burnt:
 		var f:=Vector3(sin(c.h),0,cos(c.h));var r:=Vector3(f.z,0,-f.x)
 		var rear:=c.position-f*c.L*.36
@@ -600,6 +637,11 @@ func _effects(dt:float):
 			var amt:=clampf((c.slip-3)/8.0,.25,1.0)
 			fx.tire_smoke(rear+r*c.W*.4,amt,sky.rain_amt);fx.tire_smoke(rear-r*c.W*.4,amt,sky.rain_amt)
 			if sky.rain_amt>.3: fx.splash(rear+r*c.W*.4)
+			if c.surf<2 and c.m.type=="car" and skid_t<=0.0:
+				skid_t=.035;var sa:=clampf((c.slip-3)/10.0,.15,.65)
+				fx.skid(rear+r*c.W*.4,atan2(c.vx,c.vz) if Vector2(c.vx,c.vz).length()>2 else c.h,sa);fx.skid(rear-r*c.W*.4,atan2(c.vx,c.vz) if Vector2(c.vx,c.vz).length()>2 else c.h,sa)
+		skid_t-=dt
+		if c.surf>=2 and absf(c.speed)>6: fx.dust(rear+r*c.W*.4,.7,c.surf==3);fx.dust(rear-r*c.W*.4,.7,c.surf==3)
 		if fmod(fx_t,.12)<dt and absf(c.speed)<12: fx.exhaust(c.position-f*(c.L*.5+.1)+Vector3(0,.35,0)+r*c.W*.25,-f)
 		if c.hp<40 and randf()<dt*14: fx.emit(FX.ALPHA,c.position+f*c.L*.35+Vector3(0,1,0),Vector3(randf()-.5,2,randf()-.5),1.6,.4,2.2,Color(.15,.15,.16,.5),-.2,.6)
 	for v in cars:
@@ -656,7 +698,6 @@ var dlg_t:=0.0
 var cut_key:=""
 var cut_kt:=0.0
 var cut_on:=false
-var tb:=[]
 var portraits:={}
 
 # on phones the UI is laid out in the web's CSS pixels: scale the canvas so 1 unit ≈ 1 CSS px
@@ -704,6 +745,7 @@ func _build_ui():
 	l_obj=l_md
 	# big centre message
 	l_msg=UI.label("",36,UI.GOLD,2);UI.shade(l_msg,6);l_msg.set_anchors_preset(Control.PRESET_HCENTER_WIDE);l_msg.anchor_top=.24 if not touch else .36;l_msg.anchor_bottom=l_msg.anchor_top;l_msg.offset_top=0;l_msg.offset_bottom=50;l_msg.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART;hud.add_child(l_msg)
+	l_drift=UI.label("",30,Color("#ff8a2e"),2);UI.shade(l_drift,6);l_drift.set_anchors_preset(Control.PRESET_HCENTER_WIDE);l_drift.anchor_top=.17;l_drift.anchor_bottom=.17;l_drift.offset_top=0;l_drift.offset_bottom=44;l_drift.visible=false;hud.add_child(l_drift)
 	l_msub=UI.label("",15,Color.WHITE,2);UI.shade(l_msub,4);l_msub.set_anchors_preset(Control.PRESET_HCENTER_WIDE);l_msub.anchor_top=l_msg.anchor_top;l_msub.anchor_bottom=l_msg.anchor_top;l_msub.offset_top=50;l_msub.offset_bottom=76;hud.add_child(l_msub)
 	# action hint ("E  talk") above the objective (desktop only; phones get the white action button)
 	hint_box=PanelContainer.new();hint_box.add_theme_stylebox_override("panel",UI.box(Color(0,0,0,.55),4,14,4));hint_box.set_anchors_preset(Control.PRESET_CENTER_BOTTOM);hint_box.grow_horizontal=Control.GROW_DIRECTION_BOTH;hint_box.grow_vertical=Control.GROW_DIRECTION_BEGIN;_off(hint_box,0,-120,0,-120);hint_box.mouse_filter=Control.MOUSE_FILTER_IGNORE;hud.add_child(hint_box)
@@ -716,10 +758,11 @@ func _build_ui():
 	keysbar=HFlowContainer.new();keysbar.set_anchors_preset(Control.PRESET_BOTTOM_LEFT);keysbar.grow_vertical=Control.GROW_DIRECTION_BEGIN;_off(keysbar,16,-16,416,-16);keysbar.add_theme_constant_override("h_separation",6);keysbar.add_theme_constant_override("v_separation",6);keysbar.mouse_filter=Control.MOUSE_FILTER_IGNORE;keysbar.visible=not touch;hud.add_child(keysbar)
 	# speedometer
 	dash=Control.new();dash.mouse_filter=Control.MOUSE_FILTER_IGNORE;dash.draw.connect(_draw_dash);dash.visible=false;hud.add_child(dash)
-	if touch: dash.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT);_off(dash,-262-120,-12-150,-262,-12)
+	if touch: dash.set_anchors_preset(Control.PRESET_CENTER_BOTTOM);dash.grow_horizontal=Control.GROW_DIRECTION_BOTH;_off(dash,-56,-150,56,-8)
 	else: dash.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT);_off(dash,-20-170,-18-190,-20,-18)
 	l_speed=UI.label("",1,Color.WHITE,0);l_speed.visible=false;hud.add_child(l_speed)
-	if touch: _touch_ui()
+	if touch:
+		touch_ui=TouchUI.new();hud.add_child(touch_ui);touch_ui.setup(self)
 	_build_bigmap()
 	# cinematic letterbox + subtitles (dialogs)
 	cine_top=ColorRect.new();cine_top.color=Color.BLACK;cine_top.set_anchors_preset(Control.PRESET_TOP_WIDE);cine_top.mouse_filter=Control.MOUSE_FILTER_IGNORE;root_ui.add_child(cine_top)
@@ -782,8 +825,14 @@ func _draw_dash():
 	var a0:=PI*.75;var span:=PI*1.5
 	dash.draw_arc(ctr,R,a0,a0+span,48,Color(1,1,1,.15),9,true)
 	dash.draw_arc(ctr,R,a0,a0+span*clampf(v/maxf(60,vmax),0,1),48,Color("#f2f2f2"),9,true)
-	var rpm:=fmod(absf(c.speed)*.9,10.0)/10.0*.7+.15 if absf(c.speed)>.5 else .1
-	dash.draw_arc(ctr,R-11,a0,a0+span*rpm,40,Color(.9,.27,.24,.9),4,true)
+	var rpm:float=c.rpm if c.m.type!="plane" else .3+absf(c.speed)/100.0
+	dash.draw_arc(ctr,R-11,a0,a0+span,40,Color(1,1,1,.08),4,true)
+	dash.draw_arc(ctr,R-11,a0,a0+span*clampf(rpm,0,1),40,Color(.9,.27,.24,.9) if rpm<.88 else Color(1,.12,.1),4,true)
+	if c.m.type=="car" or c.m.type=="bike":
+		var gt:="R" if c.speed<-.8 else ("N" if absf(c.speed)<.6 else str(c.gear))
+		var gf:=UI.font_k;var gs:=int(dash.size.x*.15);var gw:=gf.get_string_size(gt,HORIZONTAL_ALIGNMENT_LEFT,-1,gs).x
+		dash.draw_string_outline(gf,ctr+Vector2(-gw/2,dash.size.x*.30),gt,HORIZONTAL_ALIGNMENT_LEFT,-1,gs,3,Color(0,0,0,.8))
+		dash.draw_string(gf,ctr+Vector2(-gw/2,dash.size.x*.30),gt,HORIZONTAL_ALIGNMENT_LEFT,-1,gs,Color("#ffd23f") if c.shift_t<=0 else Color("#ff6a3a"))
 	var f:=UI.font_k;var s:=str(int(v));var fs:=int(dash.size.x*.27)
 	var w:=f.get_string_size(s,HORIZONTAL_ALIGNMENT_LEFT,-1,fs).x
 	dash.draw_string_outline(f,ctr+Vector2(-w/2,fs*.32),s,HORIZONTAL_ALIGNMENT_LEFT,-1,fs,4,Color(0,0,0,.8))
@@ -818,6 +867,16 @@ func msg(a:String,b:String="",t:=2.5):
 
 func _hud(dt:float):
 	l_money.text="¥"+UI.money(G.money)
+	# drift score: live while sliding, then the banked result for a moment
+	var dcar:=player.car
+	if dcar and dcar.m.type=="car" and dcar.drift_pts>25.0:
+		l_drift.visible=true;l_drift.modulate.a=1.0
+		l_drift.text="درفت ×%.1f   %d"%[dcar.drift_mult,int(dcar.drift_pts)]
+		l_drift.add_theme_color_override("font_color",Color("#ff8a2e").lerp(Color("#ff2e5a"),clampf((dcar.drift_mult-1.0)/5.0,0,1)))
+	elif drift_bank_t>0:
+		drift_bank_t-=dt;l_drift.visible=true;l_drift.text=drift_bank_txt;l_drift.modulate.a=clampf(drift_bank_t,0,1)
+		l_drift.add_theme_color_override("font_color",UI.GREEN)
+	else: l_drift.visible=false
 	l_clock.text=G.clock_text()+" · "+str(SkyCycle.WX[sky.weather].name)
 	stars_c.queue_redraw()
 	var d:=City.dist_of(player.position.x,player.position.z);l_dist.text=City.DN.get(d,"");l_dist.add_theme_color_override("font_color",Color.WHITE)
@@ -861,7 +920,7 @@ func _hud(dt:float):
 			if weapons.cur_w()!="" or not G.wp.own.is_empty(): L2.insert(3,["كليك","ضرب"]);L2.insert(4,["Q","سلاح"])
 			_keys(L2)
 	keys_t-=dt;keysbar.modulate.a=clampf(keys_t,.28,1.0)
-	if touch_ui: tbtn_vis()
+	if touch_ui: touch_ui.tick(dt)
 
 func _act_text()->String:
 	if near_action=="" or in_dialog: return ""
@@ -872,116 +931,14 @@ func _act_text()->String:
 	if near_action.begins_with("prop:"): return "عقار: "+str(extras._pdef(near_action.substr(5)).get("n",""))
 	return str(pr.get(near_action,""))
 
-# ---------------------------------------------------------------- touch controls (web layout: floating stick + round buttons)
-func _touch_ui():
-	touch_ui=Control.new();touch_ui.set_anchors_preset(Control.PRESET_FULL_RECT);touch_ui.mouse_filter=Control.MOUSE_FILTER_IGNORE;hud.add_child(touch_ui)
-	joy=Control.new();joy.size=Vector2(140,140);joy.mouse_filter=Control.MOUSE_FILTER_IGNORE;touch_ui.add_child(joy)
-	joy.draw.connect(func():
-		joy.draw_circle(Vector2(70,70),70,Color(0,0,0,.16));joy.draw_arc(Vector2(70,70),69,0,TAU,48,Color(1,1,1,.28),1.5,true))
-	joy_knob=Control.new();joy_knob.size=Vector2(62,62);joy_knob.mouse_filter=Control.MOUSE_FILTER_IGNORE;joy.add_child(joy_knob)
-	joy_knob.draw.connect(func():
-		joy_knob.draw_circle(Vector2(31,32),31,Color(0,0,0,.25));joy_knob.draw_circle(Vector2(31,31),31,Color(1,1,1,.72)))
-	_joy_home()
-	# buttons: [text, size, right, bottom, mode, hold, fn]
-	var L:=[["تفاعل",72,0,112,"act","",func(): _touch_act()],
-		["ضرب",72,112,96,"wf","fire",Callable()],["سلاح",58,196,14,"ws","",func(): weapons.cycle()],
-		["نط",96,0,0,"foot","",func(): IN.jump_p=true],["جري",72,108,8,"foot","run",Callable()],
-		["بنزين",96,0,0,"carplane","gas",Callable()],["فرامل",72,108,4,"carplane","brake",Callable()],
-		["درفت",58,24,108,"car","hb",Callable()],["كلاكس",58,96,90,"car","",func(): sfx("horn")],
-		["طلّع",58,24,108,"plane","up",Callable()],["نزّل",58,96,90,"plane","down",Callable()],
-		["انزل",58,168,86,"carplane","",func(): _act_car()],
-		["نيترو",66,190,6,"nitro","nitro",Callable()],["راديو",48,168,150,"car","",func(): extras.radio_next()]]
-	for it in L:
-		var d:float=it[1];var c:=Control.new();c.mouse_filter=Control.MOUSE_FILTER_IGNORE;c.size=Vector2(d,d)
-		c.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT);_off(c,-18.0-float(it[2])-d,-18.0-float(it[3])-d,-18.0-float(it[2]),-18.0-float(it[3]))
-		var B:={"c":c,"t":it[0],"mode":it[4],"hold":it[5],"fn":it[6],"on":false,"id":-1,"d":d}
-		c.draw.connect(func(): _tb_draw(B))
-		touch_ui.add_child(c);tb.append(B)
-
-func _joy_home():
-	if joy==null or joy_knob==null: return
-	var vs:=get_viewport().get_visible_rect().size
-	joy.position=Vector2(110-70,vs.y-120-70);joy_knob.position=Vector2(70-31,70-31);joy.modulate.a=.55
-
-func _tb_draw(B:Dictionary):
-	var c:Control=B.c;var d:float=B.d;var o:=Vector2(d/2,d/2);var on:bool=B.on
-	var white:bool=B.mode=="act"
-	c.draw_circle(o,d/2,Color(1,1,1,.92) if white else (Color(1,1,1,.86) if on else Color(0,0,0,.4)))
-	c.draw_arc(o,d/2-.75,0,TAU,40,Color.WHITE if (on or white) else Color(1,1,1,.34),1.5,true)
-	var fs:=17 if d>=96 else (14 if d>=72 else 12)
-	var txt:String=B.t;var f:=UI.font_k
-	var w:=f.get_string_size(txt,HORIZONTAL_ALIGNMENT_LEFT,-1,fs).x
-	c.draw_string(f,o+Vector2(-w/2,fs*.36),txt,HORIZONTAL_ALIGNMENT_LEFT,-1,fs,Color("#111") if (on or white) else Color.WHITE)
-
-func tbtn_vis():
-	var incar:=player.car!=null;var plane:bool=incar and player.car.m.type=="plane"
-	var hasw:bool=not G.wp.own.is_empty();var wpn:bool=weapons.cur_w()!=""
-	for B in tb:
-		var v:=false
-		match str(B.mode):
-			"foot": v=not incar
-			"car": v=incar and not plane
-			"plane": v=plane
-			"carplane": v=incar
-			"act": v=(not incar or near_action=="garage") and near_action!=""
-			"nitro": v=incar and not plane and bool(player.car.tune.get("nitro",false))
-			"wf": v=not incar and wpn
-			"ws": v=not incar and hasw
-		var c:Control=B.c
-		if B.mode=="act" and v:
-			var t:="تفاعل"
-			match near_action:
-				"car": t="اركب"
-				"talk": t="اتكلم"
-				"ch2": t="اتكلم"
-				"door": t="ادخل"
-				"dealer": t="المعرض"
-				"garage": t="الورشة"
-				"ch4": t="اتكلم"
-			if near_action.begins_with("food:"): t="كُل"
-			if near_action.begins_with("prop:"): t="عقار"
-			if t!=B.t: B.t=t;c.queue_redraw()
-		if c.visible!=v:
-			c.visible=v
-			if not v and B.on: _tb_release(B)
-
+# ---------------------------------------------------------------- touch controls (TouchUI: shaped buttons, wheel / arrows / stick)
 func _touch_act():
 	if near_action=="car": _act_car()
 	else: _action()
 
-func _tb_release(B:Dictionary):
-	B.on=false;B.id=-1;(B.c as Control).queue_redraw()
-	if str(B.hold)!="": tbtn[str(B.hold)]=false
-
 func _touch(e:InputEvent):
-	var vs:=get_viewport().get_visible_rect().size
-	if e is InputEventScreenTouch:
-		if e.pressed:
-			if in_dialog: _dlg_next();return
-			for B in tb:
-				var c:Control=B.c
-				if c.is_visible_in_tree() and (e.position-(c.global_position+c.size/2)).length()<float(B.d)*.5+8:
-					B.id=e.index;B.on=true;c.queue_redraw()
-					if str(B.hold)!="": tbtn[str(B.hold)]=true
-					if B.fn is Callable and (B.fn as Callable).is_valid(): (B.fn as Callable).call()
-					return
-			if joy==null or joy_knob==null: return   # touch UI not built (desktop): only dialog taps count
-			if e.position.x<vs.x*.44 and e.position.y>vs.y*.28 and joy_id<0:
-				joy_id=e.index;joy_center=e.position;joy.position=e.position-Vector2(70,70);joy.modulate.a=1.0;joy_vec=Vector2.ZERO;joy_knob.position=Vector2(39,39)
-			elif look_id<0: look_id=e.index;look_last=e.position
-		else:
-			for B in tb:
-				if int(B.id)==e.index: _tb_release(B)
-			if e.index==joy_id: joy_id=-1;joy_vec=Vector2.ZERO;_joy_home()
-			if e.index==look_id: look_id=-1
-	elif e is InputEventScreenDrag:
-		if e.index==joy_id:
-			var d:Vector2=(e.position-joy_center)/56.0
-			if d.length()>1: d=d.normalized()
-			joy_vec=d;joy_knob.position=Vector2(39,39)+d*48
-		elif e.index==look_id:
-			# web: .006 rad per CSS px (player turns .005 per unit)
-			mouse_d+=(e.position-look_last)*1.2*float(G.settings.get("sens",100))/100.0;look_last=e.position
+	if e is InputEventScreenTouch and e.pressed and in_dialog: _dlg_next();return
+	if touch_ui: touch_ui.handle(e)
 
 # ---------------------------------------------------------------- dialog: cinematic cut-scene like the web version
 func dialog(lines:Array,cb):
@@ -1225,6 +1182,17 @@ func _open_settings():
 	var sens:=HSlider.new();sens.min_value=40;sens.max_value=200;sens.value=float(G.settings.get("sens",100));sens.custom_minimum_size=Vector2(180,24)
 	sens.value_changed.connect(func(v): G.settings.sens=v;G.save_game())
 	_srow(box,"حساسية الكاميرا",sens)
+	if touch:
+		_h3(box,"أزرار اللمس")
+		_srow(box,"التحكم في العربية",UI.seg([["wheel","عجلة"],["arrows","أسهم"],["stick","عصا"]],str(G.settings.get("tsteer","wheel")),func(v): G.settings.tsteer=v;G.settings.set=1;G.save_game();if touch_ui: touch_ui.reload_settings();_open_settings()))
+		var ts:=HSlider.new();ts.min_value=70;ts.max_value=140;ts.step=5;ts.value=float(G.settings.get("tsize",100));ts.custom_minimum_size=Vector2(180,24)
+		ts.drag_ended.connect(func(_c): G.settings.tsize=ts.value;G.save_game();if touch_ui: touch_ui.reload_settings())
+		_srow(box,"حجم الأزرار",ts)
+		var to:=HSlider.new();to.min_value=30;to.max_value=100;to.step=5;to.value=float(G.settings.get("topa",90));to.custom_minimum_size=Vector2(180,24)
+		to.value_changed.connect(func(v): G.settings.topa=v;if touch_ui: touch_ui.modulate.a=v/100.0)
+		to.drag_ended.connect(func(_c): G.save_game())
+		_srow(box,"شفافية الأزرار",to)
+		_srow(box,"اهتزاز",UI.seg([["1","شغال"],["0","مقفول"]],"1" if bool(G.settings.get("haptic",true)) else "0",func(v): G.settings.haptic=(v=="1");G.save_game();_open_settings()))
 
 func _apply_vol():
 	var v:=float(G.settings.get("vol",100))/100.0
@@ -1234,7 +1202,7 @@ func _open_help():
 	var box:=_panel("طريقة اللعب","")
 	if touch:
 		_h3(box,"على الموبايل")
-		for it in [["الشمال","اسحب في أي حتة على الشمال عشان تمشي أو تسوق"],["اليمين","اسحب عشان تلف الكاميرا"],["تفاعل","الزرار الأبيض بيظهر لما تقرب من حد أو باب أو عربية"],["بنزين / فرامل","جوه العربية · درفت للفرامل اليد"],["ضرب / سلاح","لما يبقى معاك سلاح · التنشين أوتوماتيك"],["نيترو / راديو","جوه العربية · النيترو من ورشة نيون"],["الموبايل","الزرار التاني فوق: تاكسي، ديليفري، عقارات، كاميرا"]]:
+		for it in [["مشي","اسحب بصباعك على الشمال (عصا بتظهر تحت صباعك) · اسحب لحد الآخر عشان تجري"],["الكاميرا","اسحب على اليمين في أي مكان فاضي"],["نط ◆ / جري","الأزرار اليمين تحت"],["ضرب ⬢ / تنشين / تعبئة","بيظهروا لما يبقى معاك سلاح · زرار التبديل بيظهر لو عندك أكتر من سلاح"],["تفاعل (الأبيض)","بيظهر لما تقرب من حد أو باب أو عربية"],["السواقة","عجلة القيادة بالشمال · البنزين والفرامل بالأرجل اليمين · درفت ⬢ · نيترو ◆"],["كلاكس / أنوار / كاميرا / خلفي / راديو / انزل","الأزرار الصغيرة فوق الدواسات"],["شكل التحكم","من الإعدادات: عجلة · أسهم · عصا"],["الموبايل","الأزرار اللي فوق في النص: خريطة، موبايل، عربيتي، شخصيات، إيقاف"]]:
 			box.add_child(UI.row(str(it[0]),str(it[1]),"","",Callable()))
 	_h3(box,"الكيبورد")
 	var g:=GridContainer.new();g.columns=2;g.add_theme_constant_override("h_separation",18);g.add_theme_constant_override("v_separation",8);box.add_child(g)

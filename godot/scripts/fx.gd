@@ -11,6 +11,13 @@ var flash_light:OmniLight3D
 var flash_t:=0.0
 var boom_lights:=[]
 var quality:="high"
+# skid marks: a ring of flat dark quads that fade away
+var skid_mm:MultiMesh
+var skid_n:=300
+var skid_i:=0
+var skid_age:PackedFloat32Array
+var skid_a:PackedFloat32Array
+var skid_hi:=0
 
 func setup(q:String):
 	quality=q
@@ -22,8 +29,30 @@ func setup(q:String):
 		var mat:=StandardMaterial3D.new();mat.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED;mat.albedo_color=Color(4,3.2,1.6,.9);mat.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA
 		m.material_override=mat;m.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF;m.visible=false;add_child(m);tracers.append({"m":m,"t":0.0})
 	flash_light=OmniLight3D.new();flash_light.light_color=Color("#ffc860");flash_light.omni_range=7;flash_light.light_energy=0;add_child(flash_light)
+	_setup_skids()
 	for i in 2:
 		var l:=OmniLight3D.new();l.light_color=Color("#ff7a2e");l.omni_range=26;l.light_energy=0;add_child(l);boom_lights.append({"l":l,"t":0.0})
+
+func _setup_skids():
+	skid_n={"high":300,"mid":200,"low":100}.get(quality,200)
+	skid_mm=MultiMesh.new();skid_mm.transform_format=MultiMesh.TRANSFORM_3D;skid_mm.use_colors=true;skid_mm.instance_count=skid_n
+	var q:=QuadMesh.new();q.size=Vector2(.26,.75);q.orientation=PlaneMesh.FACE_Y
+	var m:=StandardMaterial3D.new();m.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED;m.vertex_color_use_as_albedo=true;m.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA;m.albedo_color=Color(.02,.02,.02,1)
+	m.disable_receive_shadows=true;q.material=m;skid_mm.mesh=q
+	skid_age=PackedFloat32Array();skid_age.resize(skid_n);skid_a=PackedFloat32Array();skid_a.resize(skid_n)
+	for i in skid_n:
+		skid_mm.set_instance_transform(i,Transform3D(Basis.from_scale(Vector3.ZERO),Vector3.ZERO));skid_mm.set_instance_color(i,Color(0,0,0,0));skid_age[i]=99.0
+	var mi:=MultiMeshInstance3D.new();mi.multimesh=skid_mm;mi.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF;mi.extra_cull_margin=16000;add_child(mi)
+
+func skid(p:Vector3,yaw:float,a:float):
+	var i:=skid_i;skid_i=(i+1)%skid_n;skid_hi=maxi(skid_hi,i+1)
+	skid_mm.set_instance_transform(i,Transform3D(Basis(Vector3.UP,yaw),Vector3(p.x,.035,p.z)));skid_age[i]=0.0;skid_a[i]=clampf(a,.1,.7)
+	skid_mm.set_instance_color(i,Color(1,1,1,skid_a[i]))
+
+func dust(p:Vector3,amt:float,sand:bool):
+	if randf()>amt: return
+	var c:=Color(.78,.68,.48,.35) if sand else Color(.45,.4,.3,.3)
+	emit(ALPHA,p+Vector3(randf()-.5,.15,randf()-.5)*.6,Vector3(randf()-.5,.6+randf()*.8,randf()-.5)*1.4,randf_range(.8,1.4),.4,2.0,c,-.15,1.4)
 
 func _glow_tex()->ImageTexture:
 	var s:=64;var img:=Image.create(s,s,false,Image.FORMAT_RGBA8)
@@ -57,6 +86,12 @@ func emit(blend:int,pos:Vector3,vel:Vector3,life:float,s0:float,s1:float,col:Col
 	P.p[i]=pos;P.v[i]=vel;P.life[i]=life;P.age[i]=0.0;P.s0[i]=s0;P.s1[i]=s1;P.c[i]=col;P.g[i]=grav;P.dr[i]=drag
 
 func _process(dt:float):
+	for i in skid_hi:
+		if skid_age[i]>=30.0: continue
+		skid_age[i]+=dt
+		var f:=skid_age[i]/30.0
+		skid_mm.set_instance_color(i,Color(1,1,1,skid_a[i]*(1.0-f)*(1.0-f)))
+		if skid_age[i]>=30.0: skid_mm.set_instance_transform(i,Transform3D(Basis.from_scale(Vector3.ZERO),Vector3.ZERO))
 	for P in pools:
 		var mm:MultiMesh=P.mm;var hi:int=P.hi
 		var pp:PackedVector3Array=P.p;var vv:PackedVector3Array=P.v;var age:PackedFloat32Array=P.age;var life:PackedFloat32Array=P.life

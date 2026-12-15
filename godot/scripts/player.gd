@@ -95,6 +95,7 @@ func _walk(dt:float,IN:Dictionary):
 
 func enter(v:Vehicle):
 	car=v;v.player_driven=true;v.ai={};v.parked=false;model.visible=false
+	if v.m.type!="plane": v.set_headlights(G.is_night())
 	cam_dist=v.L*1.4+3.0 if v.L<8 else v.L*1.15+3.5
 
 func exit_car()->bool:
@@ -115,9 +116,23 @@ func _drive(dt:float,IN:Dictionary):
 
 var look_ahead:=Vector3.ZERO
 var cam_lock:=false   # dev/cinematics: leave the camera alone
+var cam_mode:=0       # driving camera: 0 chase, 1 far chase, 2 hood
+var look_back:=false  # hold to look behind
+const CAM_NAMES:=["كاميرا قريبة","كاميرا بعيدة","كاميرا الكبوت"]
 func _camera(dt:float):
 	if cam_lock: return
 	var target:Vector3;var dist:=cam_dist;var h:=1.7
+	if car and cam_mode==2 and car.m.type!="plane" and not look_back:
+		# hood camera: sits on the bonnet, looks where the car travels (a little into the slide)
+		var fwv:=Vector3(sin(car.h),0,cos(car.h))
+		var vyaw:=atan2(car.vx,car.vz) if Vector2(car.vx,car.vz).length()>4 else car.h
+		cam_yaw=lerp_angle(cam_yaw,lerp_angle(car.h,vyaw,.35)+PI,minf(1,dt*8))
+		cam_pitch=lerpf(cam_pitch,-.05,minf(1,dt*3))
+		var hp:=car.position+fwv*car.L*.12+Vector3(0,.95+car.L*.05,0)
+		var hdir:=Vector3(sin(cam_yaw)*cos(cam_pitch),-sin(cam_pitch),cos(cam_yaw)*cos(cam_pitch))
+		cam.fov=lerpf(cam.fov,74.0+minf(16.0,absf(car.speed)*.28)+(10.0 if car.boosting else 0.0),minf(1,dt*3))
+		if shake>0: hp+=Vector3(randf()-.5,randf()-.5,randf()-.5)*shake*.25;shake=maxf(0,shake-dt*2.5)
+		cam.global_position=hp;cam.look_at(hp-hdir*8.0,Vector3.UP);return
 	if car:
 		# look a little ahead of the car at speed so corners open up
 		var fw:=Vector3(sin(car.h),0,cos(car.h))
@@ -125,9 +140,13 @@ func _camera(dt:float):
 		target=car.position+Vector3(0,1.2,0)+look_ahead;h=1.9+car.L*.08
 		# swing behind the car when not looking around
 		if cam_free_t<=0:
-			cam_yaw=lerp_angle(cam_yaw,car.h+PI,minf(1,dt*(2.6 if absf(car.speed)>3 else .6)))
+			var want:=car.h+PI
+			if look_back: want=car.h
+			elif car.m.type!="plane" and Vector2(car.vx,car.vz).length()>5.0 and (car.drifting or absf(car.slip_ang)>.12):
+				want=lerp_angle(car.h+PI,atan2(car.vx,car.vz)+PI,.5)       # the camera follows the slide
+			cam_yaw=lerp_angle(cam_yaw,want,minf(1,dt*(2.6 if absf(car.speed)>3 else .6)*(3.0 if look_back else 1.0)))
 			cam_pitch=lerpf(cam_pitch,-.16,minf(1,dt*2))
-		dist=cam_dist+minf(3.0,absf(car.speed)*.05)
+		dist=cam_dist*(1.28 if cam_mode==1 else 1.0)+minf(3.0,absf(car.speed)*.05)
 		cam.fov=lerpf(cam.fov,66.0+minf(16.0,absf(car.speed)*.3)+(12.0 if car.boosting else 0.0),minf(1,dt*3))
 	else:
 		target=position+Vector3(0,1.55,0);cam.fov=lerpf(cam.fov,64.0 if not aim else 52.0,minf(1,dt*6))
