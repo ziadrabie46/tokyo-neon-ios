@@ -13,8 +13,8 @@ signal kicked
 signal failed(code:String,msg:String)
 signal link_lost
 
-# Set this to the address of your deployed relay (see server/README.md).  Players can also type their own in the online menu.
-const DEFAULT_URL:=""      # e.g. "wss://my-relay.onrender.com"  (left empty on purpose: never send names / passwords to a server that isn't yours)
+# Default public relay (deployed from render.yaml).  Players can still type their own address in the online menu.
+const DEFAULT_URL:="wss://tokyo-neon-relay.onrender.com"
 
 var ws:WebSocketPeer
 var url:=""
