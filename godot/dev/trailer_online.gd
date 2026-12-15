@@ -42,6 +42,8 @@ func _ready():
 		if not G.ach.has(a[0]): G.ach.append(a[0])
 	for tag in M.friend.find_children("*","Label3D",true,false): tag.visible=false
 	if only!="": fadeb.color.a=0
+	if only!="" and not ("4" in only.split(",")) and (("5" in only.split(",")) or ("6" in only.split(","))):
+		await host_and_fakes()
 	for i in range(1,9):
 		if only!="" and not (str(i) in only.split(",")): continue
 		seg_i=i;s0=fr
@@ -83,9 +85,10 @@ func title(big:String,small:="",hold:=2.2,pos:="center",col:=Color("#ff2e88"),si
 	var box:=VBoxContainer.new();box.mouse_filter=Control.MOUSE_FILTER_IGNORE;box.alignment=BoxContainer.ALIGNMENT_CENTER
 	box.set_anchors_preset(Control.PRESET_FULL_RECT);box.add_theme_constant_override("separation",0)
 	if pos=="low": box.offset_top=360
+	if pos=="lower": box.offset_top=470
 	layer.add_child(box);layer.move_child(box,0)
 	var a:=Label.new();a.text=big;a.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
-	a.add_theme_font_override("font",UI.font_k);a.add_theme_font_size_override("font_size",size if pos=="center" else 58)
+	a.add_theme_font_override("font",UI.font_k);a.add_theme_font_size_override("font_size",size if pos=="center" else (46 if pos=="lower" else 58))
 	a.add_theme_color_override("font_color",col);a.add_theme_constant_override("outline_size",18);a.add_theme_color_override("font_outline_color",Color(0,0,0,.85))
 	a.add_theme_color_override("font_shadow_color",Color(col.r,col.g,col.b,.5));a.add_theme_constant_override("shadow_outline_size",40);a.add_theme_constant_override("shadow_offset_x",0);a.add_theme_constant_override("shadow_offset_y",0)
 	box.add_child(a)
@@ -156,7 +159,12 @@ func _fake_tick():
 					inject(id,e.lx,e.lz,e.lh,0,0,"",0,str(e.wp),0.0,true)
 				else:
 					if go_t<0.0: vel=Vector3.ZERO
-					inject(id,pos.x,pos.z,atan2(vel.x,vel.z) if vel.length()>.1 else float(e.lh),vel.x,vel.z,"",2 if vel.length()>.5 else 0,str(e.wp))
+					# the "victim" side normally applies damage; the stand-ins just drain their HP on a script
+					var hp:=100.0
+					if go_t>=0.0:
+						var dd:float=float(e.get("die",1e9))
+						hp=clampf((dd-go_t)/1.8,0.0,1.0)*100.0 if dd<900.0 else clampf(100.0-go_t*9.0,45.0,100.0)
+					inject(id,pos.x,pos.z,atan2(vel.x,vel.z) if vel.length()>.1 else float(e.lh),vel.x,vel.z,"",2 if vel.length()>.5 else 0,str(e.wp),hp)
 					e.lx=pos.x;e.lz=pos.z;e.lh=atan2(vel.x,vel.z) if vel.length()>.1 else float(e.lh)
 
 func _race_fake(id:int,e:Dictionary):
@@ -192,6 +200,18 @@ func _autopilot():
 	var ty:=-1.0 if (absf(err)<.45 or c.speed<9.0) else -.15
 	M.joy_id=99;M.joy_vec=Vector2(-clampf(err*1.7,-1,1),ty)   # the game negates joystick x for steering
 
+func _clear_dir(p:Vector3)->float:
+	var best:=0.0;var bs:=-1.0
+	for k in 24:
+		var a:=float(k)/24.0*TAU;var m:=99.0
+		for off in [-.35,0.0,.35]:
+			var d:=0.0
+			while d<16.0 and not M.city.solid(p.x+sin(a+off)*d,p.z+cos(a+off)*d,1.0): d+=1.0
+			m=minf(m,d)
+		if m>bs: bs=m;best=a
+	print("clear dir ",best," room ",bs)
+	return best
+
 func _aim_fire():
 	var P:Player=M.player
 	if go_t<0.0: return
@@ -212,6 +232,7 @@ func _aim_fire():
 # ================================================================ shots
 func seg1():
 	# aerial push over the neon city, then the title
+	M.hud.visible=false;M.root_ui.visible=false
 	var sk:Vector2=M.city.places.skytree
 	shot(func(t:float): var a:=.9+t*.05;look(Vector3(sk.x+sin(a)*330,120-t*5,sk.y+cos(a)*330),Vector3(sk.x*.5,25,sk.y*.5),56))
 	fade(1,0,1.0);await sec(.7)
@@ -219,12 +240,12 @@ func seg1():
 
 func seg2():
 	# create-a-server form: name + optional password
-	fade(0,1,.25);await sec(.3)
+	M.hud.visible=true;M.root_ui.visible=true
 	var P:Player=M.player
 	var cr:Vector2=M.city.places.cross
 	O._place_foot(cr.x+15.0,cr.y+11.0,PI)
 	shot(func(t:float): var a:=t*.12+.6;look(P.position+Vector3(sin(a)*11,4.2,cos(a)*11),P.position+Vector3(0,1.5,0),58))
-	U.open_menu();fade(1,0,.25);await sec(.9)
+	U.open_menu();await sec(1.0)
 	U.open_host();hide_relay()
 	await sec(.3);await type_into(U.f_nick,"زيجون",2)
 	await sec(.2);await type_into(U.f_name,"سباق الشلة",2)
@@ -239,24 +260,25 @@ func seg3():
 	await sec(.2);await type_into(U.f_name,"سباق الشلة",2)
 	await sec(.2);await type_into(U.f_pass,"1234",3)
 
-func seg4():
-	# a real server on the local relay + friends around the city crossing
-	fade(0,1,.25);await sec(.3)
+func host_and_fakes(cut:=false):
 	U.v_name="";U.v_pass="";U._keep();M._close_panel()
 	O.host_server("سباق الشلة","1234",8,"زيجون")
 	var t0:=fr
 	while not O.active and fr-t0<150: await get_tree().process_frame
-	await sec(.4)
+	await sec(.3)
 	var P:Player=M.player
 	var fw:=Vector3(sin(P.yaw),0,cos(P.yaw))
 	group=P.position+fw*7.0
+	if cut: shot(func(t:float): var a:=t*.15+.3;var c:=(P.position+group)*.5;look(c+Vector3(sin(a)*12,3.4,cos(a)*12),c+Vector3(0,1.3,0),58))
 	add_fakes([
 		{"id":2,"nick":"لوجيه","m":"sophia","c":"hazer","kind":"walk","r":3.6,"w":.5,"ph":0.0,"anim":1,"wp":"pistol"},
 		{"id":3,"nick":"كين","m":"jpman","c":"kiri","kind":"loop","car":"hazer","r":13.0,"w":.5,"ph":1.2},
 		{"id":4,"nick":"كريم","m":"father","c":"hazer","kind":"walk","r":6.5,"w":-.35,"ph":3.0,"anim":1,"wp":""}])
-	for i in 24: await get_tree().process_frame
-	shot(func(t:float): var a:=t*.15+.3;var c:=(P.position+group)*.5;look(c+Vector3(sin(a)*12,3.4,cos(a)*12),c+Vector3(0,1.3,0),58))
-	fade(1,0,.3)
+	for i in 6: await get_tree().process_frame
+
+func seg4():
+	# a real server on the local relay + friends around the city crossing
+	await host_and_fakes(true)
 
 func seg5():
 	# a race: countdown, launch, the host's ring markers, then the activity catalog
@@ -286,10 +308,12 @@ func seg6():
 	if dm.is_empty(): dm=OCat.by_cat("dm")[0]
 	O.start_activity(str(dm.id),[])
 	for i in 4: await get_tree().process_frame
+	var ba:=_clear_dir(M.player.position)
+	M.player.cam_yaw=ba+PI
 	fk={
-		2:{"kind":"fight","r":6.0,"w":.7,"ph":0.0,"base":0.0,"wp":"pistol","die":3.3,"lx":0.0,"lz":0.0,"lh":0.0},
-		3:{"kind":"fight","r":5.0,"w":-.8,"ph":2.0,"base":.5,"wp":"smg","die":999.0,"lx":0.0,"lz":0.0,"lh":0.0},
-		4:{"kind":"fight","r":7.0,"w":.6,"ph":4.0,"base":-.5,"wp":"pistol","die":4.6,"lx":0.0,"lz":0.0,"lh":0.0}}
+		2:{"kind":"fight","r":2.6,"w":.8,"ph":0.0,"base":ba-.22,"wp":"pistol","die":3.3,"lx":0.0,"lz":0.0,"lh":0.0},
+		3:{"kind":"fight","r":2.2,"w":-.9,"ph":2.0,"base":ba+.05,"wp":"smg","die":999.0,"lx":0.0,"lz":0.0,"lh":0.0},
+		4:{"kind":"fight","r":2.8,"w":.7,"ph":4.0,"base":ba+.25,"wp":"pistol","die":4.6,"lx":0.0,"lz":0.0,"lh":0.0}}
 	O.H.t_ph=3.4;O.count_t=1.6
 	M.aim_toggle=true;M.player.cam_pitch=-.06
 	await rel(1.8);go_t=0.0;aim_fire=true
@@ -297,8 +321,8 @@ func seg6():
 	O.H.die(2,O.my_id,"pistol")
 	while go_t<4.7 and fr<s0+int(5.6*FPS): await get_tree().process_frame
 	O.H.die(4,O.my_id,"pistol")
-	await rel(5.7);aim_fire=false;M.aim_toggle=false
-	O.stop_activity()
+	await rel(5.6);aim_fire=false;M.aim_toggle=false
+	O.H._finish("time")      # a real round result from the referee (kills credited above)
 
 func seg7():
 	# host picks mods on top of an activity
@@ -321,5 +345,5 @@ func seg8():
 	create_tween().tween_property(dim,"color:a",.5,.8)
 	fade(1,0,.5)
 	await sec(.4);title("طوكيو نيون","أونلاين · ببلاش على itch.io",5.2,"center",Color("#ff2e88"),104)
-	await sec(1.6);title("ziadgg.itch.io/tokyoneon","ويندوز · لينكس · أندرويد · آيفون · المتصفح",4.2,"low",Color("#29e7ff"))
+	await sec(1.6);title("ziadgg.itch.io/tokyoneon","ويندوز · لينكس · أندرويد · آيفون · المتصفح",4.2,"lower",Color("#29e7ff"))
 	await rel(float(durs[7])-1.0);fade(0,1,.9)
