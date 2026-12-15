@@ -67,6 +67,9 @@ var panel_box:Control
 var loading:Control
 var l_load:Label
 var touch_ui:TouchUI
+var safe_l:=0.0      # notch / cut-out insets in viewport units (phones)
+var safe_r:=0.0
+var mis:VBoxContainer
 var joy_id:=-1
 var joy_center:=Vector2.ZERO
 var joy_vec:=Vector2.ZERO
@@ -106,7 +109,7 @@ func _ready():
 	trains=Trains.new();trains.name="Trains";world.add_child(trains);trains.setup(quality)
 	peds=Peds.new();peds.name="Peds";world.add_child(peds);peds.setup(city,{"high":40,"mid":24,"low":12}.get(quality,24))
 	fx=FX.new();fx.name="FX";world.add_child(fx);fx.setup(quality)
-	weapons=Weapons.new();weapons.name="Weapons";world.add_child(weapons);weapons.setup(self,city,fx)
+	weapons=Weapons.new();weapons.name="Weapons";world.add_child(weapons);weapons.setup(self,city,fx);_touch_layout()
 	_show_loading("بنجهز المحلات من جوه…");await get_tree().process_frame
 	interiors=Interiors.new();interiors.name="Interiors";world.add_child(interiors);interiors.setup(self,city)
 	missions=Missions.new();missions.name="Missions";world.add_child(missions);missions.setup(self,city)
@@ -748,16 +751,17 @@ func _build_ui():
 	l_dist=UI.label("",16,Color.WHITE,2);UI.shade(l_dist,4);l_dist.set_anchors_preset(Control.PRESET_CENTER_TOP);_off(l_dist,-300,56,300,82);hud.add_child(l_dist)
 	l_timer=UI.label("",16,UI.GOLD,2);UI.shade(l_timer,4);l_timer.set_anchors_preset(Control.PRESET_CENTER_TOP);_off(l_timer,-300,78,300,102);l_timer.text_direction=Control.TEXT_DIRECTION_LTR;hud.add_child(l_timer)
 	# objective: bottom-centre on desktop, under the top bar on phones
-	var mis:=VBoxContainer.new();mis.add_theme_constant_override("separation",0);mis.mouse_filter=Control.MOUSE_FILTER_IGNORE;hud.add_child(mis)
+	mis=VBoxContainer.new();mis.add_theme_constant_override("separation",0);mis.mouse_filter=Control.MOUSE_FILTER_IGNORE;hud.add_child(mis)
 	l_mt=UI.label("",14,UI.GOLD,2);UI.shade(l_mt,3);mis.add_child(l_mt)
 	l_md=UI.label("",18 if not touch else 15,Color.WHITE,1);UI.shade(l_md,4);l_md.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART;mis.add_child(l_md)
 	if touch: mis.set_anchors_preset(Control.PRESET_CENTER_TOP);_off(mis,-230,104,230,164)
 	else: mis.set_anchors_preset(Control.PRESET_CENTER_BOTTOM);mis.grow_vertical=Control.GROW_DIRECTION_BEGIN;_off(mis,-320,-84,320,-22)
 	l_obj=l_md
 	# big centre message
-	l_msg=UI.label("",36,UI.GOLD,2);UI.shade(l_msg,6);l_msg.set_anchors_preset(Control.PRESET_HCENTER_WIDE);l_msg.anchor_top=.24 if not touch else .36;l_msg.anchor_bottom=l_msg.anchor_top;l_msg.offset_top=0;l_msg.offset_bottom=50;l_msg.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART;hud.add_child(l_msg)
-	l_drift=UI.label("",30,Color("#ff8a2e"),2);UI.shade(l_drift,6);l_drift.set_anchors_preset(Control.PRESET_HCENTER_WIDE);l_drift.anchor_top=.17;l_drift.anchor_bottom=.17;l_drift.offset_top=0;l_drift.offset_bottom=44;l_drift.visible=false;hud.add_child(l_drift)
-	l_msub=UI.label("",15,Color.WHITE,2);UI.shade(l_msub,4);l_msub.set_anchors_preset(Control.PRESET_HCENTER_WIDE);l_msub.anchor_top=l_msg.anchor_top;l_msub.anchor_bottom=l_msg.anchor_top;l_msub.offset_top=50;l_msub.offset_bottom=76;hud.add_child(l_msub)
+	l_msg=UI.label("",36,UI.GOLD,2);UI.shade(l_msg,6);l_msg.set_anchors_preset(Control.PRESET_HCENTER_WIDE);l_msg.anchor_top=.24 if not touch else 0.0;l_msg.anchor_bottom=l_msg.anchor_top;l_msg.offset_top=0 if not touch else 172;l_msg.offset_bottom=50 if not touch else 210;if touch: l_msg.add_theme_font_size_override("font_size",28);l_msg.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART;hud.add_child(l_msg)
+	l_drift=UI.label("",30,Color("#ff8a2e"),2);UI.shade(l_drift,6);l_drift.set_anchors_preset(Control.PRESET_HCENTER_WIDE);l_drift.anchor_top=.17 if not touch else 0.0;l_drift.anchor_bottom=l_drift.anchor_top;l_drift.offset_top=0 if not touch else 168;l_drift.offset_bottom=44 if not touch else 202;l_drift.visible=false;if touch: l_drift.add_theme_font_size_override("font_size",26)
+	hud.add_child(l_drift)
+	l_msub=UI.label("",15,Color.WHITE,2);UI.shade(l_msub,4);l_msub.set_anchors_preset(Control.PRESET_HCENTER_WIDE);l_msub.anchor_top=l_msg.anchor_top;l_msub.anchor_bottom=l_msg.anchor_top;l_msub.offset_top=50 if not touch else 208;l_msub.offset_bottom=76 if not touch else 230;hud.add_child(l_msub)
 	# action hint ("E  talk") above the objective (desktop only; phones get the white action button)
 	hint_box=PanelContainer.new();hint_box.add_theme_stylebox_override("panel",UI.box(Color(0,0,0,.55),4,14,4));hint_box.set_anchors_preset(Control.PRESET_CENTER_BOTTOM);hint_box.grow_horizontal=Control.GROW_DIRECTION_BOTH;hint_box.grow_vertical=Control.GROW_DIRECTION_BEGIN;_off(hint_box,0,-120,0,-120);hint_box.mouse_filter=Control.MOUSE_FILTER_IGNORE;hud.add_child(hint_box)
 	var hh:=HBoxContainer.new();hh.add_theme_constant_override("separation",8);hint_box.add_child(hh)
@@ -774,6 +778,7 @@ func _build_ui():
 	l_speed=UI.label("",1,Color.WHITE,0);l_speed.visible=false;hud.add_child(l_speed)
 	if touch:
 		touch_ui=TouchUI.new();hud.add_child(touch_ui);touch_ui.setup(self)
+		get_viewport().size_changed.connect(_touch_layout);touch_ui.relaid.connect(_touch_layout);_touch_layout()
 	_build_bigmap()
 	# cinematic letterbox + subtitles (dialogs)
 	cine_top=ColorRect.new();cine_top.color=Color.BLACK;cine_top.set_anchors_preset(Control.PRESET_TOP_WIDE);cine_top.mouse_filter=Control.MOUSE_FILTER_IGNORE;root_ui.add_child(cine_top)
@@ -842,8 +847,9 @@ func _draw_dash():
 	if c.m.type=="car" or c.m.type=="bike":
 		var gt:="R" if c.speed<-.8 else ("N" if absf(c.speed)<.6 else str(c.gear))
 		var gf:=UI.font_k;var gs:=int(dash.size.x*.15);var gw:=gf.get_string_size(gt,HORIZONTAL_ALIGNMENT_LEFT,-1,gs).x
-		dash.draw_string_outline(gf,ctr+Vector2(-gw/2,dash.size.x*.30),gt,HORIZONTAL_ALIGNMENT_LEFT,-1,gs,3,Color(0,0,0,.8))
-		dash.draw_string(gf,ctr+Vector2(-gw/2,dash.size.x*.30),gt,HORIZONTAL_ALIGNMENT_LEFT,-1,gs,Color("#ffd23f") if c.shift_t<=0 else Color("#ff6a3a"))
+		var gy:=-dash.size.x*.27*.4-6.0
+		dash.draw_string_outline(gf,ctr+Vector2(-gw/2,gy),gt,HORIZONTAL_ALIGNMENT_LEFT,-1,gs,3,Color(0,0,0,.8))
+		dash.draw_string(gf,ctr+Vector2(-gw/2,gy),gt,HORIZONTAL_ALIGNMENT_LEFT,-1,gs,Color("#ffd23f") if c.shift_t<=0 else Color("#ff6a3a"))
 	var f:=UI.font_k;var s:=str(int(v));var fs:=int(dash.size.x*.27)
 	var w:=f.get_string_size(s,HORIZONTAL_ALIGNMENT_LEFT,-1,fs).x
 	dash.draw_string_outline(f,ctr+Vector2(-w/2,fs*.32),s,HORIZONTAL_ALIGNMENT_LEFT,-1,fs,4,Color(0,0,0,.8))
@@ -907,6 +913,11 @@ func _hud(dt:float):
 	if races.active() and not missions.active():
 		var ro:=races.objective();mt=str(ro[0]);ob=str(ro[1])
 	l_mt.text=mt;l_md.text=ob
+	if touch:   # phone: stack objective -> drift score -> centre message so they never overlap
+		var y0:=104.0+maxf(mis.get_combined_minimum_size().y,40.0)+4.0
+		l_drift.offset_top=y0;l_drift.offset_bottom=y0+34
+		var y1:=y0+(36.0 if l_drift.visible else 0.0)
+		l_msg.offset_top=y1;l_msg.offset_bottom=y1+38;l_msub.offset_top=y1+36;l_msub.offset_bottom=y1+58
 	l_timer.text=("%d:%02d"%[int(missions.timer)/60,int(missions.timer)%60]) if missions.active() and missions.timer>0 else ""
 	if extras.busy() and int(extras.gig.stage)==1 and not missions.active(): l_timer.text="%d:%02d"%[int(extras.gig.t)/60,int(extras.gig.t)%60]
 	if races.active() and not missions.active():
@@ -1086,6 +1097,32 @@ func _play():
 		G.ver=4;G.save_game()
 		if G.story>0 or G.ch2>0: get_tree().create_timer(1.2).timeout.connect(func(): if started and panel_box==null and not in_dialog: extras.open_news())
 
+# phones: notch insets, objective text between the minimap and the button cluster, speedometer left of the drift / nitro column
+func _calc_safe():
+	safe_l=0.0;safe_r=0.0
+	if not touch: return
+	var env:=OS.get_environment("TN_SAFE")
+	if env!="":
+		var pp:=env.split(",");safe_l=float(pp[0]);safe_r=float(pp[1] if pp.size()>1 else pp[0]);return
+	var sa:Rect2i=DisplayServer.get_display_safe_area();var ws:=DisplayServer.window_get_size()
+	if ws.x<=0 or sa.size.x<=0: return
+	var k:=get_viewport().get_visible_rect().size.x/float(ws.x)
+	safe_l=clampf(float(sa.position.x)*k,0.0,80.0);safe_r=clampf(float(ws.x-(sa.position.x+sa.size.x))*k,0.0,80.0)
+
+func _touch_layout():
+	if not touch or mis==null: return
+	_calc_safe()
+	var vs:=get_viewport().get_visible_rect().size;var sz:float=touch_ui.sz if touch_ui else 1.0
+	var cx:=vs.x*.5;var ms:=clampf(vs.x*.16,118.0,172.0)
+	var lim:=vs.x-safe_r-290.0*sz
+	var l:=maxf(cx-230.0,16.0+safe_l+ms+10.0);var r:=minf(cx+230.0,lim)
+	if r-l<200.0: r=l+200.0
+	_off(mis,l-cx,104,r-cx,168)
+	var dcx:=clampf(cx,262.0*sz,maxf(262.0*sz,lim-52.0))
+	_off(dash,dcx-cx-56,-150,dcx-cx+56,-8)
+	_off(l_money,-336-safe_r,4,-16-safe_r,48);_off(stars_c,-136-safe_r,46,-16-safe_r,68);_off(l_clock,-336-safe_r,68,-16-safe_r,88)
+	if weapons: weapons.place_hud(vs)
+
 func _toggle_pause():
 	if not started: return
 	if extras.photo: extras.photo_mode(false);return
@@ -1097,17 +1134,23 @@ func _toggle_pause():
 		Input.mouse_mode=Input.MOUSE_MODE_VISIBLE
 		pause_menu=Control.new();pause_menu.set_anchors_preset(Control.PRESET_FULL_RECT);root_ui.add_child(pause_menu)
 		var dim:=ColorRect.new();dim.color=Color(0,0,0,.6);dim.set_anchors_preset(Control.PRESET_FULL_RECT);pause_menu.add_child(dim)
-		var card:=PanelContainer.new();card.set_anchors_preset(Control.PRESET_CENTER);card.grow_horizontal=Control.GROW_DIRECTION_BOTH;card.grow_vertical=Control.GROW_DIRECTION_BOTH;card.custom_minimum_size=Vector2(380,0);pause_menu.add_child(card)
+		var pvs:=get_viewport().get_visible_rect().size;var pshort:=pvs.y<520.0
+		var card:=PanelContainer.new();card.set_anchors_preset(Control.PRESET_CENTER);card.grow_horizontal=Control.GROW_DIRECTION_BOTH;card.grow_vertical=Control.GROW_DIRECTION_BOTH;card.custom_minimum_size=Vector2(minf(700.0,pvs.x-40) if pshort else 380.0,0);pause_menu.add_child(card)
 		var vb:=VBoxContainer.new();vb.add_theme_constant_override("separation",4);card.add_child(vb)
-		var h:=UI.label("إيقاف مؤقت",26,Color.WHITE,2);h.horizontal_alignment=HORIZONTAL_ALIGNMENT_RIGHT;vb.add_child(h)
-		vb.add_child(UI.mb("كمّل","Esc",_toggle_pause,true))
-		vb.add_child(UI.mb("الخريطة","M",func(): _toggle_pause();_toggle_map()))
-		vb.add_child(UI.mb("الموبايل","P",func(): _toggle_pause();extras.open_phone()))
-		vb.add_child(UI.mb("وضع التصوير","K",func(): _toggle_pause();extras.photo_mode(true)))
-		vb.add_child(UI.mb("الشخصيات","",_open_chars))
-		vb.add_child(UI.mb("الإعدادات","",_open_settings))
-		vb.add_child(UI.mb("طريقة اللعب","",_open_help))
-		vb.add_child(UI.mb("القائمة الرئيسية","بيحفظ",func(): G.save_game();_toggle_pause();_show_menu()))
+		var h:=UI.label("إيقاف مؤقت",26 if not pshort else 22,Color.WHITE,2);h.horizontal_alignment=HORIZONTAL_ALIGNMENT_RIGHT;vb.add_child(h)
+		var bx:Container=vb
+		if pshort:
+			var gc:=GridContainer.new();gc.columns=2;gc.add_theme_constant_override("h_separation",8);gc.add_theme_constant_override("v_separation",4);gc.size_flags_horizontal=Control.SIZE_EXPAND_FILL;vb.add_child(gc);bx=gc
+		var nk:=func(t:String)->String: return "" if touch else t
+		var pb:=func(b:Button): b.size_flags_horizontal=Control.SIZE_EXPAND_FILL;bx.add_child(b)
+		pb.call(UI.mb("كمّل",nk.call("Esc"),_toggle_pause,true))
+		pb.call(UI.mb("الخريطة",nk.call("M"),func(): _toggle_pause();_toggle_map()))
+		pb.call(UI.mb("الموبايل",nk.call("P"),func(): _toggle_pause();extras.open_phone()))
+		pb.call(UI.mb("وضع التصوير",nk.call("K"),func(): _toggle_pause();extras.photo_mode(true)))
+		pb.call(UI.mb("الشخصيات","",_open_chars))
+		pb.call(UI.mb("الإعدادات","",_open_settings))
+		pb.call(UI.mb("طريقة اللعب","",_open_help))
+		pb.call(UI.mb("القائمة الرئيسية","بيحفظ",func(): G.save_game();_toggle_pause();_show_menu()))
 	else:
 		if pause_menu: pause_menu.queue_free();pause_menu=null
 		if not touch: Input.mouse_mode=Input.MOUSE_MODE_CAPTURED
@@ -1121,13 +1164,24 @@ func _panel(title:String,sub:="")->VBoxContainer:
 	var card:=PanelContainer.new();var w:=minf(760.0,vs.x-32);var hh:=vs.y-32
 	card.position=Vector2((vs.x-w)/2,16);card.size=Vector2(w,hh);panel_box.add_child(card)
 	var vb:=VBoxContainer.new();vb.add_theme_constant_override("separation",6);card.add_child(vb)
-	var t:=UI.label(title,26,Color.WHITE,2);t.horizontal_alignment=HORIZONTAL_ALIGNMENT_RIGHT;vb.add_child(t)
-	if sub!="":
-		var s:=UI.label(sub,14,UI.SUB,1);s.horizontal_alignment=HORIZONTAL_ALIGNMENT_RIGHT;s.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART;vb.add_child(s)
+	var short:=vs.y<520.0
+	var x:=UI.button("تمام",_close_panel,16);x.custom_minimum_size=Vector2(140,42);x.size_flags_horizontal=Control.SIZE_SHRINK_CENTER
+	var xs:=UI.box(Color("#2a2b30"),4,30,8);x.add_theme_stylebox_override("normal",xs);x.add_theme_stylebox_override("hover",UI.box(Color("#3a3b40"),4,30,8));x.add_theme_stylebox_override("pressed",xs)
+	if short:
+		# phones in landscape: title row with the close button on it, so the list gets the height
+		var hb:=HBoxContainer.new();hb.add_theme_constant_override("separation",12);vb.add_child(hb)
+		x.custom_minimum_size=Vector2(96,34);hb.add_child(x)
+		var sp:=Control.new();sp.size_flags_horizontal=Control.SIZE_EXPAND_FILL;hb.add_child(sp)
+		if sub!="":
+			var s0:=UI.label(sub,12,UI.SUB,1);s0.horizontal_alignment=HORIZONTAL_ALIGNMENT_RIGHT;hb.add_child(s0)
+		var t0:=UI.label(title,20,Color.WHITE,2);t0.horizontal_alignment=HORIZONTAL_ALIGNMENT_RIGHT;hb.add_child(t0)
+	else:
+		var t:=UI.label(title,26,Color.WHITE,2);t.horizontal_alignment=HORIZONTAL_ALIGNMENT_RIGHT;vb.add_child(t)
+		if sub!="":
+			var s:=UI.label(sub,14,UI.SUB,1);s.horizontal_alignment=HORIZONTAL_ALIGNMENT_RIGHT;s.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART;vb.add_child(s)
 	var sc:=ScrollContainer.new();sc.size_flags_vertical=Control.SIZE_EXPAND_FILL;sc.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED;vb.add_child(sc)
 	var inner:=VBoxContainer.new();inner.size_flags_horizontal=Control.SIZE_EXPAND_FILL;inner.add_theme_constant_override("separation",8);sc.add_child(inner)
-	var x:=UI.button("تمام",_close_panel,16);x.custom_minimum_size=Vector2(140,42);x.size_flags_horizontal=Control.SIZE_SHRINK_CENTER
-	var xs:=UI.box(Color("#2a2b30"),4,30,8);x.add_theme_stylebox_override("normal",xs);x.add_theme_stylebox_override("hover",UI.box(Color("#3a3b40"),4,30,8));x.add_theme_stylebox_override("pressed",xs);vb.add_child(x)
+	if not short: vb.add_child(x)
 	return inner
 
 func _close_panel():
@@ -1204,7 +1258,7 @@ func _open_settings():
 		var ts:=HSlider.new();ts.min_value=70;ts.max_value=140;ts.step=5;ts.value=float(G.settings.get("tsize",100));ts.custom_minimum_size=Vector2(180,24)
 		ts.drag_ended.connect(func(_c): G.settings.tsize=ts.value;G.save_game();if touch_ui: touch_ui.reload_settings())
 		_srow(box,"حجم الأزرار",ts)
-		var to:=HSlider.new();to.min_value=30;to.max_value=100;to.step=5;to.value=float(G.settings.get("topa",90));to.custom_minimum_size=Vector2(180,24)
+		var to:=HSlider.new();to.min_value=30;to.max_value=100;to.step=5;to.value=float(G.settings.get("topa",75));to.custom_minimum_size=Vector2(180,24)
 		to.value_changed.connect(func(v): G.settings.topa=v;if touch_ui: touch_ui.modulate.a=v/100.0)
 		to.drag_ended.connect(func(_c): G.save_game())
 		_srow(box,"شفافية الأزرار",to)
@@ -1342,7 +1396,7 @@ func _map_pos()->Vector3: return player.position if interiors.inside==null else 
 func _draw_map():
 	var c:=minimap
 	var vs:=get_viewport().get_visible_rect().size
-	var ms:=clampf(vs.x*.16,118.0,172.0);c.position=Vector2(16,12);c.size=Vector2(ms,ms)
+	var ms:=clampf(vs.x*.16,118.0,172.0);c.position=Vector2(16+safe_l,12);c.size=Vector2(ms,ms)
 	var pp:=_map_pos();var pc:=player.car
 	var view:=280.0*2.4 if pc and pc.m.type=="plane" else 280.0*(1.0+minf(.9,absf(pc.speed if pc else 0.0)/50.0))
 	view/=map_z

@@ -16,7 +16,9 @@ const JMP:=Color("#f0c419")
 const NEU:=Color("#dfe3ea")
 const WHEEL_FULL:=1.25     # wheel angle (rad) for full lock
 const WHEEL_MAX:=2.1
+const BASE:=.76      # default size: smaller than the first version so the game stays visible (Settings slider scales it)
 
+signal relaid
 var M:Node
 var bs:Array=[]
 var tgt:={}
@@ -46,7 +48,7 @@ const SPEC:=[
 	["rel","rr",70,52,"r",292,54,"reload","","f","wp","",NEU],
 	["swap","trap",70,52,"r",282,128,"swap","","f","hasw","",NEU],
 	["act","pill",172,62,"r",196,272,"","","f","act","",NEU],
-	["actc","pill",150,60,"l",290,150,"","","c","act","",NEU],
+	["actc","pill",150,60,"l",290,205,"","","c","act","",NEU],
 	["gas","pedal",80,138,"r",54,86,"up","بنزين","cp","","gas",GAS],
 	["brk","pedal",72,104,"r",146,68,"stop","فرامل","cp","","brake",BRK],
 	["hb","hex",76,68,"r",238,46,"hb","درفت","c","","hb",HBK],
@@ -71,18 +73,18 @@ func setup(m:Node):
 	get_viewport().size_changed.connect(relayout)
 
 func reload_settings():
-	sz=clampf(float(G.settings.get("tsize",100))/100.0,.7,1.5)
+	sz=clampf(float(G.settings.get("tsize",100))/100.0,.7,1.5)*BASE
 	style=str(G.settings.get("tsteer","wheel"))
-	modulate.a=clampf(float(G.settings.get("topa",90))/100.0,.3,1.0)
+	modulate.a=clampf(float(G.settings.get("topa",75))/100.0,.3,1.0)
 	relayout()
 
 func relayout():
-	vs=get_viewport().get_visible_rect().size
+	M._calc_safe();vs=get_viewport().get_visible_rect().size
 	if M: _release_all()
 	bs.clear()
 	for r in SPEC:
 		var w:float=float(r[2])*sz;var h:float=float(r[3])*sz;var x:float=float(r[5])*sz;var y:float=float(r[6])*sz
-		var c:=Vector2(vs.x-x if str(r[4])=="r" else x,vs.y-y)
+		var c:=Vector2(vs.x-float(M.safe_r)-x if str(r[4])=="r" else float(M.safe_l)+x,vs.y-y)
 		var B:={"id":r[0],"s":r[1],"w":w,"h":h,"c":c,"ic":r[7],"t":r[8],"ctx":r[9],"cond":r[10],"hold":r[11],"col":r[12],"on":false,"idx":-1,"vis":false,"side":r[4]}
 		B.pts=_poly(str(r[1]),w,h)
 		if str(r[1]) in ["rr","pill","pedal"]:
@@ -100,8 +102,8 @@ func relayout():
 			var k:=(vs.y-lim)/(vs.y-top)
 			for B in bs:
 				if str(B.side)==side and not str(B.id).begins_with("act"): B.c=Vector2(B.c.x,vs.y-(vs.y-B.c.y)*k)
-	wr=minf(88.0*sz,(vs.y-196.0-24.0*sz)*.5);wc=Vector2(wr+30.0*sz,vs.y-wr-24.0*sz)
-	sig=0;queue_redraw()
+	wr=minf(88.0*sz,(vs.y-196.0-24.0*sz)*.5);wc=Vector2(float(M.safe_l)+wr+30.0*sz,vs.y-wr-24.0*sz)
+	sig=0;queue_redraw();relaid.emit()
 
 func _poly(s:String,w:float,h:float)->PackedVector2Array:
 	var a:=w*.5;var b:=h*.5
@@ -198,7 +200,7 @@ func handle(e:InputEvent)->bool:
 	return false
 
 func _hit(B:Dictionary,p:Vector2)->bool:
-	var d:Vector2=p-B.c;var pad:=8.0
+	var d:Vector2=p-B.c;var pad:=10.0
 	var a:float=float(B.w)*.5+pad;var b:float=float(B.h)*.5+pad
 	if B.s=="dia": return absf(d.x)/a+absf(d.y)/b<=1.08
 	return absf(d.x)<=a and absf(d.y)<=b
@@ -308,7 +310,7 @@ func _draw_btn(B:Dictionary):
 	var id:String=B.id
 	var on:bool=B.on or (id=="aim" and aim_on)
 	var white:bool=id.begins_with("act")
-	var fill:=Color(col.r*.20,col.g*.20,col.b*.20,.55);var edge:=Color(col.r,col.g,col.b,.85);var ink:=Color.WHITE
+	var fill:=Color(col.r*.20,col.g*.20,col.b*.20,.40);var edge:=Color(col.r,col.g,col.b,.70);var ink:=Color.WHITE
 	if white: fill=Color(1,1,1,.93);edge=Color.WHITE;ink=Color("#101114")
 	if on: fill=Color(col.r*.45+.55,col.g*.45+.55,col.b*.45+.55,.94);edge=Color.WHITE;ink=Color("#101114")
 	var s:String=B.s
@@ -331,15 +333,15 @@ func _draw_btn(B:Dictionary):
 	if white:
 		var ix:=c.x+w*.5-30.0*sz
 		_icon(act_ic,Vector2(ix,c.y),minf(h*.30,20.0),ink)
-		_text(act_txt,Vector2(c.x-14.0*sz,c.y),int(22*sz),ink)
+		_text(act_txt,Vector2(c.x-14.0*sz,c.y),maxi(15,int(22*sz)),ink)
 		return
 	if s=="pedal":
 		_icon(str(B.ic),c+Vector2(0,-h*.24),w*.21,ink)
-		_text(lab,c+Vector2(0,h*.38),int(13*sz+1),ink)
+		_text(lab,c+Vector2(0,h*.38),maxi(11,int(13*sz+1)),ink)
 		return
 	if lab!="" and h>=60:
 		_icon(str(B.ic),c+Vector2(0,-h*.10),isz*.92,ink)
-		_text(lab,c+Vector2(0,h*.30),int(12*sz+1),ink)
+		_text(lab,c+Vector2(0,h*.30),maxi(11,int(12*sz+1)),ink)
 	else:
 		_icon(str(B.ic),c,isz,ink)
 
@@ -368,7 +370,7 @@ func _oct(c:Vector2,r:float)->PackedVector2Array:
 
 func _draw_stick():
 	var on:bool=M.joy_id>=0
-	var c:Vector2=stick_c if on else Vector2(110*sz,vs.y-120*sz)
+	var c:Vector2=stick_c if on else Vector2(float(M.safe_l)+110*sz,vs.y-120*sz)
 	var R:=64.0*sz
 	var P:=_oct(c,R);P.append(P[0])
 	draw_colored_polygon(_oct(c,R),Color(0,0,0,.14 if not on else .22))

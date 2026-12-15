@@ -48,6 +48,8 @@ var hp_bar:ColorRect
 var ar_bar:ColorRect
 var hurt_fx:ColorRect
 var icons:={}          # weapon -> ViewportTexture rendered from the real model
+var wbox:VBoxContainer
+var wbars:Control
 var wbar:HBoxContainer # weapon strip on the HUD (fists + 2 slots)
 var wbar_sig:=""
 
@@ -719,10 +721,10 @@ func _hud():
 	hurt_fx.color=Color(1,1,1,0);hurt_fx.add_child(tr);hurt_fx.clip_children=CanvasItem.CLIP_CHILDREN_DISABLED;hud.add_child(hurt_fx)
 	hurt_fx.set_meta("tex",tr);tr.modulate.a=0
 	# web "#wpH": weapon name, ammo, health and armour bars under the money (top-right)
-	var box:=VBoxContainer.new();box.set_anchors_preset(Control.PRESET_TOP_RIGHT);box.offset_left=-216;box.offset_top=92;box.offset_right=-16;box.offset_bottom=182;box.add_theme_constant_override("separation",0);box.mouse_filter=Control.MOUSE_FILTER_IGNORE;hud.add_child(box)
+	var box:=VBoxContainer.new();wbox=box;box.set_anchors_preset(Control.PRESET_TOP_RIGHT);box.offset_left=-216;box.offset_top=92;box.offset_right=-16;box.offset_bottom=182;box.add_theme_constant_override("separation",0);box.mouse_filter=Control.MOUSE_FILTER_IGNORE;hud.add_child(box)
 	l_wp=UI.label("",14,Color.WHITE,2);UI.shade(l_wp,3);l_wp.horizontal_alignment=HORIZONTAL_ALIGNMENT_RIGHT;box.add_child(l_wp)
 	l_am=UI.label("",22,Color("#ffd23f"),2);UI.shade(l_am,4);l_am.horizontal_alignment=HORIZONTAL_ALIGNMENT_RIGHT;l_am.text_direction=Control.TEXT_DIRECTION_LTR;box.add_child(l_am)
-	var bars:=Control.new();bars.custom_minimum_size=Vector2(200,16);bars.mouse_filter=Control.MOUSE_FILTER_IGNORE;box.add_child(bars)
+	var bars:=Control.new();wbars=bars;bars.custom_minimum_size=Vector2(200,16);bars.mouse_filter=Control.MOUSE_FILTER_IGNORE;box.add_child(bars)
 	var bg:=ColorRect.new();bg.color=Color(0,0,0,.55);bg.position=Vector2(80,4);bg.size=Vector2(120,6);bars.add_child(bg)
 	hp_bar=ColorRect.new();hp_bar.color=Color("#e0443c");hp_bar.position=Vector2(80,4);hp_bar.size=Vector2(120,6);bars.add_child(hp_bar)
 	var bg2:=ColorRect.new();bg2.color=Color(0,0,0,.55);bg2.position=Vector2(80,11);bg2.size=Vector2(120,5);bars.add_child(bg2);bg2.name="ArBg"
@@ -730,6 +732,15 @@ func _hud():
 	wbar=HBoxContainer.new();wbar.alignment=BoxContainer.ALIGNMENT_END;wbar.add_theme_constant_override("separation",4);wbar.mouse_filter=Control.MOUSE_FILTER_IGNORE;box.add_child(wbar)
 	ar_bg=bg2
 	xh=Control.new();xh.set_anchors_preset(Control.PRESET_CENTER);xh.offset_left=-17;xh.offset_top=-17;xh.offset_right=17;xh.offset_bottom=17;xh.mouse_filter=Control.MOUSE_FILTER_IGNORE;xh.draw.connect(_draw_xh);hud.add_child(xh)
+
+# phones: the weapon / health block sits under the minimap (the right side belongs to the touch buttons)
+func place_hud(vs:Vector2):
+	if wbox==null or not main.touch: return
+	var ms:=clampf(vs.x*.16,118.0,172.0);var top:=12.0+ms+6.0;var l:float=16.0+float(main.safe_l)
+	wbox.set_anchors_preset(Control.PRESET_TOP_LEFT)
+	wbox.offset_left=l;wbox.offset_top=top;wbox.offset_right=l+150.0;wbox.offset_bottom=top+60.0
+	l_wp.horizontal_alignment=HORIZONTAL_ALIGNMENT_LEFT;l_am.horizontal_alignment=HORIZONTAL_ALIGNMENT_LEFT
+	for c in wbars.get_children(): (c as Control).position.x=0.0
 
 # small picture of every weapon, rendered once from its 3D model (side view, transparent background)
 func _icon(k:String)->Texture2D:
@@ -794,6 +805,7 @@ func _hud_update(dt:float):
 		l_am.text="—" if WDEF[k].get("melee",false) else ("..." if rl>0 else "%d / %d"%[int(s.mg),int(s.am)])
 	else: l_wp.text="";l_am.text=""
 	if main.player.car!=null: l_wp.text="";l_am.text=""
+	l_wp.visible=l_wp.text!="";l_am.visible=l_am.text!=""
 	_wbar_update()
 	var P:Player=main.player
 	xh.visible=(drawn() and not WDEF[gun_k].get("melee",false) if gun_k!="" else false) or (P.car!=null and k!="" and not WDEF[k].get("melee",false) and not WDEF[k].two)

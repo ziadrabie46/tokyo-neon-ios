@@ -135,8 +135,8 @@ func objective()->Array:
 	if ev.kind=="race":
 		var lim:Array=ev.lim;var t:float=ev.t
 		var med:=_medal_now()
-		var s:="الدهب %d ث · الفضة %d ث · البرونز %d ث"%[int(lim[2]),int(lim[1]),int(lim[0])]
-		return [str(ev.def.n)+" · نقطة %d/%d"%[mini(int(ev.i)+1,(ev.pts as Array).size()),(ev.pts as Array).size()],"%s · الميدالية دلوقتي: %s"%[s,MEDALS[med] if med>=0 else "—"],t]
+		var s:="دهب %d · فضة %d · برونز %d ث"%[int(lim[2]),int(lim[1]),int(lim[0])]
+		return [str(ev.def.n)+" · نقطة %d/%d"%[mini(int(ev.i)+1,(ev.pts as Array).size()),(ev.pts as Array).size()],"%s · دلوقتي: %s"%[s,MEDALS[med] if med>=0 else "—"],t]
 	var need:Array=ev.def.need;var sc:=drift_score()
 	return [str(ev.def.n),"نقطك %d · برونز %d · فضة %d · دهب %d"%[sc,int(need[0]),int(need[1]),int(need[2])],float(ev.t)]
 
