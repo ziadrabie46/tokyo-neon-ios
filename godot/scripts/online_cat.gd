@@ -177,18 +177,18 @@ static func all()->Array:
 		["shrine","عراك المعبد","knife",_N(8,1,55)],["skytree","عراك سكاي تري","deagle",_N(9,4,55)],["gas","عراك البنزينة","smg",_N(7,5,55)],["museum","عراك المتحف","pist",_N(0,6,55)],["tower","عراك البرج","rifle",_N(6,4,60)],
 		["park","عراك الحديقة","shot",_N(5,5,60)],["akiba","عراك أكيهابارا","mix",_N(8,1,60)]]
 	for q in DM:
-		_add("dm","dm","dm_"+q[0],str(q[1]),"كل واحد لنفسه · أول واحد يوصل 15 قتلة",300,{"arena":q[3],"loadout":LD[q[2]],"kills":15,"rs":3.0},[],2)
+		_add("dm","dm","dm_"+q[0],str(q[1]),"كل واحد لنفسه · أول واحد يوصل 15 قتلة",300,{"arena":q[3],"foot":true,"loadout":LD[q[2]],"kills":15,"rs":3.0},[],2)
 	var TD:=[["cross","فريقين · الكروسينج","pist",_N(2,8,60)],["garage","فريقين · الجراج","smg",_N(5,8,60)],["stadium","فريقين · الملعب","rifle",_N(1,4,65)],["build","فريقين · موقع البناء","mix",_N(2,2,60)],["court","فريقين · الملاعب","shot",_N(8,8,60)],["park","فريقين · الحديقة","mix",_N(5,5,65)]]
 	for q in TD:
-		_add("team","tdm","tdm_"+q[0],str(q[1]),"فريق أزرق ضد أحمر · أول فريق يوصل 25 قتلة",360,{"arena":q[3],"loadout":LD[q[2]],"kills":25,"rs":3.0,"teams":true},[],2)
+		_add("team","tdm","tdm_"+q[0],str(q[1]),"فريق أزرق ضد أحمر · أول فريق يوصل 25 قتلة",360,{"arena":q[3],"foot":true,"loadout":LD[q[2]],"kills":25,"rs":3.0,"teams":true},[],2)
 	# ---------- gun game (every kill upgrades your weapon)
 	var GG:=[["cross","سلاح بالدور · الكروسينج",_N(2,8,60)],["stadium","سلاح بالدور · الملعب",_N(1,4,65)],["garage","سلاح بالدور · الجراج",_N(5,8,60)],["akiba","سلاح بالدور · أكيهابارا",_N(8,1,60)]]
 	for q in GG:
-		_add("gun","gun","gun_"+q[0],str(q[1]),"كل قتلة بتغيّر سلاحك · آخر سلاح هو السكينة",420,{"arena":q[2],"ladder":["pistol","smg","shotgun","rifle","deagle","bat","knife"],"rs":2.5},[],2)
+		_add("gun","gun","gun_"+q[0],str(q[1]),"كل قتلة بتغيّر سلاحك · آخر سلاح هو السكينة",420,{"arena":q[2],"foot":true,"ladder":["pistol","smg","shotgun","rifle","deagle","bat","knife"],"rs":2.5},[],2)
 	# ---------- survive (shrinking zone)
 	var SV:=[["center","آخر واحد · وسط المدينة",_N(5,5,230)],["park","آخر واحد · الحديقة",_N(5,5,150)],["ginza","آخر واحد · غينزا",_N(8,8,190)],["akiba","آخر واحد · أكيهابارا",_N(8,1,190)]]
 	for q in SV:
-		_add("surv","surv","surv_"+q[0],str(q[1]),"الدايرة بتضيق · آخر واحد واقف بيكسب",300,{"arena":q[2],"loadout":["pistol","shotgun"],"rs":-1.0},[],2)
+		_add("surv","surv","surv_"+q[0],str(q[1]),"الدايرة بتضيق · آخر واحد واقف بيكسب",300,{"arena":q[2],"foot":true,"loadout":["pistol","shotgun"],"rs":-1.0},[],2)
 	# ---------- king of the hill
 	var KH:=[["cross","ملك التلة · الكروسينج",_N(2,8,0),true],["tower","ملك التلة · البرج",_N(6,4,0),true],["stadium","ملك التلة · الملعب",_N(1,4,0),true],["skytree","ملك التلة · سكاي تري",_N(9,4,0),false],["garage","ملك التلة بالعربيات",_N(5,8,0),false],["park","ملك التلة · الحديقة",_N(5,5,0),true]]
 	for q in KH:
