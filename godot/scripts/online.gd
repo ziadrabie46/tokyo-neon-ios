@@ -896,7 +896,23 @@ func _zone_tick(dt:float):
 			else: main.weapons.hurt(5.0 if eng!="surv" else 4.0+(1.0-r/maxf(1.0,float(a.r)))*8.0)
 			last_attacker=0
 	else: out_cd=0.0
-	if eng=="derby" and main.player.car and main.player.car.hp<=0.0 and not main.weapons.dead: on_local_death()
+	if eng=="derby" and not main.weapons.dead and (main.player.car==null or main.player.car.hp<=0.0 or main.player.car.burnt): on_local_death()
+
+# a car that burns out in a race / chase etc. is replaced after a few seconds (derby: that's your elimination)
+var drive_car:Vehicle=null
+var no_car_t:=0.0
+func _car_watch(dt:float):
+	var c:Vehicle=main.player.car
+	if c: drive_car=c;no_car_t=0.0;return
+	if drive_car==null or not is_instance_valid(drive_car) or not drive_car.burnt: return
+	if not (in_act and ph=="run") or main.weapons.dead or spectating or respawn_t>=0.0 or str(A.get("eng",""))=="derby": return
+	no_car_t+=dt
+	if no_car_t>3.0:
+		no_car_t=0.0;drive_car=null
+		var P:Player=main.player;var key:=_car_for_team()
+		if key=="!foot": return
+		_place_car(key,P.position.x,P.position.z,P.yaw)
+		main.msg("عربية جديدة","",1.2)
 
 func _ram_tick(dt:float):
 	ram_cd=maxf(0.0,ram_cd-dt)
@@ -1045,7 +1061,7 @@ func update(dt:float):
 		H.tick(dt)
 		if H.ph=="idle" and H.auto and ph=="idle" and net.players.size()>0 and tm>1.0: _auto_next()
 	_mods_tick(dt)
-	_zone_tick(dt);_ram_tick(dt)
+	_zone_tick(dt);_ram_tick(dt);_car_watch(dt)
 	if respawn_t>=0.0:
 		respawn_t-=dt
 		if respawn_t<=0.0: _respawn()

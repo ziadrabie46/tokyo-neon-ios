@@ -28,6 +28,8 @@ func _ready():
 	U._rooms([{"name":"نادي السرعة","locked":true,"players":3,"max":8,"host":"زيجون","info":{"a":"دورة شيبويا"}},{"name":"Drift Kings","locked":false,"players":5,"max":12,"host":"Ken","info":{}}])
 	await shot("join_form")
 	U.open_info();await shot("info")
+	if OS.get_environment("ONLY_FORMS")=="1":
+		print("SHOTS DONE");get_tree().quit();return
 	M._close_panel()
 	# host a real server on the local relay
 	O.host_server("نادي السرعة","1234",8,"زيجون")
