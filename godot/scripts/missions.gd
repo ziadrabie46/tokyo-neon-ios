@@ -452,6 +452,7 @@ var busted_t:=0.0
 var cop_t:=0.0
 var lost_t:=0.0
 func add_star(n:int):
+	if main.get("online") and main.online.active: return
 	if not cur.is_empty() and cur.kind=="escape": return
 	var before:=stars;stars=mini(5,stars+n);lost_t=0
 	if stars>before:

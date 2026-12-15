@@ -1,5 +1,7 @@
 class_name Vehicle extends Node3D
 var burnt:=false
+var pow_k:=1.0         # online modifiers: engine power / tyre grip multipliers
+var grip_k:=1.0
 # A car / bike: model, wheels, the same arcade driving model as the web version, and lane-following AI for traffic.
 
 const CFG:={
@@ -280,9 +282,9 @@ func drive(thr:float,steer:float,hb:bool,dt:float,wet:float)->float:
 	var fx:=sin(h);var fz:=cos(h);var lx:=fz;var lz:=-fx
 	var fwd:=vx*fx+vz*fz;var lat:=vx*lx+vz*lz;var pf:=fwd
 	surf=City.surface(position.x,position.z)
-	var sg:float=[1.0,.93,.62,.5,.86][surf]          # grip on road, pavement, grass, sand, lot
+	var sg:float=[1.0,.93,.62,.5,.86][surf]*grip_k          # grip on road, pavement, grass, sand, lot
 	var sd:float=[0.0,.015,.38,.62,.04][surf]        # extra rolling drag
-	var mx:float=m.max;var ac:float=m.acc;var br:float=m.brk
+	var mx:float=m.max*pow_k;var ac:float=m.acc*pow_k;var br:float=m.brk
 	var eng:=float(tune.get("eng",0));mx*=1.0+.07*eng;ac*=1.0+.13*eng
 	br*=1.0+.1*float(tune.get("brk",0))
 	boosting=want_boost and bool(tune.get("nitro",false)) and nitro>0.02 and thr>0 and not burnt

@@ -17,6 +17,9 @@ var anim:=""
 var stamina:=1.0
 var shake:=0.0
 var model_id:="businessman"
+var grav_k:=1.0       # online modifiers
+var jump_k:=1.0
+var spd_k:=1.0
 var seat=null          # {x,z,h,y,ex,ez} while sitting
 var aim:=false         # over-the-shoulder aim camera
 var indoor:Callable    # room collision while inside a shop (set by main)
@@ -69,14 +72,14 @@ func _walk(dt:float,IN:Dictionary):
 	var f:=Vector3(-sin(cam_yaw),0,-cos(cam_yaw));var r:=Vector3(-f.z,0,f.x)
 	var wish:=(r*mv.x+f*mv.y)
 	var running:bool=IN.run and mv.length()>.2 and stamina>.05 and not aim
-	var spd:=(RUN if running else WALK*(.6+.4*mv.length()))*mv.length()
+	var spd:=(RUN if running else WALK*(.6+.4*mv.length()))*mv.length()*spd_k
 	if running: stamina=maxf(0,stamina-dt*.08)
 	else: stamina=minf(1,stamina+dt*.12)
 	var tv:=wish.normalized()*spd if wish.length()>.05 else Vector3.ZERO
 	var acc:=(24.0 if tv.length()>.1 else 34.0) if on_ground else 6.0
 	vel.x=move_toward(vel.x,tv.x,dt*acc);vel.z=move_toward(vel.z,tv.z,dt*acc)
-	if IN.jump_p and on_ground: vel.y=5.2;on_ground=false;_play("jump",.1,1.3)
-	vel.y-=18.0*dt
+	if IN.jump_p and on_ground: vel.y=5.2*jump_k;on_ground=false;_play("jump",.1,1.3)
+	vel.y-=18.0*dt*grav_k
 	var nx:=position.x+vel.x*dt;var nz:=position.z+vel.z*dt
 	if not _solid(nx,nz,.35): position.x=nx;position.z=nz
 	elif not _solid(nx,position.z,.35): position.x=nx

@@ -328,7 +328,9 @@ func shoot():
 		var h:=_trace(o,d,float(W.rng),t0)
 		var end:=o+d*float(h.t)
 		fx.tracer(muz,end)
+		if main.online.active: main.online.send_shot(muz,end,k)
 		match h.kind:
+			"rp": main.online.hit_remote(h,float(W.dmg),k);fx.impact(end,true)
 			"en": _dmg_en(h.o,float(W.dmg)*(2.0 if float(h.y)>float(h.o.head) else 1.0),d);hit_t=tm;fx.impact(end,true)
 			"ped": main.peds.kill(h.o,d);fx.impact(end,true);main.sfx("thud")
 			"rt": _hit_target(h.o)
@@ -419,6 +421,9 @@ func _trace(o:Vector3,d:Vector3,mx:float,t0:float)->Dictionary:
 		if t<t0 or t>float(best.t): continue
 		var x:=o.x+d.x*t;var y:=o.y+d.y*t
 		if Vector2(x-float(r.x),y-float(r.y)).length()<float(r.r): best={"kind":"rt","t":t,"o":r,"y":y}
+	if main.online.active:
+		var rp=main.online.trace(o,d,mx,t0,float(best.t))
+		if rp!=null: best=rp
 	return best
 
 # ray vs the car's box (local frame: x = width, z = length, y 0..1.6)
@@ -444,6 +449,8 @@ func _melee(W:Dictionary):
 
 func _melee_hits(dmg:float,rng:float):
 	var P:Player=main.player;var f:=Vector3(sin(P.yaw),0,cos(P.yaw))
+	if main.online.active:
+		main.online.melee(P.position,f,dmg,rng);return
 	for e in enemies:
 		if e.dead: continue
 		var v:=Vector3(float(e.x)-P.position.x,0,float(e.z)-P.position.z);var dd:=v.length()
@@ -465,6 +472,7 @@ func hurt(dm:float):
 	if G.hp<=0: _wasted()
 
 func _wasted():
+	if main.online.active and main.online.on_local_death(): return
 	dead=true
 	var fee:=mini(G.money,maxi(300,int(G.money*.06)))
 	if main.missions.active() and main.missions.cur.get("combat",false): main.missions.fail("اتصابت")

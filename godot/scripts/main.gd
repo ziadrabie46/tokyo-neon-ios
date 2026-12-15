@@ -14,6 +14,7 @@ var fx:FX
 var trains:Trains
 var extras:Extras
 var races:Races
+var online:Online
 var fw_show:={}
 var aim_toggle:=false
 var sfx_pool:=[]
@@ -117,6 +118,7 @@ func _ready():
 	missions.finished.connect(func(_r): _place_friend();get_tree().create_timer(4.0).timeout.connect(func(): Ads.mission_done(started and not paused and panel_box==null and not in_dialog and not weapons.dead)))
 	extras=Extras.new();extras.name="Extras";world.add_child(extras);extras.setup(self,city)
 	races=Races.new();races.name="Races";world.add_child(races);races.setup(self,city)
+	online=Online.new();online.name="Online";world.add_child(online);online.setup(self,city)
 	_spawn_my_car()
 	_make_friend()
 	_audio();_apply_vol()
@@ -204,18 +206,20 @@ func _process(dt:float):
 			G.minute=fmod(G.minute+dt*2.0,1440.0);sky.update(dt,cam)
 		return
 	if extras: extras.update(dt)
-	if paused or bigmap: return
+	if paused or bigmap:
+		if online.active: online.update(dt)
+		return
 	_read_input(dt)
 	# clock & weather
 	G.minute+=dt*1.0
 	if G.minute>=1440: G.minute-=1440;G.day+=1
 	wx_t-=dt
-	if wx_t<=0:
+	if wx_t<=0 and not online.active:
 		wx_t=randf_range(240,600);var r:=randf();sky.set_weather("rain" if r<.25 else ("cloudy" if r<.5 else "clear"))
 	IN.wet=sky.rain_amt
 	player.aim=weapons.aiming() and not player.car
 	player.indoor=interiors.solid if interiors.inside!=null else Callable()
-	if not in_dialog and not weapons.dead:
+	if not in_dialog and not weapons.dead and not online.frozen:
 		if player.car and player.car.m.type=="plane": _fly(dt)
 		else: player.update(dt,IN)
 	else:
@@ -225,7 +229,7 @@ func _process(dt:float):
 		if not is_instance_valid(v): cars=cars.filter(func(x): return is_instance_valid(x));break
 	if my_car!=null and not is_instance_valid(my_car): my_car=null
 	var outside:bool=interiors.inside==null
-	if outside:
+	if outside and not online.active:
 		_traffic(dt)
 		var hits:=peds.update(dt,player.position,[player.car] if player.car else [])
 		if hits>0:
@@ -238,6 +242,7 @@ func _process(dt:float):
 	_effects(dt)
 	missions.update(dt,player.position,player.car!=null,player.car)
 	races.update(dt,player.position,player.car)
+	if online.active: online.update(dt)
 	if missions.police.size() and outside: missions.police_drive(dt,player.position,IN.wet)
 	sky.update(dt,cam)
 	if city.ferris: city.ferris.rotate_x(dt*.05)
@@ -329,6 +334,7 @@ func _friend(dt:float):
 		for v in cars:
 			var c:Vehicle=v
 			if Vector2(c.position.x-player.position.x,c.position.z-player.position.z).length()<c.L*.5+1.8: near_action="car";break
+	if online.active and near_action!="car": near_action=""
 
 # ---------------------------------------------------------------- input
 func _unhandled_input(e:InputEvent):
@@ -340,6 +346,7 @@ func _unhandled_input(e:InputEvent):
 		match e.keycode:
 			KEY_ESCAPE: _toggle_pause() if not extras.photo else extras.photo_mode(false)
 			KEY_P when not in_dialog and not paused: extras.open_phone()
+			KEY_T when online.active and not in_dialog and not paused: online.ui.open_hub("chat")
 			KEY_K when not in_dialog: extras.photo_mode(not extras.photo)
 			KEY_F,KEY_ENTER when not in_dialog: _act_car()
 			KEY_E: _action()
@@ -393,6 +400,11 @@ func _read_input(dt:float):
 	if player.car: player.car.want_boost=(not foot) and (Input.is_key_pressed(KEY_SHIFT) or Input.is_key_pressed(KEY_N) or Input.is_joy_button_pressed(0,JOY_BUTTON_LEFT_SHOULDER) or tbtn.get("nitro",false)) and player.car.m.type!="plane"
 	var rx:=Input.get_joy_axis(0,JOY_AXIS_RIGHT_X);var ry:=Input.get_joy_axis(0,JOY_AXIS_RIGHT_Y)
 	IN.cx=mouse_d.x+(rx*900*dt if absf(rx)>.15 else 0.0);IN.cy=mouse_d.y+(ry*600*dt if absf(ry)>.15 else 0.0);mouse_d=Vector2.ZERO
+	if online.active:
+		if panel_box!=null:   # a menu is open over the live world: don't drive / walk while typing
+			IN.mx=0.0;IN.my=0.0;IN.gas=0.0;IN.brake=1.0 if player.car else 0.0;IN.steer=0.0;IN.run=false;IN.hb=false;IN.fire=false;IN.cx=0.0;IN.cy=0.0
+		elif online.invert:
+			IN.steer=-float(IN.steer)
 
 func _cycle_cam():
 	if not player.car or player.car.m.type=="plane": return
@@ -463,9 +475,11 @@ func _action():
 
 func _call_car():
 	if player.car: return
+	if online.active and online.in_act and online.ph!="idle": msg("مش وقته","",1.0);return
 	_spawn_my_car();msg("عربيتك جت!","",1.5)
 
 func _jobs():
+	if online.active: online.ui.open_hub();return
 	if races.active(): races.stop("",true)
 	if missions.active() or not missions.job.is_empty(): msg("خلّص اللي في إيدك الأول","",1.5);return
 	missions.start_job()
@@ -641,6 +655,7 @@ func _effects(dt:float):
 		var pts:=int(c.last_drift);c.last_drift=0.0
 		var pay:=int(pts/12.0)
 		races.on_bank(pts);missions.on_bank(pts)
+		if online.active: online.on_bank(pts)
 		if pay>0:
 			G.add_money(pay);G.stat.drift=float(G.stat.drift)+float(pts)*.02
 			drift_bank_txt="درفت  %d  ·  +¥%s"%[pts,UI.money(pay)];drift_bank_t=2.6
@@ -912,6 +927,8 @@ func _hud(dt:float):
 		var go:=extras.gig_objective();mt=str(go[0]);ob=str(go[1])
 	if races.active() and not missions.active():
 		var ro:=races.objective();mt=str(ro[0]);ob=str(ro[1])
+	var oo:Array=online.objective() if online.active else []
+	if online.active: mt=str(oo[0]);ob=str(oo[1])
 	l_mt.text=mt;l_md.text=ob
 	if touch:   # phone: stack objective -> drift score -> centre message so they never overlap
 		var y0:=104.0+maxf(mis.get_combined_minimum_size().y,40.0)+4.0
@@ -922,6 +939,9 @@ func _hud(dt:float):
 	if extras.busy() and int(extras.gig.stage)==1 and not missions.active(): l_timer.text="%d:%02d"%[int(extras.gig.t)/60,int(extras.gig.t)%60]
 	if races.active() and not missions.active():
 		var rt2:=int(races.objective()[2]);l_timer.text="%d:%02d"%[rt2/60,rt2%60]
+	if online.active:
+		var ot:int=int(oo[2]) if oo.size()>2 else -1
+		l_timer.text=("%d:%02d"%[ot/60,ot%60]) if ot>=0 else ""
 	l_timer.add_theme_color_override("font_color",Color("#ff4a4a") if (missions.active() and missions.timer<10) else UI.GOLD)
 	if msg_t>0:
 		msg_t-=dt;l_msg.modulate.a=clampf(msg_t*2,0,1);l_msub.modulate.a=l_msg.modulate.a
@@ -1070,6 +1090,7 @@ func _show_menu():
 	var n:=0
 	for id in Chars.PCH: if G.story>=int(Chars.PCH[id].unlock): n+=1
 	side.add_child(UI.mb("الشخصيات","%d من %d"%[n,Chars.PCH.size()],_open_chars))
+	side.add_child(UI.mb("أونلاين","اعمل سيرفر أو ادخل سيرفر",func(): online.ui.open_menu()))
 	side.add_child(UI.mb("الإعدادات","الجودة، الصوت، الطقس",_open_settings))
 	side.add_child(UI.mb("طريقة اللعب","الأزرار",_open_help))
 	if not OS.has_feature("web") and not OS.has_feature("mobile"): side.add_child(UI.mb("خروج","بيحفظ",func(): G.save_game();get_tree().quit()))
@@ -1093,8 +1114,8 @@ func _play():
 	cam.global_position=player.position+Vector3(0,3,5)
 	if G.story==0: msg("أهلاً في طوكيو!","روح للنجمة الدهبي واتكلم مع "+fr_name(),4)
 	extras.daily()
-	if G.ver<4:
-		G.ver=4;G.save_game()
+	if G.ver<5:
+		G.ver=5;G.save_game()
 		if G.story>0 or G.ch2>0: get_tree().create_timer(1.2).timeout.connect(func(): if started and panel_box==null and not in_dialog: extras.open_news())
 
 # phones: notch insets, objective text between the minimap and the button cluster, speedometer left of the drift / nitro column
@@ -1129,6 +1150,7 @@ func _toggle_pause():
 	if bigmap: _toggle_map();return
 	if panel_box: _close_panel();return
 	if in_dialog: return
+	if online.active and not paused: online.ui.open_hub();return
 	paused=not paused
 	if paused:
 		Input.mouse_mode=Input.MOUSE_MODE_VISIBLE
@@ -1422,7 +1444,7 @@ func _markers(c:Control,T:Callable,W:float,H:float,r:float,edge:bool):
 		if p.x<-r or p.y<-r or p.x>W+r or p.y>H+r: continue
 		MapDraw.icon(c,p,str(q[2]),r)
 	var hm:Vector2=city.places.home;mark.call(hm.x,hm.y,"home",null,r*1.25)
-	if friend and friend.get_node("Star").visible and not missions.active(): mark.call(friend.position.x,friend.position.z,"story",null,r*1.4)
+	if friend and friend.get_node("Star").visible and not missions.active() and not online.active: mark.call(friend.position.x,friend.position.z,"story",null,r*1.4)
 	for v in missions.police: mark.call(v.position.x,v.position.z,"",Color("#ff2040") if int(Time.get_ticks_msec()/160)%2 else Color("#3070ff"),r*.7)
 	for e in weapons.enemies:
 		if not e.dead: mark.call(float(e.x),float(e.z),"",Color("#e8262a"),r*.55)
@@ -1437,6 +1459,10 @@ func _markers(c:Control,T:Callable,W:float,H:float,r:float,edge:bool):
 	if tg!=null: mark.call(tg.x,tg.y,"job",Color("#e0a800"),r*1.35)
 	var rtg=races.target()
 	if rtg!=null: mark.call(rtg.x,rtg.y,"job",Color("#29e7ff"),r*1.35)
+	if online.active:
+		var otg=online.target()
+		if otg!=null: mark.call(otg.x,otg.y,"job",Color("#29e7ff"),r*1.35)
+		for mp in online.map_points(): mark.call(float(mp[0].x),float(mp[0].y),"",mp[1],r*.75)
 	if wpt!=null: mark.call(wpt.x,wpt.y,"pin",null,r*1.15)
 
 func _toggle_map():

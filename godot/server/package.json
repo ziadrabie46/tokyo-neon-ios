@@ -1,0 +1,10 @@
+{
+  "name": "tokyo-neon-relay",
+  "version": "1.0.0",
+  "description": "Tokyo Neon online relay: rooms (servers) with optional passwords, message relay between the host and the players",
+  "main": "relay.js",
+  "scripts": { "start": "node relay.js", "test": "node test.js" },
+  "engines": { "node": ">=18" },
+  "dependencies": { "ws": "^8.18.0" },
+  "license": "MIT"
+}

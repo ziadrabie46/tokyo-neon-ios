@@ -10,6 +10,7 @@ var jobs_done:int=0
 var stars:int=0
 var hp:float=100.0
 var wp:={"own":{},"sl":["",""],"cur":0}   # weapons: owned {k:{mg,am}}, 2 slots, current (0 = fists)
+var wp_keep=null  # online: the player's real weapons while the session loadout is in `wp` (what gets saved)
 var arm:=0.0      # armour 0..100
 var med:=0        # med kits
 var kills:=0
@@ -39,7 +40,7 @@ func _ready():
 		settings.quality="mid"
 
 func save_game():
-	var d:={"money":money,"minute":minute,"day":day,"story":story,"char":char_id,"owned":owned,"jobs":jobs_done,"settings":settings,"wp":wp,"arm":arm,"med":med,"kills":kills,"wm":wm,"ch2":ch2,"hp":hp,
+	var d:={"money":money,"minute":minute,"day":day,"story":story,"char":char_id,"owned":owned,"jobs":jobs_done,"settings":settings,"wp":(wp_keep if wp_keep!=null else wp),"arm":arm,"med":med,"kills":kills,"wm":wm,"ch2":ch2,"hp":hp,
 		"cats":cats,"props":props,"ach":ach,"tune":tune,"stat":stat,"ch4":ch4,"ch5":ch5,"races":races,"radio":radio,"daily":daily,"streak":streak,"ver":ver,"lpd":last_pay_day}
 	var f:=FileAccess.open(SAVE,FileAccess.WRITE)
 	if f: f.store_string(JSON.stringify(d))
