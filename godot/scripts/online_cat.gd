@@ -1,5 +1,5 @@
 class_name OCat
-# Online activity catalog (123 ready-made activities built from 16 engines) and the 26 game modifiers ("مودات").
+# Online activity catalog (132 ready-made activities built from 16 engines) and the 27 game modifiers ("مودات").
 # An activity = {id, cat, eng, n, d, min, t (time limit, s), p (engine params), mods (default modifiers)}.
 
 const CATS:={"race":"سباقات","gates":"رادار وسرعة","drift":"درفت","chase":"مطاردة","tag":"قطة وفار","hide":"استغماية","dm":"ضرب نار","team":"فرق","gun":"سلاح بالدور","surv":"آخر واحد","koth":"ملك التلة","ctf":"الأعلام","collect":"غنايم","derby":"تصادم","deliv":"توصيل","free":"فسحة"}
@@ -32,6 +32,7 @@ const MODS:=[
 	{"id":"short","n":"وقت قصير","d":"الوقت نص المعتاد"},
 	{"id":"radar","n":"رادار","d":"أسماء الكل باينة من ورا الحيطان"},
 	{"id":"invert","n":"دركسيون معكوس","d":"اللف في العربية معكوس!"},
+	{"id":"storm","n":"عاصفة برق","d":"مطر تقيل وبرق ورعد فوق المدينة"},
 ]
 
 static var _all:Array=[]
@@ -202,6 +203,14 @@ static func all()->Array:
 		["park","جمع الكنوز · الحديقة",_N(5,5,70),true,""],["city","جمع الكنوز بالعربيات",_N(5,5,220),false,"hazer"]]
 	for q in CO:
 		_add("collect","collect","collect_"+q[0],str(q[1]),"العملات الدهب في كل مكان · أكتر واحد يجمع يكسب",150,{"arena":q[2],"foot":q[3],"car":q[4],"n":40},[],1)
+	# ---------- street-night extras: storm races, lantern collects, a storm derby
+	_add("race","race","race_storm_shibuya","سباق العاصفة · دورة شيبويا","الكل في هيزر · برق ومطر · 2 لفة",360,{"rt":LOOPS[0][2],"laps":2,"car":"hazer"},["storm","night"],1)
+	_add("race","race","race_storm_corniche","سباق العاصفة · الكورنيش","سباق طويل تحت البرق",300,{"rt":SPR[0][2],"laps":1,"car":""},["storm"],1)
+	_add("collect","collect","collect_shrine","جمع الفوانيس · المعبد","العملات الدهب حوالين المعبد · أكتر واحد يجمع يكسب",150,{"arena":_N(8,1,100),"foot":true,"car":"","n":40},[],1)
+	_add("collect","collect","collect_storm","جمع الكنوز تحت العاصفة","بالعربيات في المطر والبرق · أكتر واحد يجمع يكسب",150,{"arena":_N(5,5,220),"foot":false,"car":"hazer","n":40},["storm","night"],1)
+	_add("derby","derby","derby_storm","حلبة العاصفة","خبّط واتجنّب تحت البرق",240,{"arena":_N(5,8,60),"car":"","rs":-1.0},["ram","storm"],2)
+	_add("free","free","free_lantern","ليلة الفوانيس","تجمع تحت فوانيس المعبد · مفيش خسارة ولا كسب",1800,{"arena":_N(8,1,40),"foot":false},["night"],1)
+	_add("free","free","free_storm","جلسة العاصفة","اتفرّج على البرق مع صحابك",1800,{"arena":_N(2,8,40),"foot":false},["storm","night"],1)
 	# ---------- demolition derby
 	var DB:=[["garage","حلبة الجراج",_N(5,8,60),""],["stadium","حلبة الملعب",_N(1,4,60),""],["runway","حلبة المطار",{"x":0.0,"z":City.E2+105.0,"r":80.0},""],["beach","حلبة الشاطئ",{"x":City.E2+24.0,"z":-80.0,"r":45.0},"kiri"],["build","حلبة موقع البناء",_N(2,2,60),"lightbody"],["trucks","حلبة الشاحنات",_N(8,7,70),"truck"]]
 	for q in DB:

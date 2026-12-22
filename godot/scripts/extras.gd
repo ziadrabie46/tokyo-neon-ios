@@ -33,6 +33,10 @@ const ACH:=[
 	["gold3","سواق دهبي","كسبت 3 ميداليات دهب",12000],
 	["cams10","ضحية الرادار","اتصوّرت من 10 رادارات",6000],
 	["ch5","ملوك الأسفلت","خلّصت الفصل الخامس",30000],
+	["wk","شاعر الشارع","خلّصت كل مهمات الشارع الست",30000],
+	["lan6","جامع الفوانيس","لقيت 6 فوانيس مخفية في طوكيو",8000],
+	["lan24","سيد الفوانيس","لقيت كل فوانيس طوكيو المخفية",40000],
+	["storm","ابن العاصفة","سوقت في عاصفة برق",3000],
 	["tune9","ميكانيكي الأحلام","ركّبت كل ترقيات العربية (موتور وإطارات وفرامل ومساعدين)",15000],
 ]
 const PROPS:=[
@@ -54,6 +58,7 @@ const SUSP_PR:=[5000,12000,24000]
 
 var garage_p:=Vector2.ZERO
 var cats:=[]            # [{n:Node3D, i:int}]
+var lans:=[]            # hidden lanterns [{n,i,p}]
 var prop_pos:={}        # k -> Vector2
 var prop_tags:={}       # k -> Label3D
 var gig:={}             # running taxi / delivery shift
@@ -77,7 +82,7 @@ func setup(m:Node,c:City):
 	main=m;city=c
 	garage_p=Vector2(city.places.get("gas",Vector2(City.bc(7),City.bc(5))))+Vector2(0,-6)
 	city.places["garage"]=garage_p
-	_place_props();_spawn_cats()
+	_place_props();_spawn_cats();_spawn_lans()
 	gig_mark=_pillar(Color(1,.8,.15));gig_mark.visible=false;add_child(gig_mark)
 	radio=AudioStreamPlayer.new();radio.volume_db=-8;add_child(radio)
 	_build_toast()
@@ -210,6 +215,58 @@ func _cats(dt:float,pp:Vector3):
 			var msg2:="+¥1,000 · %d من %d"%[G.cats.size(),cats.size()]
 			if G.cats.size()%10==0: bonus+=10000;msg2="مكافأة! +¥11,000 · %d من %d"%[G.cats.size(),cats.size()]
 			G.add_money(bonus);main.msg("لقيت قطة حظ دهبي!",msg2,2.6);G.save_game()
+
+# ================================================================ hidden lanterns (24 across Tokyo)
+func _lantern_mesh()->Node3D:
+	var root:=Node3D.new()
+	var red:=StandardMaterial3D.new();red.albedo_color=Color("#e0301c");red.emission_enabled=true;red.emission=Color("#ff5a1a");red.emission_energy_multiplier=2.2;red.roughness=.6
+	var gold:=StandardMaterial3D.new();gold.albedo_color=Color("#f3c623");gold.metallic=.8;gold.roughness=.3;gold.emission_enabled=true;gold.emission=Color("#8a6200");gold.emission_energy_multiplier=.8
+	var body:=MeshInstance3D.new();var sm:=SphereMesh.new();sm.radius=.34;sm.height=.78;sm.radial_segments=14;sm.rings=8;body.mesh=sm;body.position=Vector3(0,1.15,0);body.material_override=red;root.add_child(body)
+	for y in [1.52,.78]:
+		var cap:=MeshInstance3D.new();var cy:=CylinderMesh.new();cy.top_radius=.16;cy.bottom_radius=.16;cy.height=.07;cy.radial_segments=10;cy.rings=0;cap.mesh=cy;cap.position=Vector3(0,y,0);cap.material_override=gold;root.add_child(cap)
+	var tas:=MeshInstance3D.new();var tc:=CylinderMesh.new();tc.top_radius=.01;tc.bottom_radius=.05;tc.height=.32;tc.radial_segments=6;tc.rings=0;tas.mesh=tc;tas.position=Vector3(0,.58,0);tas.material_override=gold;root.add_child(tas)
+	# a faint beam so a lantern can be spotted from across a street
+	var bm:=MeshInstance3D.new();var bc:=CylinderMesh.new();bc.top_radius=.05;bc.bottom_radius=.22;bc.height=12.0;bc.radial_segments=8;bc.rings=0;bm.mesh=bc;bm.position=Vector3(0,7.0,0)
+	var mm:=StandardMaterial3D.new();mm.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED;mm.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA;mm.blend_mode=BaseMaterial3D.BLEND_MODE_ADD;mm.albedo_color=Color(1.0,.45,.12,.16);mm.cull_mode=BaseMaterial3D.CULL_DISABLED;bm.material_override=mm;bm.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF;root.add_child(bm)
+	return root
+
+func _spawn_lans():
+	var rng:=RandomNumberGenerator.new();rng.seed=9191
+	var ds:=["shinjuku","akiba","shibuya","ginza","roppongi","park","tower","shrine","stadium","museum","skytree","beach"]
+	for i in 24:
+		var p:Vector2=_walk_spot(rng,str(ds[i%ds.size()]))
+		if i==23: p=Vector2(City.PIER.x1-10,City.PIER.z)
+		var n:=_lantern_mesh();n.position=Vector3(p.x,city.ground_y(p.x,p.y)+.02,p.y);add_child(n);Chars.vrange(n,120.0)
+		n.visible=not G.lan.has(i)
+		lans.append({"n":n,"i":i,"p":p})
+
+func _lans(dt:float,pp:Vector3):
+	var t:=Time.get_ticks_msec()/1000.0
+	for c in lans:
+		var n:Node3D=c.n
+		if G.lan.has(int(c.i)): n.visible=false;continue
+		var d:=Vector2(pp.x-float(c.p.x),pp.z-float(c.p.y)).length()
+		n.visible=d<150
+		if not n.visible: continue
+		n.rotation.y=t*.9+float(c.i);n.position.y=city.ground_y(c.p.x,c.p.y)+.02+absf(sin(t*2.2+float(c.i)))*.12
+		if d<2.6 and main.interiors.inside==null: _take_lantern(c)
+
+func _take_lantern(c:Dictionary):
+	var n:Node3D=c.n;G.lan.append(int(c.i));n.visible=false;G.stat.lan=G.lan.size()
+	main.fx.sparks(n.position+Vector3(0,1.2,0),26,6);main.sfx("coin")
+	var k:int=G.lan.size();var bonus:=1500;var m2:="+¥1,500 · %d من %d"%[k,lans.size()]
+	if k==lans.size():
+		bonus+=60000;m2="كل الفوانيس! +¥61,500 · طيارة هدية";if not G.owned.has("plane"): G.owned.append("plane")
+		main.fireworks_show(n.position+Vector3(20,0,-30),30.0)
+	elif k%6==0: bonus+=12000;m2="مكافأة! +¥13,500 · %d من %d"%[k,lans.size()]
+	G.add_money(bonus);main.msg("لقيت فانوس مخفي!",m2,2.8);G.save_game()
+
+func near_lans(pp:Vector3,r:float)->Array:
+	var a:=[]
+	for c in lans:
+		if G.lan.has(int(c.i)): continue
+		if Vector2(pp.x-float(c.p.x),pp.z-float(c.p.y)).length()<r: a.append(c.p)
+	return a
 
 # radar hint: cats within 60 m show as small gold dots
 func near_cats(pp:Vector3,r:float)->Array:
@@ -454,6 +511,10 @@ func _check():
 	if G.ch2>=main.missions.ch2_list().size(): unlock("wedding")
 	if G.ch4>=main.missions.ch4_list().size(): unlock("ch4")
 	if G.ch5>=main.missions.ch5_list().size(): unlock("ch5")
+	if G.wk>=main.missions.wk_list().size(): unlock("wk")
+	if G.lan.size()>=6: unlock("lan6")
+	if G.lan.size()>=24: unlock("lan24")
+	if main.sky.weather=="storm" and main.player.car!=null and float(main.player.car.speed)>12.0: unlock("storm")
 	if not G.races.is_empty(): unlock("race1")
 	if int(S.get("gold",0))>=3: unlock("gold3")
 	if int(S.get("cams",0))>=10: unlock("cams10")
@@ -491,7 +552,7 @@ func update(dt:float):
 			var f:=Vector3(sin(c.h),0,cos(c.h));var r:=Vector3(f.z,0,-f.x)
 			for s in [-1.0,1.0]:
 				main.fx.emit(FX.ADD,c.position-f*(c.L*.5+.15)+Vector3(0,.4,0)+r*s*c.W*.22,-f*9+Vector3(randf()-.5,randf()*.5,randf()-.5),.22,.55,.1,Color(.5,.8,3.2))
-	if main.interiors.inside==null: _cats(dt,pp)
+	if main.interiors.inside==null: _cats(dt,pp);_lans(dt,pp)
 	_gig(dt,pp)
 	tick+=dt
 	if tick>1.0:
@@ -508,6 +569,7 @@ func open_phone():
 		["ديليفري","اقفل الوردية" if busy() and gig.kind=="deliv" else "وصّل أكل بالسكوتر","#d0482a",func(): main._close_panel();start_gig("deliv")],
 		["سباقات","ميداليات · درفت · رادار","#e0452a",func(): main.races.open_menu()],
 		["أونلاين","سيرفرات · +100 نشاط","#1fa2ff",func(): main.online.ui.open_menu()],
+		["مهمات الشارع","%d من %d · فوانيس %d/%d"%[mini(G.wk,main.missions.wk_list().size()),main.missions.wk_list().size(),G.lan.size(),lans.size()],"#2a9d8f",func(): main.open_wk()],
 		["شغلانة","توصيلة سريعة","#2a8ad0",func(): main._close_panel();main._jobs()],
 		["عربيتك","تجيلك لحد عندك","#2a8aa0",func(): main._close_panel();main._call_car()],
 		["عقارات","%d من %d"%[G.props.size(),PROPS.size()],"#2e9a7a",open_props],
@@ -550,7 +612,7 @@ func open_ach():
 func open_stats():
 	var box:VBoxContainer=main._open_panel("إحصائياتك")
 	var S:Dictionary=G.stat
-	for it in [["قطط الحظ","%d من %d"%[G.cats.size(),cats.size()]],["زباين التاكسي",str(int(S.taxi))],["طلبات الديليفري",str(int(S.deliv))],
+	for it in [["قطط الحظ","%d من %d"%[G.cats.size(),cats.size()]],["فوانيس مخفية","%d من %d"%[G.lan.size(),lans.size()]],["زباين التاكسي",str(int(S.taxi))],["طلبات الديليفري",str(int(S.deliv))],
 		["المسافة","%.1f كم"%(float(S.dist)/1000.0)],["أعلى سرعة","%d كم/س"%int(S.top)],["درفت","%d م"%int(S.drift)],["نيترو","%d ثانية"%int(S.nitro)],
 		["العصابات","%d"%G.kills],["الفلوس اللي كسبتها","¥"+UI.money(int(S.earned))],["الصور","%d"%int(S.photos)],["أيام ورا بعض","%d"%G.streak],
 		["العقارات","%d من %d"%[G.props.size(),PROPS.size()]],["العربيات","%d"%G.owned.size()]]:
@@ -558,11 +620,19 @@ func open_stats():
 
 func open_news():
 	var box:VBoxContainer=main._open_panel("التحديث الكبير")
-	main._h3(box,"الجديد في الإصدار ده · الأونلاين")
+	main._h3(box,"الجديد في الإصدار ده · مهمات الشارع")
+	for it in [["6 مهمات شارع جديدة","من الموبايل: «مهمات الشارع»: رامن الفجر · درفت الشتا · ليلة الفوانيس (هدية لايتبودي 4×4) · سارق الفانوس الكبير · سباق العاصفة · زعيم الفوانيس (هدية العربية المصفّحة)"],
+		["24 فانوس مخفي","دوّر عليهم في أزقة طوكيو: نقطة برتقالي على الخريطة لما تقرّب. مكافأة كل 6، وآخر فانوس: طيارة هدية"],
+		["عاصفة نيون","طقس جديد: مطر تقيل وبرق بيضوّي المدينة ورعد من بعيد. بيظهر في الطقس العشوائي وتقدر تختاره من الإعدادات"],
+		["صيد الفوانيس","نشاط مفتوح: 6 فوانيس في 110 ثانية وسلّمهم للمعبد · ¥4,500 كل مرة"],
+		["ضرب النار على الرجلين","في الأونلاين: عراك وفرق وسلاح بالدور وآخر واحد بقت على الرجلين بدل العربية"],
+		["4 إنجازات جديدة","شاعر الشارع · جامع الفوانيس · سيد الفوانيس · ابن العاصفة"]]:
+		box.add_child(UI.row(str(it[0]),str(it[1]),"","",Callable()))
+	main._h3(box,"التحديث اللي قبله · الأونلاين")
 	for it in [["اعمل سيرفر","من القايمة الرئيسية أو الموبايل: «أونلاين». سمّي السيرفر واحط كلمة سر لو عايز · لحد 16 لاعب"],
 		["ادخل سيرفر","اكتب اسم السيرفر (وكلمة السر لو عليه قفل) أو اختار من السيرفرات المفتوحة"],
 		["أكتر من 100 نشاط","سباقات، رادار وسرعة، درفت، مطاردة بوليس وحرامية، قطة وفار، استغماية، ضرب نار، فرق، آخر واحد، ملك التلة، الأعلام، غنايم، تصادم، توصيل وفسحة"],
-		["26 مود","جاذبية القمر، نيترو، ضربة واحدة، عمالقة وأقزام، أرض زلقة، ليل ومطر، أشباح، أسلحة محددة، نقط مضاعفة وغيرها · المضيف بيضيفها على أي نشاط"],
+		["27 مود","جاذبية القمر، نيترو، ضربة واحدة، عمالقة وأقزام، أرض زلقة، ليل ومطر، أشباح، أسلحة محددة، نقط مضاعفة وغيرها · المضيف بيضيفها على أي نشاط"],
 		["مع بعض","اللاعبين بيشوفوا بعض مشي وبالعربيات، بيضربوا بعض، بيدردشوا (T)، والجوايز بتنزل فلوس في حسابك"],
 		["الريلاي","الأونلاين محتاج ريلاي صغير على النت (مجاني على Render) · الخطوات في godot/server/README.md"]]:
 		box.add_child(UI.row(str(it[0]),str(it[1]),"","",Callable()))

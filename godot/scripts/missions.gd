@@ -122,6 +122,36 @@ func ch5_list()->Array:
 			"fw":true,"e":["الكابتن: «ملك الأسفلت الجديد!»","وهو بيسلمك مفاتيح كافيه ريسر: «دي عربية الملوك. استاهلتها.»","p:الأسفلت ده بتاعنا دلوقتي."],"fin":4},
 	]
 
+# street stories: three more missions + a repeatable lantern hunt, opened from the phone ("مهمات الشارع")
+func wk_list()->Array:
+	var P:Dictionary=city.places;var f:String=main.fr_name()
+	return [
+		{"t":"رامن الفجر","d":f+" جعانة! هات الرامن السخن من شينجوكو ووصّله للملعب قبل ما يبرد",
+			"make":func(): return {"kind":"seq","pts":[{"p":city.spot("shinjuku"),"t":"استلم الرامن السخن من شينجوكو","time":120},{"p":P.stadium,"t":"وصّل الرامن للملعب قبل ما يبرد","time":100}],"timer":0,"reward":9000},
+			"e":["الرامن لسه سخن! ده أحسن رامن أكلته في حياتي.","p:ده لسه أول الليلة… فيه مفاجآت تانية في الشارع."]},
+		{"t":"درفت الشتا","d":"الشوارع مبلولة الليلة: اجمع 4000 نقطة درفت في دقيقتين",
+			"make":func(): return {"kind":"drift","need":4000,"timer":120,"reward":12000},
+			"e":["شوفت الدخان وراك؟ الشارع كله بيتكلم عنك!","p:وده بس البداية… سمعت إن الفوانيس بتنور المعبد الليلة."]},
+		{"t":"ليلة الفوانيس","d":"المعبد بيحتفل بأول ليلة شتا: لمّ 8 فوانيس دهبي من أنحاء طوكيو ورجّعهم للمعبد",
+			"make":func(): return {"kind":"collect","pts":collect_pts(8),"timer":170,"after":{"p":P.shrine,"t":"رجّع الفوانيس لمعبد أساكوسا"},"reward":16000,"gift":"lightbody"},
+			"fw":true,"e":["الفوانيس نوّرت المعبد كله… أحلى ليلة شتا في طوكيو.","الكاهن بيشكرك وبيدّيك مفتاح اللايتبودي 4×4: «للطرق الصعبة».","p:طوكيو بالليل ما بتتعوضش."]},
+		{"t":"سارق الفانوس الكبير","d":"حد خد الفانوس الكبير بتاع المعبد وهرب بعربية! الحقه تحت المطر",
+			"make":func(): return {"kind":"chase","car":"doutrive","timer":125,"reward":18000},
+			"e":["السارق وقف ورجّع الفانوس… طلع عايز يحتفل بيه لوحده!","p:الفانوس ده بتاع طوكيو كلها."]},
+		{"t":"سباق العاصفة","d":"أخطر سباق في السنة: 13 نقطة تفتيش والبرق فوق راسك",
+			"make":func(): return {"kind":"race","pts":route(13,5,5),"timer":128,"reward":26000},
+			"e":["كسبت السباق والسما بتنور فوقك!","الشباب هتفوا باسمك في الشارع كله.","p:ده لسه الكبير ما جاش."]},
+		{"t":"زعيم الفوانيس","d":"عصابة «الفانوس الأسود» جاية تسرق فلوس المهرجان. وقّفهم عند شيبويا",
+			"make":func(): return {"kind":"combat","at":cross_at("shibuya"),"waves":[[4,"pistol"],[5,"smg"],[3,"rifle",{"boss":true}]],"reward":42000,"diff":1.3,"arm":true,"gift":"armored"},
+			"fw":true,"e":["المهرجان اتنقذ… والناس بتصقّف لك من الشبابيك.","وصاحب المهرجان بيسلمك مفتاح العربية المصفّحة: «حماية طوكيو عليك».","p:طوكيو بالليل بتاعتنا."]},
+	]
+
+# open activity: a timed lantern hunt, any time, any number of times
+func lantern_def()->Dictionary:
+	var P:Dictionary=city.places
+	return {"t":"صيد الفوانيس","d":"6 فوانيس في أنحاء طوكيو في 110 ثانية، وسلّمهم للمعبد",
+		"make":func(): return {"kind":"collect","pts":collect_pts(6),"timer":110,"after":{"p":P.shrine,"t":"سلّم الفوانيس للمعبد"},"reward":4500}}
+
 # missions from the gun shop owner
 func wm_list()->Array:
 	var P:Dictionary=city.places
@@ -193,6 +223,7 @@ func start(def:Dictionary,is_story:=true):
 	if def.has("ch5"): cur["ch5"]=def.ch5
 	if main.extras and main.extras.busy(): main.extras.stop_gig()
 	if main.races and main.races.active(): main.races.stop("",true)
+	if def.has("wk"): cur["wk"]=def.wk
 	if def.has("wm"): cur["wm"]=def.wm;cur["diff"]=[1.0,1.1,1.2,1.35,1.5][mini(4,int(def.wm))]
 	cur["title"]=str(def.t);cur["combat"]=cur.kind=="combat";cur["st"]=false;cur["wi"]=0;cur["frHp"]=100.0
 	if cur.has("give"): main.give_vehicle(cur.give,true)
@@ -346,7 +377,7 @@ func _done():
 	items.clear()
 	if chase_car: main.cars.erase(chase_car);chase_car.queue_free();chase_car=null
 	var gift:String=cur.get("gift","")
-	var ch5i:int=int(cur.get("ch5",-1));var ch4i:int=int(cur.get("ch4",-1));var ch:int=int(cur.get("ch2",-1));var wmi:int=int(cur.get("wm",-1));var loan:String=cur.get("loan","")
+	var ch5i:int=int(cur.get("ch5",-1));var ch4i:int=int(cur.get("ch4",-1));var ch:int=int(cur.get("ch2",-1));var wmi:int=int(cur.get("wm",-1));var wki:int=int(cur.get("wk",-1));var loan:String=cur.get("loan","")
 	if cur.kind=="combat": main.weapons.clear_enemies(true)
 	cur={}
 	G.add_money(reward)
@@ -355,6 +386,7 @@ func _done():
 	if ch4i>=0: G.ch4=maxi(G.ch4,ch4i+1)
 	if ch5i>=0: G.ch5=maxi(G.ch5,ch5i+1)
 	if wmi>=0: G.wm=maxi(G.wm,wmi+1)
+	if wki>=0: G.wk=maxi(G.wk,wki+1)
 	if loan!="": main.msg_later("المسدس هدية!","صاحب المحل سابهولك · خلّي بالك منه",3.0)
 	if gift!="" and Weapons.WDEF.has(gift):
 		main.weapons.give(gift);main.msg_later(str(Weapons.WDEF[gift].n)+" هدية!","اتحطت في مخزن السلاح",3.0)

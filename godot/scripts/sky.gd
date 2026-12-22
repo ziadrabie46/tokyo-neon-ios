@@ -12,8 +12,13 @@ var weather:="clear"
 var wx_t:=0.0
 var city:City
 var lamp_lights:=[]
+signal thunder
+var flash:=0.0          # lightning flash 0..1 (decays fast)
+var bolt_t:=6.0         # seconds to the next strike in a storm
+var bolt_n:=0           # strikes left in the current burst (flicker)
+var thunder_t:=-1.0     # delay between the flash and the rumble
 
-const WX:={"clear":{"name":"صافي","cloud":.12,"rain":0.0,"fog":0.0},"cloudy":{"name":"غيوم","cloud":.7,"rain":0.0,"fog":.0005},"rain":{"name":"مطر","cloud":.9,"rain":1.0,"fog":.0012}}
+const WX:={"clear":{"name":"صافي","cloud":.12,"rain":0.0,"fog":0.0},"cloudy":{"name":"غيوم","cloud":.7,"rain":0.0,"fog":.0005},"rain":{"name":"مطر","cloud":.9,"rain":1.0,"fog":.0012},"storm":{"name":"عاصفة","cloud":1.0,"rain":1.0,"fog":.0024}}
 
 func setup(quality:String,c:City):
 	city=c
@@ -55,6 +60,11 @@ func set_inside(v:bool):
 
 func set_weather(k:String):
 	weather=k
+	if k=="storm": bolt_t=minf(bolt_t,3.0)
+
+# one lightning strike: a double flicker, then thunder a moment later (sound travels slower than light)
+func strike():
+	flash=1.0;bolt_n=1;thunder_t=randf_range(.5,2.0)
 
 func update(dt:float,cam:Camera3D):
 	var h:=G.minute/60.0
@@ -82,9 +92,22 @@ func update(dt:float,cam:Camera3D):
 	env.ambient_light_energy=lerpf(.62,1.05,day)
 	env.fog_light_color=Color("#8aa0c0").lerp(Color("#2a1640"),night).lerp(Color("#ff9a6a"),dusk*.4)
 	env.fog_density=.0012+float(w.fog)+rain_amt*.0025+night*.0008
+	# storm: lightning flashes light the whole city for a blink, thunder follows
+	if weather=="storm" and not inside:
+		bolt_t-=dt
+		if bolt_t<=0.0: strike();bolt_t=randf_range(5.0,12.0)
+	if flash>0.0:
+		var f0:=flash;flash=maxf(0.0,flash-dt*3.6)
+		if bolt_n>0 and f0>.45 and flash<=.45: flash=.9;bolt_n-=1   # the second flicker
+	if thunder_t>=0.0:
+		thunder_t-=dt
+		if thunder_t<0.0: thunder.emit()
+	skym.sky_energy_multiplier+=flash*3.0
+	env.ambient_light_energy+=flash*2.2
 	env.glow_intensity=lerpf(.45,1.0,night)
-	env.tonemap_exposure=lerpf(1.35,1.15,day)
+	env.tonemap_exposure=lerpf(1.35,1.15,day)+flash*.9
 	if city: city.set_night(night)
+	rain.amount_ratio=1.0 if weather=="storm" else .55
 	rain.emitting=rain_amt>.1 and not inside
 	if inside: env.ambient_light_color=Color("#c8c0b8");env.ambient_light_energy=.55;env.fog_density=0.0
 	if cam:

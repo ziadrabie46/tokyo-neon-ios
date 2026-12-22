@@ -8,7 +8,7 @@ func _ready():
 	DirAccess.make_dir_recursive_absolute(out)
 	var lines:Array=js.lines
 	for i in lines.size(): await _card(str(lines[i]),"%s/cap%d.png"%[out,i+1],50,940,Color.WHITE,Color(0,0,0,.66))
-	await _card("تحديث الأونلاين","%s/top.png"%out,66,800,Color("#ffd23f"),Color(.9,.1,.5,.82))
+	await _card(str(js.get("top","تحديث الأونلاين")),"%s/top.png"%out,66,800,Color("#ffd23f"),Color(.9,.1,.5,.82))
 	await _card("ziadgg.itch.io/tokyoneon","%s/foot.png"%out,46,800,Color("#29e7ff"),Color(0,0,0,.6))
 	get_tree().quit()
 

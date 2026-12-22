@@ -755,7 +755,8 @@ func _apply_mods():
 	if mods.has("giant"): k=1.7
 	elif mods.has("mini"): k=.6
 	P.model.scale=Vector3.ONE*k
-	if mods.has("rain"): main.sky.set_weather("rain")
+	if mods.has("storm"): main.sky.set_weather("storm")
+	elif mods.has("rain"): main.sky.set_weather("rain")
 	if mods.has("night") and mod_min<0.0: mod_min=G.minute
 	invert=mods.has("invert")
 

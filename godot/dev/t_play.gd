@@ -13,7 +13,7 @@ func ok(c:bool,what:String):
 
 func _ready():
 	Engine.time_scale=3.0
-	G.money=5000;G.story=0;G.ch2=0;G.ch4=0;G.ch5=0;G.wm=0;G.owned=["kiri"];G.wp={"own":{},"sl":["",""],"cur":0};G.hp=100;G.minute=19*60;G.day=0
+	G.money=5000;G.story=0;G.ch2=0;G.ch4=0;G.ch5=0;G.wm=0;G.wk=0;G.owned=["kiri"];G.wp={"own":{},"sl":["",""],"cur":0};G.hp=100;G.minute=19*60;G.day=0
 	G.char_id=OS.get_environment("CH") if OS.get_environment("CH")!="" else "zigoon";G.ver=3;G.daily=Time.get_date_string_from_system();G.reset_v3()
 	M=load("res://main.tscn").instantiate();add_child(M)
 	while M.menu==null: await get_tree().process_frame

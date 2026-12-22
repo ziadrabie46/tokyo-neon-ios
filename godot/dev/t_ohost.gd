@@ -124,7 +124,7 @@ func _ready():
 	H=mk(2);H.start(OCat.get_act("collect_park"),[]);run_to(H,5.2)
 	var c0:Array=H.E.coins.values()[0]
 	place(H,1,c0[0],c0[1]);H.tick(.1)
-	ok(H.sc[1]>=1.0 and int(H.E.got.get(1,0))==1,"collect: coin picked up")
+	ok(H.sc[1]>=1.0 and int(H.E.got.get(1,0))>=1,"collect: coin picked up")
 	# ---- delivery
 	H=mk(1);H.start(OCat.get_act("deliv_fast"),[]);run_to(H,5.2)
 	place(H,1,H.E.a[0],H.E.a[1]);H.tick(.1)

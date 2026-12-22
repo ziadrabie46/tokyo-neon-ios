@@ -98,7 +98,7 @@ func _ready():
 	_show_loading("بنحط المحلات والشجر…");await get_tree().process_frame
 	city.spawn_props();city.vrange_labels()
 	city.places["cross"]=Vector2(City.rc(City.SN.x)+11,City.rc(City.SN.y)+11)
-	sky=SkyCycle.new();world.add_child(sky);sky.setup(quality,city)
+	sky=SkyCycle.new();world.add_child(sky);sky.setup(quality,city);sky.thunder.connect(func(): sfx("thunder",1.0))
 	_show_loading("بنجهز الناس والعربيات…");await get_tree().process_frame
 	player=Player.new();world.add_child(player);player.setup(city,cam,Chars.PCH[G.char_id].model)
 	var hp:Vector2=city.places.home;player.position=Vector3(hp.x,city.ground_y(hp.x,hp.y),hp.y)
@@ -215,7 +215,7 @@ func _process(dt:float):
 	if G.minute>=1440: G.minute-=1440;G.day+=1
 	wx_t-=dt
 	if wx_t<=0 and not online.active:
-		wx_t=randf_range(240,600);var r:=randf();sky.set_weather("rain" if r<.25 else ("cloudy" if r<.5 else "clear"))
+		wx_t=randf_range(240,600);var r:=randf();sky.set_weather("storm" if r<.1 else ("rain" if r<.28 else ("cloudy" if r<.52 else "clear")))
 	IN.wet=sky.rain_amt
 	player.aim=weapons.aiming() and not player.car
 	player.indoor=interiors.solid if interiors.inside!=null else Callable()
@@ -499,7 +499,7 @@ func sfx_at(k:String,p:Vector3):
 	sfx(k,maxf(0,1.0-p.distance_to(cam.global_position)/130.0)*.8)
 
 func _make_sfx(k:String)->AudioStreamWAV:
-	var rate:=22050;var dur:float={"shot":.38,"reload":.6,"door":.35,"crash":.5,"boom":1.6,"fw":1.4,"horn":.5,"coin":.45,"ach":.9,"shutter":.25}.get(k,.18)
+	var rate:=22050;var dur:float={"shot":.38,"reload":.6,"door":.35,"crash":.5,"boom":1.6,"fw":1.4,"horn":.5,"coin":.45,"ach":.9,"shutter":.25,"thunder":2.8}.get(k,.18)
 	var gen:=AudioStreamWAV.new();gen.format=AudioStreamWAV.FORMAT_16_BITS;gen.mix_rate=rate
 	var n:=int(rate*dur);var data:=PackedByteArray();data.resize(n*2);var lp:=0.0
 	for i in n:
@@ -522,6 +522,8 @@ func _make_sfx(k:String)->AudioStreamWAV:
 				var nt:=[523.0,659.0,784.0,1047.0];var ix:=mini(3,int(t/.12))
 				v=(sin(TAU*nt[ix]*t)+.4*sin(TAU*nt[ix]*2*t))*exp(-(t-ix*.12)*(5.0 if ix==3 else 9.0))*.22
 			"shutter": lp+=((randf()*2-1)-lp)*.5;v=lp*(exp(-t*60)+exp(-maxf(0,t-.11)*60)*(1.0 if t>.11 else 0.0))*.5
+			"thunder":   # low rumble: filtered noise, a sharp crack first, then it rolls away
+				lp+=((randf()*2-1)-lp)*.015;v=lp*(exp(-t*1.3)*5.5+(exp(-t*40)*.0)+maxf(0,sin(t*3.0))*exp(-t*.8)*1.2)+(randf()*2-1)*exp(-t*50)*.3
 			"boom","fw": lp+=((randf()*2-1)-lp)*.05;v=lp*exp(-t*(3.0 if k=="boom" else 4.5))*2.2
 			_: v=sin(TAU*660*t)*exp(-t*14)*.2
 		data.encode_s16(i*2,int(clampf(v,-1,1)*32000))
@@ -1114,8 +1116,8 @@ func _play():
 	cam.global_position=player.position+Vector3(0,3,5)
 	if G.story==0: msg("أهلاً في طوكيو!","روح للنجمة الدهبي واتكلم مع "+fr_name(),4)
 	extras.daily()
-	if G.ver<5:
-		G.ver=5;G.save_game()
+	if G.ver<6:
+		G.ver=6;G.save_game()
 		if G.story>0 or G.ch2>0: get_tree().create_timer(1.2).timeout.connect(func(): if started and panel_box==null and not in_dialog: extras.open_news())
 
 # phones: notch insets, objective text between the minimap and the button cluster, speedometer left of the drift / nitro column
@@ -1261,7 +1263,7 @@ func _srow(box:Control,title:String,ctl:Control):
 func _open_settings():
 	var box:=_panel("الإعدادات","التغييرات بتتحفظ على جهازك.")
 	_srow(box,"الجودة",UI.seg([["high","عالية"],["mid","متوسطة"],["low","خفيفة"]],str(G.settings.get("quality",quality)),func(q): G.settings.quality=q;G.settings.set=1;G.save_game();_open_settings();msg("الجودة هتتغير لما تفتح اللعبة تاني","",2.5)))
-	_srow(box,"الطقس",UI.seg([["clear",SkyCycle.WX.clear.name],["cloudy",SkyCycle.WX.cloudy.name],["rain",SkyCycle.WX.rain.name]],str(sky.weather),func(w): sky.set_weather(w);_open_settings()))
+	_srow(box,"الطقس",UI.seg([["clear",SkyCycle.WX.clear.name],["cloudy",SkyCycle.WX.cloudy.name],["rain",SkyCycle.WX.rain.name],["storm",SkyCycle.WX.storm.name]],str(sky.weather),func(w): sky.set_weather(w);_open_settings()))
 	var vol:=HSlider.new();vol.min_value=0;vol.max_value=100;vol.value=float(G.settings.get("vol",100));vol.custom_minimum_size=Vector2(180,24)
 	vol.value_changed.connect(func(v): G.settings.vol=v;_apply_vol();G.save_game())
 	_srow(box,"الصوت",vol)
@@ -1381,6 +1383,25 @@ func open_wm():
 			_close_panel()
 			d["wm"]=i;missions.start(d,false),ok))
 
+func open_wk():
+	var box:=_open_panel("مهمات الشارع")
+	_h3(box,"مهمات جديدة · بتتفتح واحدة ورا التانية")
+	var L:=missions.wk_list()
+	for i in L.size():
+		var d:Dictionary=L[i];var ok:=i<=G.wk
+		box.add_child(UI.row(("✔ " if i<G.wk else "")+str(d.t),str(d.d),"","ابدأ" if ok else "مقفولة",func():
+			if missions.active(): msg("خلّص مهمتك الأول","",1.6);return
+			_close_panel()
+			d["wk"]=i;missions.start(d,false),ok))
+	_h3(box,"فوانيس مخفية · %d من %d"%[G.lan.size(),extras.lans.size()])
+	box.add_child(UI.row("دوّر على النور البرتقالي","24 فانوس مخفي في أزقة طوكيو، وبتظهر نقطة برتقالي على الخريطة لما تقرّب. كل 6 مكافأة، وآخر فانوس: طيارة هدية","","",Callable()))
+	_h3(box,"نشاط مفتوح")
+	var ld:Dictionary=missions.lantern_def()
+	box.add_child(UI.row(str(ld.t),str(ld.d),"¥4,500","ابدأ",func():
+		if missions.active(): msg("خلّص مهمتك الأول","",1.6);return
+		_close_panel()
+		missions.start(ld,false),true))
+
 func open_armory():
 	var box:=_open_panel("مخزن السلاح")
 	var w:Dictionary=G.wp
@@ -1454,6 +1475,8 @@ func _markers(c:Control,T:Callable,W:float,H:float,r:float,edge:bool):
 	if edge:
 		for cp in extras.near_cats(_map_pos(),45.0):
 			var q3:Vector2=T.call(cp.x,cp.y);c.draw_circle(q3,r*.38,Color("#ffd23f"));c.draw_arc(q3,r*.38,0,TAU,12,Color(0,0,0,.7),1.5,true)
+		for lp in extras.near_lans(_map_pos(),60.0):
+			var q4:Vector2=T.call(lp.x,lp.y);c.draw_circle(q4,r*.4,Color("#ff6a2a"));c.draw_arc(q4,r*.4,0,TAU,12,Color(0,0,0,.7),1.5,true)
 	if extras.busy(): var gp:Vector2=extras.gig.p;mark.call(gp.x,gp.y,"taxi" if extras.gig.kind=="taxi" else "deliv",null,r*1.3)
 	var tg=missions.target()
 	if tg!=null: mark.call(tg.x,tg.y,"job",Color("#e0a800"),r*1.35)
