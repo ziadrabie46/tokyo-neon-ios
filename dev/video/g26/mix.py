@@ -20,7 +20,7 @@ for f in sorted(os.listdir(W)):
     m = re.fullmatch(r'seg(\d+)\.avi', f)
     if m and os.path.exists(f'{W}/seg{m.group(1)}.log'): over[int(m.group(1))] = (f'{W}/{f}', seg_frames(f'{W}/seg{m.group(1)}.log')[int(m.group(1))])
 SRC = W + '/raw.avi'; start = base[1] / FPS
-if over:   # splice: every shot comes from raw.avi except the re-recorded ones
+if True:   # always splice by the logged frame numbers (a shot can run longer than its voice line): raw.avi + the re-recorded shots
     ins = ['-i', SRC] + sum([['-i', v[0]] for v in over.values()], []); idx = {k: j + 1 for j, k in enumerate(over)}
     fl = []
     for i in range(1, n + 1):

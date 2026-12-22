@@ -120,9 +120,9 @@ func road_start(tg:Vector2,dist:float,flip:=false)->Array:
 	for k in [[0.0,false],[0.0,true],[7.0,false],[7.0,true],[-6.0,false],[14.0,false],[14.0,true],[21.0,false]]:
 		var rs:Array=_road_start1(tg,dist+float(k[0]),bool(k[1]) != flip)
 		var ok:=true;var dirv:=Vector2(sin(float(rs[1])),cos(float(rs[1])))
-		for d in range(0,18,2):
+		for d in range(-6,20,2):
 			var q:Vector2=Vector2(rs[0])+dirv*float(d)
-			if M.city.solid(q.x,q.y,1.5): ok=false;break
+			if M.city.solid(q.x,q.y,1.6) or M.city.solid(q.x+dirv.y*1.8,q.y-dirv.x*1.8,.8) or M.city.solid(q.x-dirv.y*1.8,q.y+dirv.x*1.8,.8): ok=false;break
 		if ok: return rs
 	return best
 
@@ -133,9 +133,10 @@ func _road_start1(tg:Vector2,dist:float,flip:=false)->Array:
 		if absf(tg.x-City.rc(j))<di: di=absf(tg.x-City.rc(j));bi=j
 	var lim:=City.HALF-30.0
 	if dj<=di:
-		var z:=City.rc(bj);var sx:=tg.x-dist if (tg.x-dist>-lim and not flip) or tg.x+dist>lim else tg.x+dist
+		# (street lamps stand on the road centre line, so start in the lane on the target's side)
+		var z:=City.rc(bj)+(4.2 if tg.y>=City.rc(bj) else -4.2);var sx:=tg.x-dist if (tg.x-dist>-lim and not flip) or tg.x+dist>lim else tg.x+dist
 		return [Vector2(sx,z),PI*.5 if sx<tg.x else -PI*.5]
-	var x:=City.rc(bi);var sz:=tg.y-dist if (tg.y-dist>-lim and not flip) or tg.y+dist>lim else tg.y+dist
+	var x:=City.rc(bi)+(4.2 if tg.x>=City.rc(bi) else -4.2);var sz:=tg.y-dist if (tg.y-dist>-lim and not flip) or tg.y+dist>lim else tg.y+dist
 	return [Vector2(x,sz),0.0 if sz<tg.y else PI]
 
 func clear_traffic(p:Vector2,r:float):
@@ -168,9 +169,9 @@ func _autopilot():
 	if c==null: return
 	var tg:Vector2=ap_tg
 	# stuck on something (a parked car, a kerb)? put the car back on the road a bit before the target
-	if absf(c.speed)<1.5 and ap_age>1.2: stuck_t+=1.0/FPS
+	if absf(c.speed)<1.5 and ap_age>.5: stuck_t+=1.0/FPS
 	else: stuck_t=0.0
-	if stuck_t>.8:
+	if stuck_t>.4:
 		stuck_t=0.0
 		stuck_n+=1
 		var rs:=road_start(tg,26.0+float(stuck_n%3)*9.0,stuck_n%2==1)
@@ -299,31 +300,32 @@ func seg5():
 	title("ليلة الفوانيس","٣ · لمّ ٨ فوانيس دهبي",1.8,"low",Color("#ff9f43"))
 	ap_slow=true
 	var n:=0
-	while n<5:
+	while n<3:
 		var it=next_item()
 		if it==null: break
 		var tg:=Vector2((it as Node3D).position.x,(it as Node3D).position.z)
 		if n>0:
 			fade(0,1,.05);await sec(.07)
-		await approach(tg,22.0,12.0)
+		await approach(tg,18.0,13.0)
 		if n>0: fade(1,0,.08)
 		var t0:=fr
-		while is_instance_valid(it) and (it as Node3D).visible and fr-t0<50: await get_tree().process_frame
+		while is_instance_valid(it) and (it as Node3D).visible and fr-t0<40: await get_tree().process_frame
 		n+=1
 	for it in M.missions.items: (it as Node3D).visible=false   # (the rest are collected off-camera)
 	fade(0,1,.1);await sec(.12)
 	ap_slow=true
-	await approach(M.city.places.shrine,50.0,13.0)
+	await approach(M.city.places.shrine,40.0,14.0)
 	fade(1,0,.15)
 	var t1:=fr
-	while M.missions.active() and fr-t1<150: await get_tree().process_frame
+	while M.missions.active() and fr-t1<110: await get_tree().process_frame
 	stop_ap();ap_slow=false
-	await sec(.5)
-	await skip_talk(2.2)
+	await sec(.4)
+	await skip_talk(1.6)
 
 func seg6():
 	# 4-6) chase, a race under lightning, the boss fight: the race on camera, then the panel with all six done
 	stop_ap();M._close_panel()
+	fadeb.color.a=1.0
 	M.sky.set_weather("storm");M.sky.rain_amt=1.0
 	var d:Dictionary=M.missions.wk_list()[4];d["wk"]=4
 	M.missions.start(d,false)
@@ -334,6 +336,7 @@ func seg6():
 	var p0:Vector2=pts[0].p
 	var rs:=road_start(p0,City.PITCH*1.0)
 	await put_car(rs[0],rs[1],16.0)
+	fade(1,0,.25)
 	M.missions.cur["i"]=0
 	var k:=0
 	while M.missions.active() and fr<s0+int(4.4*FPS):
@@ -357,12 +360,16 @@ func seg7():
 	for i in 23: if i!=0: G.lan.append(i)
 	for c in E.lans: (c.n as Node3D).visible=not G.lan.has(int(c.i))
 	var P:Player=M.player
-	await in_car()
-	M._act_car();await sec(.1)
+	fadeb.color.a=1.0
+	if P.car:
+		P.car.speed=0.0;P.car.vx=0.0;P.car.vz=0.0;M._act_car()
+		for i in 3: await get_tree().process_frame
+		if P.car: P.exit_car()
+	M.hud.visible=true;M.root_ui.visible=true;P.cam_lock=false
 	var c0:Dictionary=E.lans[0]
 	var from:=Vector3(float(c0.p.x)-26.0,0,float(c0.p.y)-6.0)
 	P.position=from;P.yaw=PI*.5;P.model.rotation.y=P.yaw;P.cam_yaw=P.yaw+PI;P.cam_pitch=-.1
-	await sec(.25)
+	await sec(.25);fade(1,0,.3)
 	title("فانوس مخفي","النقطة البرتقالي على الخريطة",1.8,"low",Color("#ff9f43"))
 	# walk to it (run)
 	var t0:=fr
@@ -375,11 +382,9 @@ func seg7():
 	M.joy_id=-1;M.joy_vec=Vector2.ZERO
 	await rel(4.4)
 	# the last lantern of 24
-	G.lan.append(0)
 	var cl:Dictionary=E.lans[23]
 	P.position=Vector3(float(cl.p.x)-9.0,0,float(cl.p.y)-2.0);P.yaw=PI*.5;P.model.rotation.y=P.yaw;P.cam_yaw=P.yaw+PI
 	for c in E.lans: if int(c.i)==23: (c.n as Node3D).visible=true
-	G.lan.erase(23)
 	await sec(.3)
 	title("آخر فانوس","طيارة هدية · ¥61,500",2.2,"lower",Color("#7cff6b"))
 	t0=fr
